@@ -95,9 +95,14 @@ export const PerencanaanJenisMakIndex: FC = () => {
 
   useEffect(() => {
     const controller = new AbortController();
-    void fetchJenisMak(search, currentPage, controller.signal);
-    return () => controller.abort();
-  }, [currentPage]);
+    const timer = setTimeout(() => {
+      void fetchJenisMak(search, currentPage, controller.signal);
+    }, 300);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [search, currentPage]);
 
   const handleSearchSubmit = (e: FormEvent) => {
     e.preventDefault();

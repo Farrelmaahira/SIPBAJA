@@ -110,6 +110,16 @@ export function usePemohonPermohonan(): UsePemohonPermohonanReturn {
   );
 
   useEffect(() => {
+    const trimmed = searchQuery.trim();
+    if (trimmed === appliedSearch) return;
+    const timer = setTimeout(() => {
+      setAppliedSearch(trimmed);
+      setPagination((prev) => ({ ...prev, currentPage: 1 }));
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery, appliedSearch]);
+
+  useEffect(() => {
     const controller = new AbortController();
     void fetchList(
       pagination.currentPage,

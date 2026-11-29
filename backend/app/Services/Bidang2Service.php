@@ -7,6 +7,7 @@ use App\Models\Dokumen;
 use App\Models\Permohonan;
 use App\Models\StatusHistory;
 use App\Models\User;
+use App\Support\RoleStatusMapper;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -25,29 +26,7 @@ class Bidang2Service
 
         if (! empty($status) && $status !== 'semua') {
             $statuses = is_array($status) ? $status : explode(',', $status);
-            $normalizedStatuses = [];
-            foreach ($statuses as $s) {
-                $trimmed = trim($s);
-                if (in_array($trimmed, ['review_permohonan', 'review_surat_permohonan', 'menunggu_bidang2', 'menunggu_persetujuan'], true)) {
-                    $normalizedStatuses[] = 'menunggu_persetujuan';
-                    $normalizedStatuses[] = 'menunggu_bidang2';
-                    $normalizedStatuses[] = 'diajukan';
-                } elseif ($trimmed === 'menunggu_jenis_mak') {
-                    $normalizedStatuses[] = 'menunggu_verifikasi';
-                    $normalizedStatuses[] = 'menunggu_jenis_mak';
-                } elseif ($trimmed === 'menunggu_persetujuan_ppk') {
-                    $normalizedStatuses[] = 'menunggu_ppk';
-                } elseif ($trimmed === 'sedang_diproses') {
-                    $normalizedStatuses[] = 'disetujui';
-                    $normalizedStatuses[] = 'pengadaan';
-                    $normalizedStatuses[] = 'sedang_diproses';
-                } elseif (! empty($trimmed)) {
-                    $normalizedStatuses[] = $trimmed;
-                }
-            }
-            if (! empty($normalizedStatuses)) {
-                $query->whereIn('status', array_unique($normalizedStatuses));
-            }
+            RoleStatusMapper::applyPermohonanFilter($query, 'Bidang 2', $statuses);
         }
 
         if (! empty($search)) {
@@ -65,7 +44,16 @@ class Bidang2Service
             $query->whereYear('created_at', (int) $filters['tahun']);
         }
 
-        return $query->orderBy('created_at', 'desc')->paginate($perPage)->withQueryString();
+        $paginator = $query->orderBy('created_at', 'desc')->paginate($perPage)->withQueryString();
+        $paginator->through(function (Permohonan $item) {
+            $mapped = RoleStatusMapper::mapPermohonan('Bidang 2', $item);
+            $item->setAttribute('status', $mapped['status']);
+            $item->setAttribute('status_label', $mapped['status_label']);
+
+            return $item;
+        });
+
+        return $paginator;
     }
 
     /**

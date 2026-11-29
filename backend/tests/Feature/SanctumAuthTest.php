@@ -114,10 +114,11 @@ class SanctumAuthTest extends TestCase
 
         $response->assertStatus(200);
         $expiresAt = Carbon::parse($response->json('expires_at'));
-        $hoursDiff = (int) round(now()->diffInHours($expiresAt, false));
+        $minutesDiff = (int) round(now()->diffInMinutes($expiresAt, false));
 
-        $this->assertGreaterThanOrEqual(23, $hoursDiff);
-        $this->assertLessThanOrEqual(25, $hoursDiff);
+        $expectedMinutes = (int) config('session.lifetime', 60);
+        $this->assertGreaterThanOrEqual($expectedMinutes - 5, $minutesDiff);
+        $this->assertLessThanOrEqual($expectedMinutes + 5, $minutesDiff);
     }
 
     public function test_bearer_token_authenticates_and_respects_rbac(): void

@@ -124,12 +124,7 @@ export const Bidang2PengajuanIndexTemplate: FC<Bidang2PengajuanIndexTemplateProp
       key: 'status',
       header: 'Status',
       className: 'whitespace-nowrap',
-      render: (item) => (
-        <StatusPill
-          status={item.status}
-          label={item.status === 'menunggu_bidang2' ? 'Review Permohonan' : undefined}
-        />
-      ),
+      render: (item) => <StatusPill status={item.status} />,
     },
   ];
 

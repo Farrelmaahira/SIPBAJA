@@ -5,7 +5,7 @@ import CrudTable, { type CrudColumn } from '../../organisms/CrudTable';
 import { FilterStatusToolbar } from '../../molecules/FilterStatusToolbar';
 import TableFooter from '../../molecules/TableFooter';
 import StatusPill from '../../atoms/StatusPill';
-import { PENGADAAN_STATUS_OPTIONS } from '../../../constants/statusFilters';
+import { PPK_PENGADAAN_STATUS_OPTIONS } from '../../../constants/statusFilters';
 import { formatRupiah, formatTanggal } from '../../../utils/formatters';
 import type { PpPengadaanItem } from '../../../types/pp';
 import type { NotificationItem } from '../../../types/notification';
@@ -138,7 +138,7 @@ export const PpkPengadaanIndexTemplate: FC<PpkPengadaanIndexTemplateProps> = ({
       filterOpen={filterModalOpen}
       onToggleFilter={(open) => (open ? onOpenFilterModal() : onCloseFilterModal())}
       onApplyFilters={onApplyFilter}
-      options={PENGADAAN_STATUS_OPTIONS}
+      options={PPK_PENGADAAN_STATUS_OPTIONS}
       statusSectionTitle="STATUS PENGADAAN"
       selectedBulan={selectedBulan}
       onBulanChange={onBulanChange}

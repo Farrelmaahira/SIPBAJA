@@ -16,7 +16,7 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             MasterDataSeeder::class,
-            PermohonanPengadaanSeeder::class,
+            // PermohonanPengadaanSeeder::class,
         ]);
     }
 }

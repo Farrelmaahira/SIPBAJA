@@ -125,15 +125,15 @@ class KeuanganApiTest extends TestCase
             $this->assertEquals('selesai', $item['status']);
         }
 
-        // Filter status Menunggu Input
+        // Filter status Menunggu Dokumentasi
         $responseMenunggu = $this->actingAs($this->keuanganUser(), 'sanctum')
-            ->getJson('/api/v1/keuangan/pengadaan?status=menunggu_input');
+            ->getJson('/api/v1/keuangan/pengadaan?status=menunggu_dokumentasi');
 
         $responseMenunggu->assertStatus(200);
         $jsonMenunggu = $responseMenunggu->json();
         $this->assertGreaterThanOrEqual(1, $jsonMenunggu['total']);
         foreach ($jsonMenunggu['data'] as $item) {
-            $this->assertEquals('menunggu_input', $item['status']);
+            $this->assertEquals('menunggu_dokumentasi', $item['status']);
         }
     }
 

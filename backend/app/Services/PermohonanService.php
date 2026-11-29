@@ -10,6 +10,7 @@ use App\Models\PermohonanMak;
 use App\Models\StatusHistory;
 use App\Models\Unit;
 use App\Models\User;
+use App\Support\RoleStatusMapper;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -269,39 +270,14 @@ class PermohonanService
         ?int $tahun = null,
         ?int $bulan = null
     ) {
-        $query = Permohonan::where('unit_id', $user->unit_id)->with('Dokumen');
+        $query = Permohonan::where('unit_id', $user->unit_id)->with(['Dokumen', 'Pengadaan']);
 
         if (! empty($status) && $status !== 'semua') {
             $rawStatuses = is_array($status)
                 ? $status
                 : array_filter(array_map('trim', explode(',', $status)));
 
-            $mappedStatuses = [];
-            foreach ($rawStatuses as $st) {
-                if ($st === 'semua') {
-                    continue;
-                }
-
-                if (in_array($st, ['menunggu_persetujuan', 'menunggu_verifikasi', 'menunggu_bidang2', 'diajukan'])) {
-                    $mappedStatuses[] = 'diajukan';
-                    $mappedStatuses[] = 'menunggu_verifikasi';
-                    $mappedStatuses[] = 'menunggu_bidang2';
-                    $mappedStatuses[] = 'menunggu_persetujuan';
-                } elseif (in_array($st, ['sedang_diproses', 'proses_pengadaan', 'diproses'])) {
-                    $mappedStatuses[] = 'proses_pengadaan';
-                    $mappedStatuses[] = 'diproses';
-                    $mappedStatuses[] = 'sedang_diproses';
-                } elseif ($st === 'disetujui') {
-                    $mappedStatuses[] = 'disetujui';
-                    $mappedStatuses[] = 'selesai';
-                } else {
-                    $mappedStatuses[] = $st;
-                }
-            }
-
-            if (! empty($mappedStatuses)) {
-                $query->whereIn('status', array_unique($mappedStatuses));
-            }
+            RoleStatusMapper::applyPermohonanFilter($query, 'Pemohon', $rawStatuses);
         }
 
         if ($search) {
@@ -319,7 +295,16 @@ class PermohonanService
             $query->whereMonth('created_at', $bulan);
         }
 
-        return $query->orderBy('created_at', 'desc')->paginate(10)->withQueryString();
+        $paginator = $query->orderBy('created_at', 'desc')->paginate(10)->withQueryString();
+        $paginator->through(function (Permohonan $item) {
+            $mapped = RoleStatusMapper::mapPermohonan('Pemohon', $item);
+            $item->setAttribute('status', $mapped['status']);
+            $item->setAttribute('status_label', $mapped['status_label']);
+
+            return $item;
+        });
+
+        return $paginator;
     }
 
     /**
@@ -665,6 +650,8 @@ class PermohonanService
                 return (float) ($pg->Kontrak?->nominal_kontrak ?? 0);
             });
 
+            $mapped = RoleStatusMapper::mapPermohonan('PPBJ', $item);
+
             return [
                 'id' => (int) $item->id,
                 'nomorSurat' => (string) ($item->nomor_surat ?? '-'),
@@ -675,7 +662,8 @@ class PermohonanService
                 'nilaiPengadaan' => (float) ($item->estimasi_anggaran ?? 0),
                 'nominal' => (float) ($item->estimasi_anggaran ?? 0),
                 'revisiKe' => (int) ($item->revisi_ke ?? 0),
-                'status' => (string) ($item->status ?? 'menunggu_persetujuan'),
+                'status' => $mapped['status'],
+                'status_label' => $mapped['status_label'],
                 'tanggalPengajuan' => $tanggalPengajuan,
                 'makList' => $makList,
                 'jumlahPaket' => (int) $item->Pengadaan->count(),
@@ -895,29 +883,7 @@ class PermohonanService
         }
 
         if (! empty($rawStatuses)) {
-            $mappedStatuses = [];
-            foreach ($rawStatuses as $st) {
-                if ($st === 'semua') {
-                    continue;
-                }
-                if ($st === 'diajukan' || $st === 'menunggu_jenis_mak') {
-                    $mappedStatuses[] = 'diajukan';
-                    $mappedStatuses[] = 'menunggu_verifikasi';
-                    $mappedStatuses[] = 'menunggu_jenis_mak';
-                } elseif ($st === 'pengadaan' || $st === 'sedang_diproses') {
-                    $mappedStatuses[] = 'pengadaan';
-                    $mappedStatuses[] = 'disetujui';
-                    $mappedStatuses[] = 'sedang_diproses';
-                    $mappedStatuses[] = 'menunggu_persetujuan';
-                    $mappedStatuses[] = 'menunggu_bidang2';
-                    $mappedStatuses[] = 'menunggu_ppk';
-                } else {
-                    $mappedStatuses[] = $st;
-                }
-            }
-            if (! empty($mappedStatuses)) {
-                $query->whereIn('status', array_unique($mappedStatuses));
-            }
+            RoleStatusMapper::applyPermohonanFilter($query, 'Perencanaan', $rawStatuses);
         }
 
         if (! empty($filters['bulan']) && is_numeric($filters['bulan'])) {
@@ -932,10 +898,20 @@ class PermohonanService
             $query->where('unit_id', (int) $filters['unit_id']);
         }
 
-        return $query
+        $paginator = $query
             ->orderByDesc('id')
             ->paginate($perPage)
             ->withQueryString();
+
+        $paginator->through(function (Permohonan $item) {
+            $mapped = RoleStatusMapper::mapPermohonan('Perencanaan', $item);
+            $item->setAttribute('status', $mapped['status']);
+            $item->setAttribute('status_label', $mapped['status_label']);
+
+            return $item;
+        });
+
+        return $paginator;
     }
 
     // [BARU - Perencanaan: detail permohonan beserta pratinjau RKAKL dan opsi MAK] ditambahkan untuk kebutuhan fitur Detail Permohonan Perencanaan.
@@ -1075,27 +1051,9 @@ class PermohonanService
 
         $statuses = array_values(array_filter((array) ($filters['statuses'] ?? [])));
         if ($statuses !== []) {
-            $mapped = [];
-            foreach ($statuses as $st) {
-                if ($st === 'menunggu_jenis_mak') {
-                    $mapped[] = 'menunggu_verifikasi';
-                    $mapped[] = 'menunggu_jenis_mak';
-                } elseif ($st === 'review_surat_permohonan') {
-                    $mapped[] = 'menunggu_persetujuan';
-                    $mapped[] = 'menunggu_ppk';
-                } elseif ($st === 'menunggu_persetujuan_bidang_2') {
-                    $mapped[] = 'menunggu_bidang2';
-                } elseif ($st === 'sedang_diproses') {
-                    $mapped[] = 'disetujui';
-                    $mapped[] = 'pengadaan';
-                    $mapped[] = 'sedang_diproses';
-                } else {
-                    $mapped[] = $st;
-                }
-            }
-            $query->whereIn('status', array_unique($mapped));
+            RoleStatusMapper::applyPermohonanFilter($query, 'PPK', $statuses);
         } elseif (! empty($filters['status']) && $filters['status'] !== 'semua') {
-            $query->where('status', $filters['status']);
+            RoleStatusMapper::applyPermohonanFilter($query, 'PPK', [(string) $filters['status']]);
         }
 
         if (! empty($filters['bulan']) && is_numeric($filters['bulan'])) {
@@ -1108,10 +1066,20 @@ class PermohonanService
 
         $perPage = max(1, min($perPage, 100));
 
-        return $query
+        $paginator = $query
             ->orderByDesc('id')
             ->paginate($perPage)
             ->withQueryString();
+
+        $paginator->through(function (Permohonan $item) {
+            $mapped = RoleStatusMapper::mapPermohonan('PPK', $item);
+            $item->setAttribute('status', $mapped['status']);
+            $item->setAttribute('status_label', $mapped['status_label']);
+
+            return $item;
+        });
+
+        return $paginator;
     }
 
     // [BARU - PPK: detail permohonan yang terikat Jenis MAK milik PPK] ditambahkan untuk kebutuhan fitur detail persetujuan awal permohonan oleh PPK.

@@ -9,6 +9,7 @@ use App\Models\Permohonan;
 use App\Models\PermohonanMak;
 use App\Models\StatusHistory;
 use App\Models\User;
+use App\Support\RoleStatusMapper;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -167,16 +168,8 @@ class PerlengkapanService
             });
         }
 
-        if (count($statuses) === 1) {
-            if (in_array('menunggu_input', $statuses, true) || in_array('menunggu_proses_perlengkapan', $statuses, true)) {
-                $query->whereDoesntHave('Penerimaan')
-                    ->whereNotIn('status', ['barang_diterima', 'selesai']);
-            } elseif (in_array('selesai', $statuses, true) || in_array('selesai_proses_perlengkapan', $statuses, true)) {
-                $query->where(function ($q) {
-                    $q->whereHas('Penerimaan')
-                        ->orWhereIn('status', ['barang_diterima', 'selesai']);
-                });
-            }
+        if ($statuses !== []) {
+            RoleStatusMapper::applyPengadaanFilter($query, 'Perlengkapan', $statuses);
         }
 
         if (! empty($filters['bulan']) && is_numeric($filters['bulan'])) {
@@ -195,7 +188,7 @@ class PerlengkapanService
                 ->get();
 
             $items = $paginated->map(function (Pengadaan $item) {
-                $isSelesai = $item->Penerimaan !== null || in_array($item->status, ['barang_diterima', 'selesai'], true);
+                $mapped = RoleStatusMapper::mapPengadaan('Perlengkapan', $item);
                 $nomorKontrak = $item->Kontrak?->nomor ?: sprintf('%05d-FF-11', $item->id);
                 $nomorPermohonan = $item->Permohonan?->nomor_surat
                     ? 'Permohonan '.$item->Permohonan->nomor_surat
@@ -208,8 +201,8 @@ class PerlengkapanService
                     'judul' => $item->Permohonan?->judul ?? 'Pengadaan Barang & Jasa',
                     'diajukan_oleh' => $item->Permohonan?->Unit?->nama ?? 'Unit Kerja Kampus',
                     'nilai_pengajuan' => (float) ($item->nominal ?: ($item->Permohonan?->estimasi_anggaran ?? 0)),
-                    'status' => $isSelesai ? 'selesai' : 'menunggu_input',
-                    'status_label' => $isSelesai ? 'Selesai' : 'Menunggu Input',
+                    'status' => $mapped['status'],
+                    'status_label' => $mapped['status_label'],
                 ];
             })->values()->all();
 

@@ -55,6 +55,84 @@ const STATUS_CONFIG: Record<string, StatusTheme> = {
   },
 
   // Pending / In Review / Info
+  sedang_dalam_proses: {
+    bg: 'bg-[#EBF7F3]',
+    text: 'text-[#0E7C5A]',
+    dot: 'bg-[#0E7C5A]',
+    defaultLabel: 'Sedang Dalam Proses',
+  },
+  menunggu_jenis_mak: {
+    bg: 'bg-[#FEF6EE]',
+    text: 'text-[#B54708]',
+    dot: 'bg-[#F79009]',
+    defaultLabel: 'Menunggu Jenis MAK',
+  },
+  membutuhkan_approval: {
+    bg: 'bg-[#E8F0FF]',
+    text: 'text-[#1F55C7]',
+    dot: 'bg-[#2F6FED]',
+    defaultLabel: 'Membutuhkan Approval',
+  },
+  menunggu_approval_pp: {
+    bg: 'bg-[#FEF6EE]',
+    text: 'text-[#B54708]',
+    dot: 'bg-[#F79009]',
+    defaultLabel: 'Menunggu Approval PP',
+  },
+  menunggu_approval_pembayaran: {
+    bg: 'bg-[#E8F0FF]',
+    text: 'text-[#1F55C7]',
+    dot: 'bg-[#2F6FED]',
+    defaultLabel: 'Menunggu Approval Pembayaran',
+  },
+  menunggu_dokumentasi: {
+    bg: 'bg-[#FEF6EE]',
+    text: 'text-[#B54708]',
+    dot: 'bg-[#F79009]',
+    defaultLabel: 'Menunggu Dokumentasi',
+  },
+  menunggu_pp: {
+    bg: 'bg-[#E8F0FF]',
+    text: 'text-[#1F55C7]',
+    dot: 'bg-[#2F6FED]',
+    defaultLabel: 'Menunggu PP',
+  },
+  menunggu_ppk: {
+    bg: 'bg-[#E8F0FF]',
+    text: 'text-[#1F55C7]',
+    dot: 'bg-[#2F6FED]',
+    defaultLabel: 'Menunggu PPK',
+  },
+  sedang_diproses: {
+    bg: 'bg-[#EBF7F3]',
+    text: 'text-[#0E7C5A]',
+    dot: 'bg-[#0E7C5A]',
+    defaultLabel: 'Sedang Diproses',
+  },
+  diproses: {
+    bg: 'bg-[#EBF7F3]',
+    text: 'text-[#0E7C5A]',
+    dot: 'bg-[#0E7C5A]',
+    defaultLabel: 'Diproses',
+  },
+  revisi: {
+    bg: 'bg-[#FEF6EE]',
+    text: 'text-[#B54708]',
+    dot: 'bg-[#F79009]',
+    defaultLabel: 'Revisi',
+  },
+  revisi_pembayaran: {
+    bg: 'bg-[#FDECEC]',
+    text: 'text-[#B42318]',
+    dot: 'bg-[#E5484D]',
+    defaultLabel: 'Revisi Pembayaran',
+  },
+  proses_pembayaran: {
+    bg: 'bg-[#EBF7F3]',
+    text: 'text-[#0E7C5A]',
+    dot: 'bg-[#0E7C5A]',
+    defaultLabel: 'Proses Pembayaran',
+  },
   pending: {
     bg: 'bg-[#E8F0FF]',
     text: 'text-[#1F55C7]',

@@ -66,16 +66,26 @@ export const PerencanaanPengajuanIndex: FC = () => {
 
   useEffect(() => {
     const controller = new AbortController();
-    void fetchPengajuan(
-      searchQuery,
-      selectedStatuses,
-      selectedBulan,
-      selectedTahun,
-      currentPage,
-      controller.signal
-    );
-    return () => controller.abort();
-  }, [selectedStatuses, selectedBulan, selectedTahun, currentPage]);
+    const timer = setTimeout(() => {
+      void fetchPengajuan(
+        searchQuery,
+        selectedStatuses,
+        selectedBulan,
+        selectedTahun,
+        currentPage,
+        controller.signal
+      );
+    }, 300);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [searchQuery, selectedStatuses, selectedBulan, selectedTahun, currentPage]);
+
+  const handleSearchChange = (value: string) => {
+    setCurrentPage(1);
+    setSearchQuery(value);
+  };
 
   const handleSearchSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -111,7 +121,7 @@ export const PerencanaanPengajuanIndex: FC = () => {
       isLoading={isLoading}
       errorMessage={errorMessage}
       filterModalOpen={filterModalOpen}
-      onSearchChange={setSearchQuery}
+      onSearchChange={handleSearchChange}
       onSearchSubmit={handleSearchSubmit}
       onBulanChange={handleBulanChange}
       onTahunChange={handleTahunChange}

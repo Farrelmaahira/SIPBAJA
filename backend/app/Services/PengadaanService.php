@@ -14,6 +14,7 @@ use App\Models\Permohonan;
 use App\Models\PermohonanMak;
 use App\Models\StatusHistory;
 use App\Models\User;
+use App\Support\RoleStatusMapper;
 use Carbon\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -580,24 +581,9 @@ class PengadaanService
         }
 
         if (! empty($filters['statuses']) && is_array($filters['statuses'])) {
-            $mapped = [];
-            foreach ($filters['statuses'] as $st) {
-                if ($st === 'verifikasi_gagal') {
-                    $mapped[] = 'ditolak_pp';
-                    $mapped[] = 'verifikasi_gagal';
-                } elseif ($st === 'review_dokumen_pengadaan') {
-                    $mapped[] = 'review_pp';
-                    $mapped[] = 'review_dokumen_pengadaan';
-                } elseif ($st === 'terverifikasi') {
-                    $mapped[] = 'diverifikasi_pp';
-                    $mapped[] = 'terverifikasi';
-                } else {
-                    $mapped[] = $st;
-                }
-            }
-            $query->whereIn('status', array_unique($mapped));
+            RoleStatusMapper::applyPengadaanFilter($query, 'PP', $filters['statuses']);
         } elseif (! empty($filters['status']) && $filters['status'] !== 'semua') {
-            $query->where('status', $filters['status']);
+            RoleStatusMapper::applyPengadaanFilter($query, 'PP', [(string) $filters['status']]);
         }
 
         if (! empty($filters['bulan']) && is_numeric($filters['bulan'])) {
@@ -613,10 +599,20 @@ class PengadaanService
             $query->whereHas('Permohonan', fn ($q) => $q->where('unit_id', $unitId));
         }
 
-        return $query
+        $paginator = $query
             ->orderByDesc('created_at')
             ->paginate($perPage)
             ->withQueryString();
+
+        $paginator->through(function (Pengadaan $item) {
+            $mapped = RoleStatusMapper::mapPengadaan('PP', $item);
+            $item->setAttribute('status', $mapped['status']);
+            $item->setAttribute('status_label', $mapped['status_label']);
+
+            return $item;
+        });
+
+        return $paginator;
     }
 
     /**
@@ -870,18 +866,9 @@ class PengadaanService
         }
 
         if (! empty($filters['statuses']) && is_array($filters['statuses'])) {
-            $mapped = [];
-            foreach ($filters['statuses'] as $st) {
-                if ($st === 'review_pembayaran') {
-                    $mapped[] = 'review_pembayaran';
-                    $mapped[] = 'diteruskan';
-                } else {
-                    $mapped[] = $st;
-                }
-            }
-            $query->whereIn('status', array_unique($mapped));
+            RoleStatusMapper::applyPengadaanFilter($query, 'PPK', $filters['statuses']);
         } elseif (! empty($filters['status']) && $filters['status'] !== 'semua') {
-            $query->where('status', $filters['status']);
+            RoleStatusMapper::applyPengadaanFilter($query, 'PPK', [(string) $filters['status']]);
         }
 
         if (! empty($filters['bulan']) && is_numeric($filters['bulan'])) {
@@ -901,7 +888,14 @@ class PengadaanService
             ->orderByDesc('created_at')
             ->paginate($perPage)
             ->withQueryString()
-            ->through(fn (Pengadaan $item) => $this->pasangNominalKontrak($item));
+            ->through(function (Pengadaan $item) {
+                $this->pasangNominalKontrak($item);
+                $mapped = RoleStatusMapper::mapPengadaan('PPK', $item);
+                $item->setAttribute('status', $mapped['status']);
+                $item->setAttribute('status_label', $mapped['status_label']);
+
+                return $item;
+            });
     }
 
     public function getProfilPengguna(User $user): User
@@ -936,9 +930,9 @@ class PengadaanService
         }
 
         if (! empty($filters['statuses']) && is_array($filters['statuses'])) {
-            $query->whereIn('status', $filters['statuses']);
+            RoleStatusMapper::applyPengadaanFilter($query, 'PPBJ', $filters['statuses']);
         } elseif (! empty($filters['status']) && $filters['status'] !== 'semua') {
-            $query->where('status', $filters['status']);
+            RoleStatusMapper::applyPengadaanFilter($query, 'PPBJ', [(string) $filters['status']]);
         }
 
         if (! empty($filters['review_pp']) && $filters['review_pp'] !== 'semua') {
@@ -967,6 +961,9 @@ class PengadaanService
                     $item->nominal = null;
                 }
                 $item->makNama = $item->PermohonanMak?->Mak?->nama;
+                $mapped = RoleStatusMapper::mapPengadaan('PPBJ', $item);
+                $item->setAttribute('status', $mapped['status']);
+                $item->setAttribute('status_label', $mapped['status_label']);
 
                 return $item;
             });

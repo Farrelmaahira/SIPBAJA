@@ -31,7 +31,9 @@ class AuthController extends Controller
             $request->session()->regenerate();
         }
 
-        $expiresAt = $remember ? now()->addDays(30) : now()->addDay();
+        $expiresAt = $remember
+            ? now()->addDays(30)
+            : now()->addMinutes((int) config('session.lifetime', 60));
         $token = $user->createToken('auth_token', ['*'], $expiresAt);
 
         return response()->json([

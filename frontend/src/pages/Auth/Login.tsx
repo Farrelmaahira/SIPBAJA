@@ -36,7 +36,7 @@ export const Login: FC = () => {
     setErrors({});
     try {
       // In development, we use 'password123' as defined in Seeders
-      const res = await login(email, 'password123', true);
+      const res = await login(email, 'password123', false);
       const targetPath = getRoleDashboardPath(
         res.role || res.user.role?.nama || res.user.Role?.nama
       );

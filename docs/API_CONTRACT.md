@@ -35,29 +35,44 @@ SIPBAJA mendukung dua mode otentikasi via Laravel Sanctum:
 
 ## 2. Standar Struktur Response Global
 
-### 2.1 HTTP Status Codes
-| Code | Deskripsi | Kapan Digunakan |
+Seluruh endpoint API mengikuti standar envelope berikut:
+- **Envelope utama:** `message`, `data`, `status`.
+- **Endpoint list (paginasi):** menambahkan `meta` dan `links` (hanya pada endpoint list).
+
+### 2.1 Aturan Global (Global Rules)
+1. **HTTP Status Header = `status` di Body:** Nilai `status` dalam JSON body wajib sama dengan HTTP status code pada header. Jangan pernah mengembalikan HTTP `200` dengan error body.
+2. **`message`:** Teks yang mudah dibaca manusia (*human-readable*) dan aman ditampilkan langsung ke pengguna.
+3. **`data` Selalu Ada:** Key `data` wajib selalu hadir. Saat sukses berisi payload (objek/array/`null`), saat error berisi `null` atau `{ "errors": {...} }` (khusus `422`).
+4. **`meta` & `links`:** Hanya disertakan pada endpoint list yang terpaginasi. List kosong tetap mengembalikan `200 OK` dengan `data: []` (bukan `404`).
+5. **Keamanan Informasi:** Jangan pernah membocorkan stack trace, query SQL, path file, atau nama class model internal pada response; catat detail tersebut hanya di server log.
+6. **Validasi di Frontend:** Frontend wajib memeriksa HTTP status code, bukan mencocokkan teks `message`.
+7. **Konsistensi Penamaan & Tipe Data:** Gunakan `snake_case` secara konsisten di seluruh payload, format tanggal **ISO 8601** (contoh: `2026-11-01T21:00:00.000000Z`), dan nominal uang sebagai **integer** (Rupiah) secara konsisten.
+8. **Versioning:** Versi API dicantumkan pada path (`/api/v1/...`).
+
+### 2.2 HTTP Status Codes
+| Status | Deskripsi | Kapan Digunakan |
 | :--- | :--- | :--- |
-| **200 OK** | Permintaan berhasil diproses | Query data (`GET`), perubahan data sukses (`PUT`/`POST`) |
+| **200 OK** | Permintaan berhasil diproses | `GET`, `PUT`, `PATCH`, `DELETE`, serta aksi/mutasi non-create |
 | **201 Created** | Data baru berhasil dibuat | Pembuatan data baru (`POST`) |
-| **204 No Content** | Berhasil tanpa konten balikan | Penghapusan data (`DELETE`), logout |
-| **400 Bad Request** | Format request tidak valid | Parameter malformed |
-| **401 Unauthenticated** | Belum login atau token tidak valid / kadaluwarsa | Token kosong, salah, atau dicabut |
-| **403 Forbidden** | Terotentikasi, namun tidak memiliki izin/role | Role pengguna tidak sesuai dengan endpoint |
-| **404 Not Found** | Data atau route tidak ditemukan | Model binding tidak menemukan id |
-| **422 Unprocessable Content** | Gagal validasi data form / aturan bisnis | Input tidak valid, duplikat, atau ketergantungan relasi |
-| **429 Too Many Requests** | Terkena pembatasan rate limit | Percobaan login berulang kali gagal |
-| **500 Internal Server Error** | Kesalahan sistem tak terduga pada server | Bug backend / database crash |
+| **204 No Content** | Tanpa body | Tidak digunakan pada envelope `/api/v1` (kecuali `/sanctum/csrf-cookie` bawaan Sanctum) |
+| **400 Bad Request** | Format request tidak valid | Parameter atau payload malformed |
+| **401 Unauthenticated** | Belum login atau token tidak valid / kedaluwarsa | Token kosong, salah, atau dicabut |
+| **403 Forbidden** | Terotentikasi, namun tidak memiliki izin/role | Role atau unit pengguna tidak sesuai |
+| **404 Not Found** | Data atau route tidak ditemukan | Resource dengan ID terkait tidak ditemukan |
+| **409 Conflict** | Konflik data atau state | Duplikasi unik atau transisi status yang bertentangan |
+| **422 Unprocessable Content** | Gagal validasi data form / aturan bisnis | Input tidak valid atau ketergantungan relasi |
+| **429 Too Many Requests** | Terkena pembatasan rate limit | Terlalu banyak percobaan; sertakan header `Retry-After` |
+| **500 Internal Server Error** | Kesalahan sistem tak terduga pada server | Bug backend / kegagalan internal server |
 
 ---
 
-### 2.2 Struktur Success Response
+### 2.3 Struktur Success Response
 
-#### A. Single Object / Mutation Success
+#### A. Single Resource (`200 OK`)
 ```json
 {
-  "message": "Pengguna berhasil ditambahkan.",
-  "user": {
+  "message": "Data pengguna berhasil diambil.",
+  "data": {
     "id": 10,
     "nama": "Staff Pengadaan Baru",
     "email": "staff@pnj.ac.id",
@@ -65,100 +80,202 @@ SIPBAJA mendukung dua mode otentikasi via Laravel Sanctum:
     "unit_id": 2,
     "created_at": "2026-11-01T21:00:00.000000Z",
     "updated_at": "2026-11-01T21:00:00.000000Z"
-  }
+  },
+  "status": 200
 }
 ```
 
-#### B. Paginated Collection
+#### B. Create Resource (`201 Created`)
 ```json
 {
+  "message": "Pengguna berhasil ditambahkan.",
+  "data": {
+    "id": 10,
+    "nama": "Staff Pengadaan Baru",
+    "email": "staff@pnj.ac.id",
+    "role_id": 1,
+    "unit_id": 2,
+    "created_at": "2026-11-01T21:00:00.000000Z",
+    "updated_at": "2026-11-01T21:00:00.000000Z"
+  },
+  "status": 201
+}
+```
+
+#### C. Update Resource (`200 OK`)
+```json
+{
+  "message": "Pengguna berhasil diubah.",
+  "data": {
+    "id": 10,
+    "nama": "Staff Pengadaan Senior",
+    "email": "staff@pnj.ac.id",
+    "role_id": 1,
+    "unit_id": 2,
+    "created_at": "2026-11-01T21:00:00.000000Z",
+    "updated_at": "2026-11-02T09:00:00.000000Z"
+  },
+  "status": 200
+}
+```
+
+#### D. Delete Resource / Logout (`200 OK`, Envelope Tetap Dipertahankan)
+```json
+{
+  "message": "Pengguna berhasil dihapus.",
+  "data": null,
+  "status": 200
+}
+```
+
+#### E. List dengan Offset Pagination (`200 OK`)
+Query: `?page=2&per_page=10` (maksimal `per_page` = `100`).
+```json
+{
+  "message": "Daftar pengguna berhasil diambil.",
   "data": [
-    {
-      "id": 1,
-      "nama": "Admin Sistem"
-    }
+    { "id": 1, "nama": "Admin Sistem" },
+    { "id": 2, "nama": "Staf Perencanaan" }
   ],
-  "current_page": 1,
-  "first_page_url": "http://localhost:8000/api/v1/admin/pengguna?page=1",
-  "from": 1,
-  "last_page": 5,
-  "last_page_url": "http://localhost:8000/api/v1/admin/pengguna?page=5",
-  "links": [
-    { "url": null, "label": "&laquo; Sebelumnya", "active": false },
-    { "url": "http://localhost:8000/api/v1/admin/pengguna?page=1", "label": "1", "active": true }
-  ],
-  "next_page_url": "http://localhost:8000/api/v1/admin/pengguna?page=2",
-  "path": "http://localhost:8000/api/v1/admin/pengguna",
-  "per_page": 10,
-  "prev_page_url": null,
-  "to": 10,
-  "total": 48
+  "meta": {
+    "current_page": 2,
+    "per_page": 10,
+    "total": 48,
+    "last_page": 5,
+    "from": 11,
+    "to": 20
+  },
+  "links": {
+    "first": "http://localhost:8000/api/v1/admin/pengguna?page=1",
+    "prev": "http://localhost:8000/api/v1/admin/pengguna?page=1",
+    "next": "http://localhost:8000/api/v1/admin/pengguna?page=3",
+    "last": "http://localhost:8000/api/v1/admin/pengguna?page=5"
+  },
+  "status": 200
+}
+```
+- Halaman pertama: `links.prev` = `null`.
+- Halaman terakhir: `links.next` = `null`.
+
+#### F. List Kosong (`200 OK`)
+```json
+{
+  "message": "Daftar pengguna berhasil diambil.",
+  "data": [],
+  "meta": {
+    "current_page": 1,
+    "per_page": 10,
+    "total": 0,
+    "last_page": 1,
+    "from": null,
+    "to": null
+  },
+  "links": {
+    "first": "http://localhost:8000/api/v1/admin/pengguna?page=1",
+    "prev": null,
+    "next": null,
+    "last": "http://localhost:8000/api/v1/admin/pengguna?page=1"
+  },
+  "status": 200
 }
 ```
 
 ---
 
-### 2.3 Struktur Error Response
+### 2.4 Struktur Error Response
 
-#### A. 422 Unprocessable Content (Validasi Form)
-Format standar Laravel Validation Error berbahasa Indonesia:
+#### A. `400 Bad Request`
 ```json
 {
-  "message": "Nominal atau estimasi anggaran wajib diisi.",
-  "errors": {
-    "judul": [
-      "Judul pengadaan wajib diisi."
-    ],
-    "estimasi_anggaran": [
-      "Nominal atau estimasi anggaran wajib diisi.",
-      "Estimasi anggaran minimal Rp 1."
-    ],
-    "file_dokumen": [
-      "Surat permohonan harus berformat PDF (.pdf)."
-    ]
-  }
+  "message": "Permintaan tidak valid.",
+  "data": null,
+  "status": 400
 }
 ```
 
-#### B. 422 Unprocessable Content (Aturan Bisnis / Integritas Relasi)
+#### B. `401 Unauthenticated` (Belum Login / Token Kedaluwarsa)
 ```json
 {
-  "message": "Unit kerja dipakai pengguna atau permohonan dan tidak bisa dihapus."
+  "message": "Unauthenticated.",
+  "data": null,
+  "status": 401
 }
 ```
 
-#### C. 401 Unauthenticated (Belum Login / Token Kedaluwarsa)
+#### C. `403 Forbidden` (Peran / Unit Tidak Diizinkan)
 ```json
 {
-  "message": "Unauthenticated."
+  "message": "Anda tidak memiliki izin untuk melakukan tindakan ini.",
+  "data": null,
+  "status": 403
 }
 ```
 
-#### D. 403 Forbidden (Peran Tidak Diizinkan)
+#### D. `404 Not Found` (Data Tidak Ditemukan)
 ```json
 {
-  "message": "Akses ditolak untuk peran Anda."
+  "message": "Data tidak ditemukan.",
+  "data": null,
+  "status": 404
 }
 ```
 
-#### E. 404 Not Found (Data Tidak Ditemukan)
+#### E. `409 Conflict` (Duplikasi / Konflik State)
 ```json
 {
-  "message": "No query results for model [App\\Models\\User] 999"
+  "message": "Data sudah ada atau bertentangan dengan status saat ini.",
+  "data": null,
+  "status": 409
 }
 ```
 
-#### F. 429 Too Many Requests (Rate Limiter Throttling)
+#### F. `422 Unprocessable Content` (Validasi Form)
 ```json
 {
-  "message": "Terlalu banyak percobaan login. Coba lagi dalam 60 detik."
+  "message": "Validasi gagal.",
+  "data": {
+    "errors": {
+      "judul": [
+        "Judul pengadaan wajib diisi."
+      ],
+      "estimasi_anggaran": [
+        "Nominal atau estimasi anggaran wajib diisi.",
+        "Estimasi anggaran minimal Rp 1."
+      ],
+      "file_dokumen": [
+        "Surat permohonan harus berformat PDF (.pdf)."
+      ]
+    }
+  },
+  "status": 422
 }
 ```
 
-#### G. 500 Internal Server Error (Server Failure)
+#### G. `422 Unprocessable Content` (Aturan Bisnis / Integritas Relasi)
 ```json
 {
-  "message": "Server Error"
+  "message": "Unit kerja dipakai pengguna atau permohonan dan tidak bisa dihapus.",
+  "data": null,
+  "status": 422
+}
+```
+
+#### H. `429 Too Many Requests` (Rate Limiter Throttling)
+Disertai header `Retry-After: 60`.
+```json
+{
+  "message": "Terlalu banyak permintaan. Coba lagi dalam 60 detik.",
+  "data": null,
+  "status": 429
+}
+```
+
+#### I. `500 Internal Server Error`
+```json
+{
+  "message": "Terjadi kesalahan pada server.",
+  "data": null,
+  "status": 500
 }
 ```
 
@@ -173,7 +290,7 @@ Format standar Laravel Validation Error berbahasa Indonesia:
 #### 1. Inisialisasi CSRF Cookie
 - **Method & URL:** `GET /sanctum/csrf-cookie`
 - **Akses:** Publik (Guest)
-- **Success Response (204 No Content):** Set Cookie `XSRF-TOKEN` dan `laravel_session`.
+- **Success Response (204 No Content):** Set Cookie `XSRF-TOKEN` dan `laravel_session` (endpoint bawaan Laravel Sanctum di luar envelope `/api/v1`).
 
 ---
 
@@ -195,21 +312,25 @@ Format standar Laravel Validation Error berbahasa Indonesia:
 - **Success Response (200 OK):**
   ```json
   {
-    "user": {
-      "id": 1,
-      "nama": "Admin",
-      "email": "admin@pnj.ac.id",
-      "role_id": 1,
-      "unit_id": null,
-      "Role": {
+    "message": "Login berhasil.",
+    "data": {
+      "user": {
         "id": 1,
-        "nama": "Admin"
-      }
+        "nama": "Admin",
+        "email": "admin@pnj.ac.id",
+        "role_id": 1,
+        "unit_id": null,
+        "role": {
+          "id": 1,
+          "nama": "Admin"
+        }
+      },
+      "role": "admin",
+      "token": "1|nB4fLz...",
+      "token_type": "Bearer",
+      "expires_at": "2026-12-01T21:00:00.000000Z"
     },
-    "role": "admin",
-    "token": "1|nB4fLz...",
-    "token_type": "Bearer",
-    "expires_at": "2026-12-01T21:00:00.000000Z"
+    "status": 200
   }
   ```
 - **Error Responses:**
@@ -217,12 +338,22 @@ Format standar Laravel Validation Error berbahasa Indonesia:
     ```json
     {
       "message": "Kredensial tidak cocok dengan data kami.",
-      "errors": {
-        "login": ["Kredensial tidak cocok dengan data kami."]
-      }
+      "data": {
+        "errors": {
+          "login": ["Kredensial tidak cocok dengan data kami."]
+        }
+      },
+      "status": 422
     }
     ```
-  - `429 Too Many Requests`: Gagal 5 kali berturut-turut.
+  - `429 Too Many Requests`: Gagal 5 kali berturut-turut (disertai header `Retry-After`).
+    ```json
+    {
+      "message": "Terlalu banyak percobaan login. Coba lagi dalam 60 detik.",
+      "data": null,
+      "status": 429
+    }
+    ```
 
 ---
 
@@ -233,19 +364,29 @@ Format standar Laravel Validation Error berbahasa Indonesia:
 - **Success Response (200 OK):**
   ```json
   {
-    "id": 1,
-    "nama": "Admin",
-    "email": "admin@pnj.ac.id",
-    "role_id": 1,
-    "unit_id": null,
-    "Role": {
+    "message": "Profil pengguna berhasil diambil.",
+    "data": {
       "id": 1,
-      "nama": "Admin"
-    }
+      "nama": "Admin",
+      "email": "admin@pnj.ac.id",
+      "role_id": 1,
+      "unit_id": null,
+      "role": {
+        "id": 1,
+        "nama": "Admin"
+      }
+    },
+    "status": 200
   }
   ```
-- **Error Response:**
-  - `401 Unauthenticated`: Token tidak ada atau kadaluwarsa.
+- **Error Response (`401 Unauthenticated`):**
+  ```json
+  {
+    "message": "Unauthenticated.",
+    "data": null,
+    "status": 401
+  }
+  ```
 
 ---
 
@@ -253,9 +394,22 @@ Format standar Laravel Validation Error berbahasa Indonesia:
 - **Method & URL:** `POST /api/v1/logout`
 - **Akses:** Terotentikasi (`auth:sanctum`)
 - **Headers:** `Authorization: Bearer <token>`
-- **Success Response (204 No Content):** (Body kosong, token dihapus dari database).
-- **Error Response:**
-  - `401 Unauthenticated`
+- **Success Response (200 OK):**
+  ```json
+  {
+    "message": "Logout berhasil.",
+    "data": null,
+    "status": 200
+  }
+  ```
+- **Error Response (`401 Unauthenticated`):**
+  ```json
+  {
+    "message": "Unauthenticated.",
+    "data": null,
+    "status": 401
+  }
+  ```
 
 ---
 
@@ -268,30 +422,73 @@ Prefix Rute: `/api/v1/admin`
 - **Success Response (200 OK):**
   ```json
   {
-    "stats": [
-      { "label": "Total Pengguna", "value": 24, "unit": "Akun", "variant": "primary" },
-      { "label": "Unit Terdaftar", "value": 8, "unit": "Unit", "variant": "info" },
-      { "label": "MAK Aktif", "value": 4, "unit": "MAK", "variant": "success" }
-    ],
-    "recentUsers": [
-      { "id": 1, "nama": "Dr. Ahmad Farhan", "email": "farhan@pnj.ac.id", "role": "Perencanaan", "unit": "Pusat Perencanaan", "status": "aktif", "tanggal": "14 Mei 2026" }
-    ]
+    "message": "Data dashboard admin berhasil diambil.",
+    "data": {
+      "stats": [
+        { "label": "Total Pengguna", "value": 24, "unit": "Akun", "variant": "primary" },
+        { "label": "Unit Terdaftar", "value": 8, "unit": "Unit", "variant": "info" },
+        { "label": "MAK Aktif", "value": 4, "unit": "MAK", "variant": "success" }
+      ],
+      "recent_users": [
+        {
+          "id": 1,
+          "nama": "Dr. Ahmad Farhan",
+          "email": "farhan@pnj.ac.id",
+          "role": "Perencanaan",
+          "unit": "Pusat Perencanaan",
+          "status": "aktif",
+          "created_at": "2026-05-14T00:00:00.000000Z"
+        }
+      ]
+    },
+    "status": 200
   }
   ```
-- **Error Response:** `403 Forbidden` jika bukan Admin.
+- **Error Response (`403 Forbidden`):**
+  ```json
+  {
+    "message": "Anda tidak memiliki izin untuk melakukan tindakan ini.",
+    "data": null,
+    "status": 403
+  }
+  ```
 
 ---
 
 #### 2. Manajemen Pengguna (CRUD)
 
-- **List Pengguna:** `GET /api/v1/admin/pengguna?q={keyword}&page={page}`
+- **List Pengguna:** `GET /api/v1/admin/pengguna?q={keyword}&page={page}&per_page={per_page}`
   - **Success Response (200 OK):**
     ```json
     {
-      "users": { /* Paginated User Collection */ },
-      "roles": [{ "id": 1, "nama": "Admin" }],
-      "units": [{ "id": 1, "nama": "Teknik Informatika" }],
-      "filters": { "q": "" }
+      "message": "Daftar pengguna berhasil diambil.",
+      "data": [
+        {
+          "id": 1,
+          "nama": "Admin Sistem",
+          "email": "admin@pnj.ac.id",
+          "role_id": 1,
+          "unit_id": null,
+          "role_nama": "Admin",
+          "unit_nama": null,
+          "created_at": "2026-10-01T08:00:00.000000Z"
+        }
+      ],
+      "meta": {
+        "current_page": 1,
+        "per_page": 10,
+        "total": 48,
+        "last_page": 5,
+        "from": 1,
+        "to": 10
+      },
+      "links": {
+        "first": "http://localhost:8000/api/v1/admin/pengguna?page=1",
+        "prev": null,
+        "next": "http://localhost:8000/api/v1/admin/pengguna?page=2",
+        "last": "http://localhost:8000/api/v1/admin/pengguna?page=5"
+      },
+      "status": 200
     }
     ```
 
@@ -310,39 +507,123 @@ Prefix Rute: `/api/v1/admin`
     ```json
     {
       "message": "Pengguna berhasil ditambahkan.",
-      "user": { "id": 5, "nama": "Staff Pengadaan", "email": "staff@pnj.ac.id" }
+      "data": {
+        "id": 5,
+        "nama": "Staff Pengadaan",
+        "email": "staff@pnj.ac.id",
+        "role_id": 1,
+        "unit_id": 1,
+        "created_at": "2026-11-01T21:00:00.000000Z"
+      },
+      "status": 201
     }
     ```
-  - **Error Response (422):**
+  - **Error Response (`422 Unprocessable Content`):**
     ```json
     {
-      "message": "Email sudah dipakai pengguna lain.",
-      "errors": { "email": ["Email sudah dipakai pengguna lain."] }
+      "message": "Validasi gagal.",
+      "data": {
+        "errors": {
+          "email": ["Email sudah dipakai pengguna lain."]
+        }
+      },
+      "status": 422
     }
     ```
 
 - **Ubah Pengguna:** `PUT /api/v1/admin/pengguna/{id}`
   - **Request Body:** Sesuai body pembuatan (`password` bersifat optional).
-  - **Success Response (200 OK):** `{ "message": "Pengguna berhasil diubah.", "user": { ... } }`
+  - **Success Response (200 OK):**
+    ```json
+    {
+      "message": "Pengguna berhasil diubah.",
+      "data": {
+        "id": 5,
+        "nama": "Staff Pengadaan Senior",
+        "email": "staff@pnj.ac.id",
+        "role_id": 1,
+        "unit_id": 1,
+        "updated_at": "2026-11-02T09:00:00.000000Z"
+      },
+      "status": 200
+    }
+    ```
+  - **Error Response (`404 Not Found`):** `{ "message": "Pengguna tidak ditemukan.", "data": null, "status": 404 }`
 
 - **Hapus Pengguna:** `DELETE /api/v1/admin/pengguna/{id}`
-  - **Success Response (204 No Content)**
+  - **Success Response (200 OK):**
+    ```json
+    {
+      "message": "Pengguna berhasil dihapus.",
+      "data": null,
+      "status": 200
+    }
+    ```
 
 ---
 
 #### 3. Manajemen Unit Kerja (CRUD)
 
-- **List Unit Kerja:** `GET /api/v1/admin/unit-kerja?q={keyword}&page={page}`
-- **Tambah Unit Kerja:** `POST /api/v1/admin/unit-kerja`
-  - **Request Body:** `{ "nama": "Jurusan Teknik Elektro" }`
-  - **Success Response (201 Created):** `{ "message": "Unit kerja berhasil ditambahkan.", "unit": { ... } }`
-- **Ubah Unit Kerja:** `PUT /api/v1/admin/unit-kerja/{id}`
-- **Hapus Unit Kerja:** `DELETE /api/v1/admin/unit-kerja/{id}`
-  - **Success Response (204 No Content)**
-  - **Error Response (422):**
+- **List Unit Kerja:** `GET /api/v1/admin/unit-kerja?q={keyword}&page={page}&per_page={per_page}`
+  - **Success Response (200 OK):**
     ```json
     {
-      "message": "Unit kerja dipakai pengguna atau permohonan dan tidak bisa dihapus."
+      "message": "Daftar unit kerja berhasil diambil.",
+      "data": [
+        { "id": 1, "nama": "Jurusan Teknik Informatika & Komputer", "users_count": 12 }
+      ],
+      "meta": {
+        "current_page": 1,
+        "per_page": 10,
+        "total": 8,
+        "last_page": 1,
+        "from": 1,
+        "to": 8
+      },
+      "links": {
+        "first": "http://localhost:8000/api/v1/admin/unit-kerja?page=1",
+        "prev": null,
+        "next": null,
+        "last": "http://localhost:8000/api/v1/admin/unit-kerja?page=1"
+      },
+      "status": 200
+    }
+    ```
+- **Tambah Unit Kerja:** `POST /api/v1/admin/unit-kerja`
+  - **Request Body:** `{ "nama": "Jurusan Teknik Elektro" }`
+  - **Success Response (201 Created):**
+    ```json
+    {
+      "message": "Unit kerja berhasil ditambahkan.",
+      "data": { "id": 9, "nama": "Jurusan Teknik Elektro" },
+      "status": 201
+    }
+    ```
+- **Ubah Unit Kerja:** `PUT /api/v1/admin/unit-kerja/{id}`
+  - **Request Body:** `{ "nama": "Jurusan Teknik Elektro Terapan" }`
+  - **Success Response (200 OK):**
+    ```json
+    {
+      "message": "Unit kerja berhasil diubah.",
+      "data": { "id": 9, "nama": "Jurusan Teknik Elektro Terapan" },
+      "status": 200
+    }
+    ```
+- **Hapus Unit Kerja:** `DELETE /api/v1/admin/unit-kerja/{id}`
+  - **Success Response (200 OK):**
+    ```json
+    {
+      "message": "Unit kerja berhasil dihapus.",
+      "data": null,
+      "status": 200
+    }
+    ```
+  - **Error Response (`422 Unprocessable Content`):**
+    ```json
+    {
+      "message": "Unit kerja dipakai pengguna atau permohonan dan tidak bisa dihapus.",
+      "data": null,
+      "status": 422
     }
     ```
 
@@ -350,68 +631,219 @@ Prefix Rute: `/api/v1/admin`
 
 #### 4. Manajemen Mata Anggaran Kegiatan (MAK)
 
-- **List MAK:** `GET /api/v1/admin/mak?q={keyword}&page={page}`
+- **List MAK:** `GET /api/v1/admin/mak?q={keyword}&page={page}&per_page={per_page}`
+  - **Success Response (200 OK):**
+    ```json
+    {
+      "message": "Daftar MAK berhasil diambil.",
+      "data": [
+        { "id": 1, "kode": "521111", "nama": "521111 - Belanja Operasional", "ppk_user_id": 6 }
+      ],
+      "meta": {
+        "current_page": 1,
+        "per_page": 10,
+        "total": 4,
+        "last_page": 1,
+        "from": 1,
+        "to": 4
+      },
+      "links": {
+        "first": "http://localhost:8000/api/v1/admin/mak?page=1",
+        "prev": null,
+        "next": null,
+        "last": "http://localhost:8000/api/v1/admin/mak?page=1"
+      },
+      "status": 200
+    }
+    ```
 - **Tambah MAK:** `POST /api/v1/admin/mak`
   - **Request Body:** `{ "nama": "521111 - Belanja Operasional", "ppk_user_id": 6 }`
-  - **Success Response (201 Created):** `{ "message": "MAK berhasil ditambahkan.", "mak": { ... } }`
+  - **Success Response (201 Created):**
+    ```json
+    {
+      "message": "MAK berhasil ditambahkan.",
+      "data": { "id": 5, "nama": "521111 - Belanja Operasional", "ppk_user_id": 6 },
+      "status": 201
+    }
+    ```
 - **Ubah MAK:** `PUT /api/v1/admin/mak/{id}`
+  - **Success Response (200 OK):**
+    ```json
+    {
+      "message": "MAK berhasil diubah.",
+      "data": { "id": 5, "nama": "521111 - Belanja Operasional Rutin", "ppk_user_id": 6 },
+      "status": 200
+    }
+    ```
 - **Hapus MAK:** `DELETE /api/v1/admin/mak/{id}`
-  - **Error Response (422):** `{ "message": "MAK dipakai permohonan dan tidak bisa dihapus." }`
+  - **Success Response (200 OK):**
+    ```json
+    {
+      "message": "MAK berhasil dihapus.",
+      "data": null,
+      "status": 200
+    }
+    ```
+  - **Error Response (`422 Unprocessable Content`):**
+    ```json
+    {
+      "message": "MAK dipakai permohonan dan tidak bisa dihapus.",
+      "data": null,
+      "status": 422
+    }
+    ```
 
 ---
 
 #### 5. Role & Role Permission Matrix
 
-- **List Role:** `GET /api/v1/admin/role`
-- **Tambah Role:** `POST /api/v1/admin/role` -> `{ "nama": "Auditor" }`
+- **List Role:** `GET /api/v1/admin/role?page={page}&per_page={per_page}`
+  - **Success Response (200 OK):**
+    ```json
+    {
+      "message": "Daftar role berhasil diambil.",
+      "data": [
+        { "id": 1, "nama": "Admin", "is_active": true }
+      ],
+      "meta": {
+        "current_page": 1,
+        "per_page": 10,
+        "total": 8,
+        "last_page": 1,
+        "from": 1,
+        "to": 8
+      },
+      "links": {
+        "first": "http://localhost:8000/api/v1/admin/role?page=1",
+        "prev": null,
+        "next": null,
+        "last": "http://localhost:8000/api/v1/admin/role?page=1"
+      },
+      "status": 200
+    }
+    ```
+- **Tambah Role:** `POST /api/v1/admin/role`
+  - **Request Body:** `{ "nama": "Auditor" }`
+  - **Success Response (201 Created):**
+    ```json
+    {
+      "message": "Role berhasil ditambahkan.",
+      "data": { "id": 9, "nama": "Auditor", "is_active": true },
+      "status": 201
+    }
+    ```
 - **Hapus Role:** `DELETE /api/v1/admin/role/{id}`
+  - **Success Response (200 OK):**
+    ```json
+    {
+      "message": "Role berhasil dihapus.",
+      "data": null,
+      "status": 200
+    }
+    ```
 - **Toggle Status Role:** `POST /api/v1/admin/role/{id}/toggle-status` (atau `/deactivate` / `/activate`)
+  - **Success Response (200 OK):**
+    ```json
+    {
+      "message": "Status role berhasil diperbarui.",
+      "data": { "id": 9, "nama": "Auditor", "is_active": false },
+      "status": 200
+    }
+    ```
 - **Matrix Role Permission:** `GET /api/v1/admin/role-permission`
   - **Success Response (200 OK):**
     ```json
     {
-      "roles": [{ "id": 1, "nama": "Admin" }],
-      "groupedPermissions": {
-        "akun": [{ "id": 1, "kode": "akun.view" }, { "id": 2, "kode": "akun.create" }]
+      "message": "Matrix role permission berhasil diambil.",
+      "data": {
+        "roles": [{ "id": 1, "nama": "Admin" }],
+        "grouped_permissions": {
+          "akun": [
+            { "id": 1, "kode": "akun.view" },
+            { "id": 2, "kode": "akun.create" }
+          ]
+        },
+        "assignments": {
+          "1": [1, 2, 3, 4]
+        },
+        "selected_role_id": 0
       },
-      "assignments": {
-        "1": [1, 2, 3, 4]
-      },
-      "selectedRoleId": 0
+      "status": 200
     }
     ```
 - **Update Role Permissions:** `PUT /api/v1/admin/role-permission/{roleId}`
   - **Request Body:** `{ "permission_ids": [1, 2, 5, 8] }`
-  - **Success Response (200 OK):** `{ "message": "Hak akses berhasil disimpan." }`
+  - **Success Response (200 OK):**
+    ```json
+    {
+      "message": "Hak akses berhasil disimpan.",
+      "data": { "role_id": 1, "permission_ids": [1, 2, 5, 8] },
+      "status": 200
+    }
+    ```
 
 ---
 
 #### 6. Manajemen Metode Pengadaan (CRUD tanpa Delete)
 
-- **List Metode Pengadaan:** `GET /api/v1/admin/metode-pengadaan?q={keyword}&page={page}`
+- **List Metode Pengadaan:** `GET /api/v1/admin/metode-pengadaan?q={keyword}&page={page}&per_page={per_page}`
   - **Success Response (200 OK):**
     ```json
     {
-      "metode_pengadaan": {
+      "message": "Daftar metode pengadaan berhasil diambil.",
+      "data": [
+        { "id": 1, "nama": "E-Purchasing", "is_active": true, "pengadaan_count": 5 }
+      ],
+      "meta": {
         "current_page": 1,
-        "data": [
-          { "id": 1, "nama": "E-Purchasing", "isActive": true, "pengadaan_count": 5 }
-        ],
-        "total": 6
+        "per_page": 10,
+        "total": 6,
+        "last_page": 1,
+        "from": 1,
+        "to": 6
       },
-      "filters": { "q": "" }
+      "links": {
+        "first": "http://localhost:8000/api/v1/admin/metode-pengadaan?page=1",
+        "prev": null,
+        "next": null,
+        "last": "http://localhost:8000/api/v1/admin/metode-pengadaan?page=1"
+      },
+      "status": 200
     }
     ```
 - **Tambah Metode Pengadaan:** `POST /api/v1/admin/metode-pengadaan`
   - **Request Body:** `{ "nama": "Tender Cepat" }`
-  - **Success Response (201 Created):** `{ "message": "Metode pengadaan berhasil ditambahkan.", "metode_pengadaan": { ... } }`
+  - **Success Response (201 Created):**
+    ```json
+    {
+      "message": "Metode pengadaan berhasil ditambahkan.",
+      "data": { "id": 7, "nama": "Tender Cepat", "is_active": true },
+      "status": 201
+    }
+    ```
 - **Ubah Metode Pengadaan:** `PUT /api/v1/admin/metode-pengadaan/{id}`
   - **Request Body:** `{ "nama": "Tender Cepat Terbuka" }`
-  - **Success Response (200 OK):** `{ "message": "Metode pengadaan berhasil diubah.", "metode_pengadaan": { ... } }`
+  - **Success Response (200 OK):**
+    ```json
+    {
+      "message": "Metode pengadaan berhasil diubah.",
+      "data": { "id": 7, "nama": "Tender Cepat Terbuka", "is_active": true },
+      "status": 200
+    }
+    ```
 - **Toggle Status:** `POST /api/v1/admin/metode-pengadaan/{id}/toggle-status`
-  - **Success Response (200 OK):** `{ "message": "Metode pengadaan berhasil dinonaktifkan.", "metode_pengadaan": { "id": 1, "isActive": false } }`
+  - **Success Response (200 OK):**
+    ```json
+    {
+      "message": "Metode pengadaan berhasil dinonaktifkan.",
+      "data": { "id": 1, "is_active": false },
+      "status": 200
+    }
+    ```
 - **Nonaktifkan:** `POST /api/v1/admin/metode-pengadaan/{id}/deactivate`
+  - **Success Response (200 OK):** `{ "message": "Metode pengadaan berhasil dinonaktifkan.", "data": { "id": 1, "is_active": false }, "status": 200 }`
 - **Aktifkan:** `POST /api/v1/admin/metode-pengadaan/{id}/activate`
+  - **Success Response (200 OK):** `{ "message": "Metode pengadaan berhasil diaktifkan.", "data": { "id": 1, "is_active": true }, "status": 200 }`
 
 ---
 
@@ -421,42 +853,66 @@ Prefix Rute: `/api/v1/pemohon`
 
 #### 1. Dashboard Pemohon
 - **Method & URL:** `GET /api/v1/pemohon/dashboard`
-- **Success Response (200 OK):** Statistik dan rekap permohonan milik user saat ini.
+- **Success Response (200 OK):**
+  ```json
+  {
+    "message": "Data dashboard pemohon berhasil diambil.",
+    "data": {
+      "stats": {
+        "total": 12,
+        "menunggu_verifikasi": 3,
+        "sedang_diproses": 4,
+        "disetujui": 4,
+        "ditolak": 1
+      },
+      "recent_permohonan": []
+    },
+    "status": 200
+  }
+  ```
 
 ---
 
-#### 2. Daftar & Detail Permohonan
-- **Method & URL:** `GET /api/v1/pemohon/permohonan?status={status}&search={search}&page={page}`
+#### 2. Daftar Permohonan
+- **Method & URL:** `GET /api/v1/pemohon/permohonan?status={status}&search={search}&page={page}&per_page={per_page}`
   - Parameter `status` (opsional): status tunggal, format dipisah koma (contoh: `menunggu_persetujuan,sedang_diproses`), atau array. Pilihan status: `semua`, `menunggu_persetujuan`, `menunggu_verifikasi`, `sedang_diproses`, `disetujui`, `ditolak`.
   - Parameter `search` (opsional): kata kunci pencarian nomor surat atau judul pengadaan.
-  - Parameter `page` (opsional): nomor halaman paginasi (default 1).
+  - Parameter `page` (opsional): nomor halaman paginasi (default `1`).
+  - Parameter `per_page` (opsional): jumlah data per halaman, maks `100` (default `10`).
   - **Success Response (200 OK):**
     ```json
     {
-      "permohonanList": {
+      "message": "Daftar permohonan berhasil diambil.",
+      "data": [
+        {
+          "id": 1,
+          "unit_id": 2,
+          "created_by": 5,
+          "nomor_surat": "01010-FF-11",
+          "judul": "Pengadaan Komputer Lab",
+          "ringkasan_tujuan": "Kebutuhan praktikum mahasiswa",
+          "estimasi_anggaran": 185000000,
+          "revisi_ke": 0,
+          "status": "menunggu_bidang2",
+          "created_at": "2026-10-12T10:00:00.000000Z",
+          "dokumen": []
+        }
+      ],
+      "meta": {
         "current_page": 1,
-        "data": [
-          {
-            "id": 1,
-            "unit_id": 2,
-            "created_by": 5,
-            "nomor_surat": "01010-FF-11",
-            "judul": "Pengadaan Komputer Lab",
-            "ringkasan_tujuan": "Kebutuhan praktikum mahasiswa",
-            "estimasi_anggaran": 185000000,
-            "revisi_ke": 0,
-            "status": "menunggu_bidang2",
-            "created_at": "2026-10-12T10:00:00.000000Z",
-            "dokumen": []
-          }
-        ],
-        "from": 1,
-        "last_page": 24,
         "per_page": 10,
-        "to": 10,
-        "total": 238
+        "total": 238,
+        "last_page": 24,
+        "from": 1,
+        "to": 10
       },
-      "filters": { "status": "semua", "search": "" }
+      "links": {
+        "first": "http://localhost:8000/api/v1/pemohon/permohonan?page=1",
+        "prev": null,
+        "next": "http://localhost:8000/api/v1/pemohon/permohonan?page=2",
+        "last": "http://localhost:8000/api/v1/pemohon/permohonan?page=24"
+      },
+      "status": 200
     }
     ```
 
@@ -467,7 +923,8 @@ Prefix Rute: `/api/v1/pemohon`
 - **Success Response (200 OK):**
   ```json
   {
-    "permohonan": {
+    "message": "Detail permohonan berhasil diambil.",
+    "data": {
       "id": 1,
       "nomor_surat": "111-FFF-111",
       "judul": "Pengadaan Komputer Lab",
@@ -528,14 +985,29 @@ Prefix Rute: `/api/v1/pemohon`
           "deskripsi": "Permohonan diajukan oleh Jurusan Teknik Informatika & Komputer",
           "actor_nama": "Admin Jurusan",
           "actor_role": "Pemohon",
-          "waktu": "12-10-2026 10:00"
+          "created_at": "2026-10-12T10:00:00.000000Z"
         }
       ]
-    }
+    },
+    "status": 200
   }
   ```
-- **Error Response (403 Forbidden):** Akses ditolak untuk unit lain (`{ "message": "Akses tidak diizinkan untuk unit lain." }`).
-- **Error Response (404 Not Found):** Permohonan tidak ditemukan.
+- **Error Response (`403 Forbidden`):**
+  ```json
+  {
+    "message": "Akses tidak diizinkan untuk unit lain.",
+    "data": null,
+    "status": 403
+  }
+  ```
+- **Error Response (`404 Not Found`):**
+  ```json
+  {
+    "message": "Permohonan tidak ditemukan.",
+    "data": null,
+    "status": 404
+  }
+  ```
 
 ---
 
@@ -552,21 +1024,26 @@ Prefix Rute: `/api/v1/pemohon`
   ```json
   {
     "message": "Permohonan pengadaan berhasil dikirim dan masuk antrean verifikasi.",
-    "permohonan": {
+    "data": {
       "id": 12,
       "judul": "Pengadaan PC Laboratorium",
       "estimasi_anggaran": 45000000,
-      "status": "menunggu_verifikasi"
-    }
+      "status": "menunggu_verifikasi",
+      "created_at": "2026-10-12T10:00:00.000000Z"
+    },
+    "status": 201
   }
   ```
-- **Error Response (422 Unprocessable Content):**
+- **Error Response (`422 Unprocessable Content`):**
   ```json
   {
-    "message": "Surat permohonan harus berformat PDF (.pdf).",
-    "errors": {
-      "file_dokumen": ["Surat permohonan harus berformat PDF (.pdf)."]
-    }
+    "message": "Validasi gagal.",
+    "data": {
+      "errors": {
+        "file_dokumen": ["Surat permohonan harus berformat PDF (.pdf)."]
+      }
+    },
+    "status": 422
   }
   ```
 
@@ -575,7 +1052,8 @@ Prefix Rute: `/api/v1/pemohon`
 #### 5. Unduh Berkas Dokumen Permohonan
 - **Method & URL:** `GET /api/v1/pemohon/permohonan/{permohonanId}/dokumen`
 - **Success Response (200 OK):** File binary stream (`application/pdf`) dengan header `Content-Disposition: attachment; filename="Surat_Permohonan.pdf"`.
-- **Error Response (403 Forbidden):** Jika bukan pemilik dokumen atau unit tidak cocok.
+- **Error Response (`403 Forbidden`):** `{ "message": "Akses tidak diizinkan untuk unit lain.", "data": null, "status": 403 }`
+- **Error Response (`404 Not Found`):** `{ "message": "Dokumen tidak ditemukan.", "data": null, "status": 404 }`
 
 ---
 
@@ -592,7 +1070,7 @@ Prefix Rute: `/api/v1/pemohon`
   ```json
   {
     "message": "Permohonan pengadaan berhasil diperbaiki dan diajukan ulang.",
-    "permohonan": {
+    "data": {
       "id": 1,
       "nomor_surat": "01014-FF-11",
       "judul": "Pengadaan Printer Laboratorium Perbaikan",
@@ -600,12 +1078,13 @@ Prefix Rute: `/api/v1/pemohon`
       "estimasi_anggaran": 26500000,
       "revisi_ke": 1,
       "status": "diajukan"
-    }
+    },
+    "status": 200
   }
   ```
 - **Error Responses:**
-  - `403 Forbidden`: Jika permohonan milik unit lain.
-  - `422 Unprocessable Content`: Jika status permohonan bukan `ditolak` atau validasi isian gagal.
+  - `403 Forbidden`: `{ "message": "Akses tidak diizinkan untuk unit lain.", "data": null, "status": 403 }`
+  - `422 Unprocessable Content`: `{ "message": "Permohonan hanya dapat direvisi jika berstatus ditolak.", "data": null, "status": 422 }`
 
 ---
 
@@ -615,28 +1094,88 @@ Prefix Rute: `/api/v1/perencanaan`
 
 #### 1. Dashboard Perencanaan
 - **Method & URL:** `GET /api/v1/perencanaan/dashboard`
-- **Success Response (200 OK):** Mengembalikan data statistik ringkasan pengajuan masuk, verifikasi, dan RKAKL.
+- **Success Response (200 OK):**
+  ```json
+  {
+    "message": "Data dashboard perencanaan berhasil diambil.",
+    "data": {
+      "stats": {
+        "total_pengajuan": 42,
+        "menunggu_verifikasi": 5,
+        "diteruskan": 32,
+        "ditolak": 5
+      },
+      "pengajuan_terbaru": [],
+      "rkakl_aktif": {
+        "id": 10,
+        "tahun_anggaran": 2026,
+        "nama_asli": "RKAKL_2026.pdf"
+      }
+    },
+    "status": 200
+  }
+  ```
 
 #### 2. Daftar & Detail Pengajuan
-- **List Pengajuan:** `GET /api/v1/perencanaan/pengajuan?status={status}&search={search}&bulan={bulan}&tahun={tahun}&unit_id={unitId}&page={page}`
+- **List Pengajuan:** `GET /api/v1/perencanaan/pengajuan?status={status}&search={search}&bulan={bulan}&tahun={tahun}&unit_id={unitId}&page={page}&per_page={per_page}`
+  - **Success Response (200 OK):**
+    ```json
+    {
+      "message": "Daftar pengajuan berhasil diambil.",
+      "data": [
+        {
+          "id": 1,
+          "nomor_surat": "042/TI/PNJ/2026",
+          "judul": "Pengadaan Laptop",
+          "estimasi_anggaran": 45000000,
+          "status": "menunggu_verifikasi",
+          "unit_nama": "Teknik Informatika",
+          "created_at": "2026-10-12T10:00:00.000000Z"
+        }
+      ],
+      "meta": {
+        "current_page": 1,
+        "per_page": 10,
+        "total": 42,
+        "last_page": 5,
+        "from": 1,
+        "to": 10
+      },
+      "links": {
+        "first": "http://localhost:8000/api/v1/perencanaan/pengajuan?page=1",
+        "prev": null,
+        "next": "http://localhost:8000/api/v1/perencanaan/pengajuan?page=2",
+        "last": "http://localhost:8000/api/v1/perencanaan/pengajuan?page=5"
+      },
+      "status": 200
+    }
+    ```
 - **Detail Pengajuan:** `GET /api/v1/perencanaan/pengajuan/{permohonanId}`
   - **Success Response (200 OK):**
     ```json
     {
-      "detail": {
+      "message": "Detail pengajuan berhasil diambil.",
+      "data": {
         "permohonan": {
           "id": 1,
           "nomor_surat": "042/TI/PNJ/2026",
           "judul": "Pengadaan Laptop",
           "estimasi_anggaran": 45000000,
           "status": "menunggu_verifikasi",
-          "Unit": { "id": 1, "nama": "Teknik Informatika" }
+          "unit": { "id": 1, "nama": "Teknik Informatika" }
         },
         "maks": [{ "id": 1, "nama": "521111 - Belanja Operasional", "ppk_user_id": 6 }],
         "selected_mak_ids": [1],
-        "dokumen_permohonan": [{ "id": 1, "nama_asli": "Surat_042.pdf", "download_url": "/api/v1/perencanaan/pengajuan/1/dokumen?dokumen_id=1" }],
-        "rkakl_active": { "id": 10, "nama_asli": "RKAKL_2026.pdf", "download_url": "/api/v1/perencanaan/rkakl/dokumen/10" }
-      }
+        "dokumen_permohonan": [
+          { "id": 1, "nama_asli": "Surat_042.pdf", "download_url": "/api/v1/perencanaan/pengajuan/1/dokumen?dokumen_id=1" }
+        ],
+        "rkakl_active": {
+          "id": 10,
+          "nama_asli": "RKAKL_2026.pdf",
+          "download_url": "/api/v1/perencanaan/rkakl/dokumen/10"
+        }
+      },
+      "status": 200
     }
     ```
 
@@ -653,10 +1192,22 @@ Prefix Rute: `/api/v1/perencanaan`
   ```json
   {
     "message": "Permohonan berhasil diverifikasi dan diteruskan ke tahap berikutnya.",
-    "data": { "id": 1, "status": "diteruskan" }
+    "data": { "id": 1, "status": "diteruskan" },
+    "status": 200
   }
   ```
-- **Error Response (422):** `{ "message": "Pilih minimal satu Jenis MAK sebelum menyetujui permohonan.", "errors": { "mak_ids": ["Pilih minimal satu Jenis MAK sebelum menyetujui permohonan."] } }`
+- **Error Response (`422 Unprocessable Content`):**
+  ```json
+  {
+    "message": "Validasi gagal.",
+    "data": {
+      "errors": {
+        "mak_ids": ["Pilih minimal satu Jenis MAK sebelum menyetujui permohonan."]
+      }
+    },
+    "status": 422
+  }
+  ```
 
 #### 4. Penolakan / Reject Permohonan
 - **Method & URL:** `POST /api/v1/perencanaan/pengajuan/{permohonanId}/reject`
@@ -669,7 +1220,9 @@ Prefix Rute: `/api/v1/perencanaan`
 - **Success Response (200 OK):**
   ```json
   {
-    "message": "Permohonan telah ditolak dan dikembalikan ke pemohon."
+    "message": "Permohonan telah ditolak dan dikembalikan ke pemohon.",
+    "data": { "id": 1, "status": "ditolak" },
+    "status": 200
   }
   ```
 
@@ -677,21 +1230,44 @@ Prefix Rute: `/api/v1/perencanaan`
 - **Method & URL:** `POST /api/v1/perencanaan/pengajuan/{permohonanId}/kirim-pengadaan`
 - **Keterangan:** **Deprecated.** Penerusan ke PPBJ kini berjalan otomatis setelah Bidang 2 dan PPK menyetujui secara paralel.
 - **Request Body (JSON):** `{ "mak_id": 1 }`
-- **Success Response (200 OK):** `{ "message": "Jenis MAK pengadaan berhasil ditetapkan dan dikirim." }`
+- **Success Response (200 OK):**
+  ```json
+  {
+    "message": "Jenis MAK pengadaan berhasil ditetapkan dan dikirim.",
+    "data": { "id": 1, "mak_id": 1 },
+    "status": 200
+  }
+  ```
 
 #### 6. Lihat & Perbaiki Jenis MAK pada Dokumen Pengadaan
 - **Detail Dokumen Pengadaan (Read-Only + Konteks MAK):** `GET /api/v1/perencanaan/pengadaan/{pengadaanId}`
   - **Success Response (200 OK):**
     ```json
     {
+      "message": "Detail dokumen pengadaan berhasil diambil.",
       "data": {
-        "pengadaan": { "id": 1, "permohonan_id": 1, "permohonan_mak_id": 1, "ppk_id": 6, "nominal": 45000000, "status": "menunggu_review" },
+        "pengadaan": {
+          "id": 1,
+          "permohonan_id": 1,
+          "permohonan_mak_id": 1,
+          "ppk_id": 6,
+          "nominal": 45000000,
+          "status": "menunggu_review"
+        },
         "dokumen_pengadaan": [],
         "bisa_ubah_mak": true,
         "opsi_permohonan_mak": [
-          { "permohonan_mak_id": 1, "mak_id": 1, "kode": "521111", "nama": "521111 - Belanja Operasional", "ppk_user_id": 6, "ppk_nama": "PPK BLU Fisik" }
+          {
+            "permohonan_mak_id": 1,
+            "mak_id": 1,
+            "kode": "521111",
+            "nama": "521111 - Belanja Operasional",
+            "ppk_user_id": 6,
+            "ppk_nama": "PPK BLU Fisik"
+          }
         ]
-      }
+      },
+      "status": 200
     }
     ```
 - **Perbaiki Jenis MAK Dokumen Pengadaan:** `PUT /api/v1/perencanaan/pengadaan/{pengadaanId}/jenis-mak`
@@ -705,36 +1281,95 @@ Prefix Rute: `/api/v1/perencanaan`
     ```json
     {
       "message": "Jenis MAK pada dokumen pengadaan berhasil diperbaiki.",
-      "data": { "id": 1, "permohonan_mak_id": 2, "ppk_id": 7 }
+      "data": { "id": 1, "permohonan_mak_id": 2, "ppk_id": 7 },
+      "status": 200
     }
     ```
-  - **Error Response (422):** Jika PPK sudah menyetujui dokumen pengadaan atau `permohonan_mak_id` tidak berasal dari permohonan tersebut.
+  - **Error Response (`422 Unprocessable Content`):**
+    ```json
+    {
+      "message": "Jenis MAK tidak dapat diubah karena PPK sudah menyetujui dokumen pengadaan.",
+      "data": null,
+      "status": 422
+    }
+    ```
 
 #### 7. Manajemen Jenis MAK & RKAKL
-- **List Jenis MAK:** `GET /api/v1/perencanaan/jenis-mak?q={keyword}`
+- **List Jenis MAK:** `GET /api/v1/perencanaan/jenis-mak?q={keyword}&page={page}&per_page={per_page}`
+  - **Success Response (200 OK):**
+    ```json
+    {
+      "message": "Daftar jenis MAK berhasil diambil.",
+      "data": [
+        { "id": 1, "kode": "521111", "nama": "Belanja Komputer", "ppk_user_id": 6 }
+      ],
+      "meta": {
+        "current_page": 1,
+        "per_page": 10,
+        "total": 4,
+        "last_page": 1,
+        "from": 1,
+        "to": 4
+      },
+      "links": {
+        "first": "http://localhost:8000/api/v1/perencanaan/jenis-mak?page=1",
+        "prev": null,
+        "next": null,
+        "last": "http://localhost:8000/api/v1/perencanaan/jenis-mak?page=1"
+      },
+      "status": 200
+    }
+    ```
 - **Tambah Jenis MAK:** `POST /api/v1/perencanaan/jenis-mak`
   - Body: `{ "kode": "521111", "nama": "Belanja Komputer", "ppk_user_id": 6 }`
-  - Response (201 Created): `{ "message": "Jenis MAK baru berhasil ditambahkan.", "mak": { ... } }`
+  - **Success Response (201 Created):** `{ "message": "Jenis MAK baru berhasil ditambahkan.", "data": { "id": 5, "kode": "521111", "nama": "Belanja Komputer", "ppk_user_id": 6 }, "status": 201 }`
 - **Ubah Jenis MAK:** `PUT /api/v1/perencanaan/jenis-mak/{makId}`
   - Body: `{ "kode": "521111", "nama": "Belanja Komputer", "ppk_user_id": 6 }`
-  - Response (200 OK): `{ "message": "Jenis MAK berhasil diperbarui.", "mak": { ... } }`
+  - **Success Response (200 OK):** `{ "message": "Jenis MAK berhasil diperbarui.", "data": { "id": 5, "kode": "521111", "nama": "Belanja Komputer", "ppk_user_id": 6 }, "status": 200 }`
 - **Hapus Jenis MAK (Soft Delete):** `DELETE /api/v1/perencanaan/jenis-mak/{makId}`
-  - Response (204 No Content)
-  - Error Response (422): `{ "message": "Jenis MAK tidak dapat dihapus karena masih terikat pada Dokumen Turunan yang sedang berjalan." }`
-- **List Dokumen RKAKL per Tahun Anggaran:** `GET /api/v1/perencanaan/rkakl?tahun={tahun}`
+  - **Success Response (200 OK):** `{ "message": "Jenis MAK berhasil dihapus.", "data": null, "status": 200 }`
+  - **Error Response (`422 Unprocessable Content`):** `{ "message": "Jenis MAK tidak dapat dihapus karena masih terikat pada Dokumen Turunan yang sedang berjalan.", "data": null, "status": 422 }`
+- **List Dokumen RKAKL per Tahun Anggaran:** `GET /api/v1/perencanaan/rkakl?tahun={tahun}&page={page}&per_page={per_page}`
+  - **Success Response (200 OK):**
+    ```json
+    {
+      "message": "Daftar dokumen RKAKL berhasil diambil.",
+      "data": [
+        { "id": 10, "tahun_anggaran": 2026, "versi": 3, "nama_asli": "RKAKL_2026.pdf", "created_at": "2026-10-12T08:00:00.000000Z" }
+      ],
+      "meta": {
+        "current_page": 1,
+        "per_page": 10,
+        "total": 1,
+        "last_page": 1,
+        "from": 1,
+        "to": 1
+      },
+      "links": {
+        "first": "http://localhost:8000/api/v1/perencanaan/rkakl?page=1",
+        "prev": null,
+        "next": null,
+        "last": "http://localhost:8000/api/v1/perencanaan/rkakl?page=1"
+      },
+      "status": 200
+    }
+    ```
 - **Unggah Dokumen RKAKL Baru (Multipart):** `POST /api/v1/perencanaan/rkakl`
   - Form Data (`multipart/form-data`): `tahun_anggaran` (`2026`), `berkas` (PDF/JPG/PNG, maks 10 MB)
-  - Response (200 OK): `{ "message": "Dokumen RKAKL berhasil diperbarui dengan versi terbaru.", "data": { ... } }`
+  - **Success Response (201 Created):** `{ "message": "Dokumen RKAKL berhasil diunggah.", "data": { "id": 11, "tahun_anggaran": 2026, "versi": 4, "nama_asli": "RKAKL_2026_v4.pdf" }, "status": 201 }`
 - **Ganti Dokumen RKAKL (Multipart):** `POST /api/v1/perencanaan/rkakl/{dokumenId}/ganti`
   - Form Data (`multipart/form-data`): `berkas` (PDF/JPG/PNG, maks 10 MB)
-  - Response (200 OK): `{ "message": "Dokumen RKAKL berhasil diganti dengan versi terbaru.", "data": { ... } }`
+  - **Success Response (200 OK):** `{ "message": "Dokumen RKAKL berhasil diganti dengan versi terbaru.", "data": { "id": 11, "versi": 5, "nama_asli": "RKAKL_2026_v5.pdf" }, "status": 200 }`
 - **Hapus Dokumen RKAKL:** `DELETE /api/v1/perencanaan/rkakl/{dokumenId}`
-  - Response (204 No Content)
+  - **Success Response (200 OK):** `{ "message": "Dokumen RKAKL berhasil dihapus.", "data": null, "status": 200 }`
 
-#### 7. Notifikasi
-- **List Notifikasi:** `GET /api/v1/perencanaan/notifikasi?tab=semua`
+#### 8. Notifikasi Perencanaan
+- **List Notifikasi:** `GET /api/v1/perencanaan/notifikasi?tab=semua&page={page}&per_page={per_page}`
+  - **Success Response (200 OK):** Menggunakan struktur list dengan `meta`, `links`, dan `status: 200` (lihat format Modul Notifikasi Terpusat).
 - **Tandai Semua Dibaca:** `POST /api/v1/perencanaan/notifikasi/read-all`
+  - **Success Response (200 OK):** `{ "message": "Semua notifikasi telah ditandai dibaca.", "data": { "affected": 3 }, "status": 200 }`
 - **Tandai Satu Dibaca:** `POST /api/v1/perencanaan/notifikasi/{notificationId}/read`
+  - **Success Response (200 OK):** `{ "message": "Notifikasi ditandai dibaca.", "data": { "id": 1, "read_at": "2026-11-01T10:05:00.000000Z" }, "status": 200 }`
 
 ---
 
@@ -746,20 +1381,57 @@ Prefix Rute: `/api/v1/bidang-2`
   - **Success Response (200 OK):**
     ```json
     {
-      "ringkasan": { "total_pengajuan": 15, "total_anggaran": 540000000 },
-      "riwayatTerbaru": [],
-      "statistikBulanan": [],
-      "totalDisetujui": 12,
-      "totalDitolak": 2,
-      "tahunAktif": 2026
+      "message": "Data dashboard Bidang 2 berhasil diambil.",
+      "data": {
+        "ringkasan": { "total_pengajuan": 15, "total_anggaran": 540000000 },
+        "riwayat_terbaru": [],
+        "statistik_bulanan": [],
+        "total_disetujui": 12,
+        "total_ditolak": 2,
+        "tahun_aktif": 2026
+      },
+      "status": 200
     }
     ```
-- **List Pengajuan:** `GET /api/v1/bidang-2/pengajuan?status=semua&search=`
+- **List Pengajuan:** `GET /api/v1/bidang-2/pengajuan?status=semua&search=&page={page}&per_page={per_page}`
+  - **Success Response (200 OK):**
+    ```json
+    {
+      "message": "Daftar pengajuan Bidang 2 berhasil diambil.",
+      "data": [
+        {
+          "id": 1,
+          "nomor_surat": "111-FFF-111",
+          "judul": "Pengadaan Komputer",
+          "unit_nama": "Jurusan Teknik Informatika & Komputer",
+          "estimasi_anggaran": 100000000,
+          "status": "menunggu_bidang2",
+          "created_at": "2027-03-04T08:00:00.000000Z"
+        }
+      ],
+      "meta": {
+        "current_page": 1,
+        "per_page": 10,
+        "total": 15,
+        "last_page": 2,
+        "from": 1,
+        "to": 10
+      },
+      "links": {
+        "first": "http://localhost:8000/api/v1/bidang-2/pengajuan?page=1",
+        "prev": null,
+        "next": "http://localhost:8000/api/v1/bidang-2/pengajuan?page=2",
+        "last": "http://localhost:8000/api/v1/bidang-2/pengajuan?page=2"
+      },
+      "status": 200
+    }
+    ```
 - **Detail Pengajuan:** `GET /api/v1/bidang-2/pengajuan/{id}`
   - **Success Response (200 OK):**
     ```json
     {
-      "permohonan": {
+      "message": "Detail pengajuan Bidang 2 berhasil diambil.",
+      "data": {
         "id": 1,
         "nomor_surat": "111-FFF-111",
         "judul": "Pengadaan Komputer",
@@ -768,8 +1440,7 @@ Prefix Rute: `/api/v1/bidang-2`
         "estimasi_anggaran": 100000000,
         "revisi_ke": 0,
         "status": "menunggu_bidang2",
-        "tanggal_pengajuan": "04 Maret 2027",
-        "created_at": "2027-03-04T08:00:00Z",
+        "created_at": "2027-03-04T08:00:00.000000Z",
         "mak_list": [
           { "id": 1, "kode": "532111", "nama": "Belanja Modal Peralatan dan Mesin" }
         ],
@@ -783,17 +1454,18 @@ Prefix Rute: `/api/v1/bidang-2`
         "catatan_perencanaan": {
           "pemeriksa_nama": "Tim Perencanaan",
           "pemeriksa_peran": "Tim Perencanaan",
-          "tanggal": "05 Maret 2027, 09:30",
+          "created_at": "2027-03-05T09:30:00.000000Z",
           "catatan": "Jenis MAK 532111 telah diverifikasi. Mohon periksa kesesuaian nominal dengan Dokumen RKAKL terbaru sebelum memberi keputusan."
         },
         "rkakl_aktif": {
           "versi": 3,
           "nama_asli": "RKAKL_TA_2026_Satker_Politeknik_v3.pdf",
-          "updated_at": "12 Okt 2026",
+          "updated_at": "2026-10-12T00:00:00.000000Z",
           "download_url": "/api/v1/bidang-2/rkakl"
         },
         "keputusan_bidang2": null
-      }
+      },
+      "status": 200
     }
     ```
 - **Persetujuan Permohonan (Approval dengan Memo):** `POST /api/v1/bidang-2/pengajuan/{id}/approve`
@@ -804,7 +1476,8 @@ Prefix Rute: `/api/v1/bidang-2`
     ```json
     {
       "message": "Permohonan berhasil disetujui dan memo persetujuan telah tersimpan.",
-      "permohonan": { "id": 1, "status": "disetujui" }
+      "data": { "id": 1, "status": "disetujui" },
+      "status": 200
     }
     ```
 - **Penolakan Permohonan (Rejection dengan Alasan):** `POST /api/v1/bidang-2/pengajuan/{id}/reject`
@@ -819,12 +1492,18 @@ Prefix Rute: `/api/v1/bidang-2`
     ```json
     {
       "message": "Permohonan berhasil ditolak dan catatan telah diteruskan ke pemohon serta Perencanaan.",
-      "permohonan": { "id": 1, "status": "ditolak", "revisi_ke": 1 }
+      "data": { "id": 1, "status": "ditolak", "revisi_ke": 1 },
+      "status": 200
     }
     ```
 - **Unduh Memo Persetujuan:** `GET /api/v1/bidang-2/pengajuan/{id}/memo`
-- **List Dokumen RKAKL:** `GET /api/v1/bidang-2/rkakl`
+  - **Success Response (200 OK):** File binary stream (`application/pdf`).
+  - **Error Response (`404 Not Found`):** `{ "message": "Memo persetujuan tidak ditemukan.", "data": null, "status": 404 }`
+- **List Dokumen RKAKL:** `GET /api/v1/bidang-2/rkakl?page={page}&per_page={per_page}`
+  - **Success Response (200 OK):** List dengan `data`, `meta`, `links`, dan `status: 200`.
 - **Unduh Dokumen:** `GET /api/v1/bidang-2/permohonan/{permohonanId}/dokumen`
+  - **Success Response (200 OK):** File binary stream (`application/pdf`).
+  - **Error Response (`404 Not Found`):** `{ "message": "Dokumen tidak ditemukan.", "data": null, "status": 404 }`
 
 ---
 
@@ -834,11 +1513,80 @@ Prefix Rute: `/api/v1/ppbj`
 
 #### 1. Dashboard PPBJ
 - **Method & URL:** `GET /api/v1/ppbj/dashboard`
-- **Success Response (200 OK):** Rekap `stats`, `permohonanMasuk`, `pengadaanBerjalan`, `terminKontrak`, serta `statistikBulanan` (`bulan`, `disetujui`, `ditolak`) dan `statistikTahunan` (`tahun`, `disetujui`, `ditolak`).
+- **Success Response (200 OK):**
+  ```json
+  {
+    "message": "Data dashboard PPBJ berhasil diambil.",
+    "data": {
+      "stats": {
+        "permohonan_masuk": 5,
+        "pengadaan_berjalan": 8,
+        "termin_kontrak": 3
+      },
+      "permohonan_masuk": [],
+      "pengadaan_berjalan": [],
+      "termin_kontrak": [],
+      "statistik_bulanan": [
+        { "bulan": 1, "disetujui": 4, "ditolak": 1 }
+      ],
+      "statistik_tahunan": [
+        { "tahun": 2026, "disetujui": 24, "ditolak": 3 }
+      ]
+    },
+    "status": 200
+  }
+  ```
 
 #### 2. List & Detail Permohonan
-- **List:** `GET /api/v1/ppbj/permohonan`
-- **Detail:** `GET /api/v1/ppbj/permohonan/{id}`
+- **List Permohonan:** `GET /api/v1/ppbj/permohonan?page={page}&per_page={per_page}`
+  - **Success Response (200 OK):**
+    ```json
+    {
+      "message": "Daftar permohonan PPBJ berhasil diambil.",
+      "data": [
+        {
+          "id": 1,
+          "nomor_surat": "111-FFF-111",
+          "judul": "Pengadaan Komputer Lab",
+          "unit_nama": "Jurusan Teknik Informatika & Komputer",
+          "estimasi_anggaran": 185000000,
+          "status": "siap_pengadaan",
+          "created_at": "2026-10-12T10:00:00.000000Z"
+        }
+      ],
+      "meta": {
+        "current_page": 1,
+        "per_page": 10,
+        "total": 12,
+        "last_page": 2,
+        "from": 1,
+        "to": 10
+      },
+      "links": {
+        "first": "http://localhost:8000/api/v1/ppbj/permohonan?page=1",
+        "prev": null,
+        "next": "http://localhost:8000/api/v1/ppbj/permohonan?page=2",
+        "last": "http://localhost:8000/api/v1/ppbj/permohonan?page=2"
+      },
+      "status": 200
+    }
+    ```
+- **Detail Permohonan:** `GET /api/v1/ppbj/permohonan/{id}`
+  - **Success Response (200 OK):**
+    ```json
+    {
+      "message": "Detail permohonan PPBJ berhasil diambil.",
+      "data": {
+        "id": 1,
+        "nomor_surat": "111-FFF-111",
+        "judul": "Pengadaan Komputer Lab",
+        "estimasi_anggaran": 185000000,
+        "status": "siap_pengadaan",
+        "paket_pengadaan": []
+      },
+      "status": 200
+    }
+    ```
 
 #### 3. Simpan Draft Paket Pengadaan
 - **Method & URL:** `POST /api/v1/ppbj/permohonan/{id}/pengadaan/draft`
@@ -859,21 +1607,60 @@ Prefix Rute: `/api/v1/ppbj`
 - **Success Response (201 Created):**
   ```json
   {
-    "message": "Paket pengadaan berhasil disimpan sebagai draft."
+    "message": "Paket pengadaan berhasil disimpan sebagai draft.",
+    "data": {
+      "permohonan_id": 1,
+      "items": [
+        {
+          "id": 10,
+          "permohonan_mak_id": 1,
+          "jenis_id": 1,
+          "metode_id": 1,
+          "nominal": 45000000,
+          "level_id": 1,
+          "status": "draft"
+        }
+      ]
+    },
+    "status": 201
   }
   ```
-- **Error Response (422):** Validasi paket pengadaan kosong atau nominal kurang dari 1.
+- **Error Response (`422 Unprocessable Content`):**
+  ```json
+  {
+    "message": "Validasi gagal.",
+    "data": {
+      "errors": {
+        "items": ["Paket pengadaan tidak boleh kosong."],
+        "items.0.nominal": ["Nominal minimal Rp 1."]
+      }
+    },
+    "status": 422
+  }
+  ```
 
 #### 4. Hapus Draft Pengadaan
 - **Method & URL:** `DELETE /api/v1/ppbj/pengadaan/{id}`
-- **Success Response (204 No Content)**
+- **Success Response (200 OK):**
+  ```json
+  {
+    "message": "Draft pengadaan berhasil dihapus.",
+    "data": null,
+    "status": 200
+  }
+  ```
 
 #### 5. Submit Seluruh Paket ke Reviewer
 - **Method & URL:** `POST /api/v1/ppbj/permohonan/{id}/pengadaan/submit`
 - **Success Response (200 OK):**
   ```json
   {
-    "message": "Seluruh paket pengadaan berhasil dikirim ke reviewer dan permohonan telah dikunci."
+    "message": "Seluruh paket pengadaan berhasil dikirim ke reviewer dan permohonan telah dikunci.",
+    "data": {
+      "permohonan_id": 1,
+      "status": "menunggu_review"
+    },
+    "status": 200
   }
   ```
 
@@ -885,16 +1672,79 @@ Prefix Rute: `/api/v1/pp`
 
 #### 1. Dashboard & List Pengajuan
 - **Dashboard:** `GET /api/v1/pp/dashboard`
-- **List Pengajuan:** `GET /api/v1/pp/pengajuan?q={keyword}&statuses[]={status}`
+  - **Success Response (200 OK):**
+    ```json
+    {
+      "message": "Data dashboard PP berhasil diambil.",
+      "data": {
+        "stats": {
+          "menunggu_review": 4,
+          "disetujui": 18,
+          "ditolak": 2
+        },
+        "pengajuan_terbaru": []
+      },
+      "status": 200
+    }
+    ```
+- **List Pengajuan:** `GET /api/v1/pp/pengajuan?q={keyword}&statuses[]={status}&page={page}&per_page={per_page}`
+  - **Success Response (200 OK):**
+    ```json
+    {
+      "message": "Daftar pengajuan PP berhasil diambil.",
+      "data": [
+        {
+          "id": 1,
+          "permohonan_id": 1,
+          "judul": "Pengadaan Komputer Lab",
+          "nominal": 45000000,
+          "status": "menunggu_review_pp",
+          "created_at": "2026-10-15T09:00:00.000000Z"
+        }
+      ],
+      "meta": {
+        "current_page": 1,
+        "per_page": 10,
+        "total": 4,
+        "last_page": 1,
+        "from": 1,
+        "to": 4
+      },
+      "links": {
+        "first": "http://localhost:8000/api/v1/pp/pengajuan?page=1",
+        "prev": null,
+        "next": null,
+        "last": "http://localhost:8000/api/v1/pp/pengajuan?page=1"
+      },
+      "status": 200
+    }
+    ```
 - **Detail Pengadaan:** `GET /api/v1/pp/pengajuan/{pengadaanId}`
+  - **Success Response (200 OK):**
+    ```json
+    {
+      "message": "Detail pengadaan berhasil diambil.",
+      "data": {
+        "id": 1,
+        "permohonan_id": 1,
+        "judul": "Pengadaan Komputer Lab",
+        "nominal": 45000000,
+        "status": "menunggu_review_pp"
+      },
+      "status": 200
+    }
+    ```
 - **Review Form:** `GET /api/v1/pp/pengajuan/{pengadaanId}/review`
+  - **Success Response (200 OK):** `{ "message": "Data form review pengadaan berhasil diambil.", "data": { "pengadaan": { "id": 1, "status": "menunggu_review_pp" } }, "status": 200 }`
 
 #### 2. Persetujuan (Approve) Pengadaan oleh PP
 - **Method & URL:** `POST /api/v1/pp/pengajuan/{pengadaanId}/approve`
 - **Success Response (200 OK):**
   ```json
   {
-    "message": "Dokumen pengadaan berhasil disetujui dan diteruskan ke PPK."
+    "message": "Dokumen pengadaan berhasil disetujui dan diteruskan ke PPK.",
+    "data": { "id": 1, "status": "menunggu_review_ppk" },
+    "status": 200
   }
   ```
 
@@ -909,10 +1759,23 @@ Prefix Rute: `/api/v1/pp`
 - **Success Response (200 OK):**
   ```json
   {
-    "message": "Dokumen pengadaan berhasil ditolak dan dikembalikan ke PPBJ untuk direvisi."
+    "message": "Dokumen pengadaan berhasil ditolak dan dikembalikan ke PPBJ untuk direvisi.",
+    "data": { "id": 1, "status": "ditolak_pp" },
+    "status": 200
   }
   ```
-- **Error Response (422):** `{ "errors": { "alasan": ["Alasan penolakan minimal 5 karakter."] } }`
+- **Error Response (`422 Unprocessable Content`):**
+  ```json
+  {
+    "message": "Validasi gagal.",
+    "data": {
+      "errors": {
+        "alasan": ["Alasan penolakan minimal 5 karakter."]
+      }
+    },
+    "status": 422
+  }
+  ```
 
 ---
 
@@ -922,45 +1785,122 @@ Prefix Rute: `/api/v1/ppk`
 
 #### 1. Dashboard & List Pengadaan
 - **Dashboard:** `GET /api/v1/ppk/dashboard`
-  - **Response (200 OK):**
+  - **Success Response (200 OK):**
     ```json
     {
-      "stats": {
-        "total": 18,
-        "menunggu": 2,
-        "disetujui": 12,
-        "ditolak": 2,
-        "tambahan_bulan_ini": 3,
-        "disetujui_bulan_ini": 2,
-        "ditolak_tahun_ini": 1
+      "message": "Data dashboard PPK berhasil diambil.",
+      "data": {
+        "stats": {
+          "total": 18,
+          "menunggu": 2,
+          "disetujui": 12,
+          "ditolak": 2,
+          "tambahan_bulan_ini": 3,
+          "disetujui_bulan_ini": 2,
+          "ditolak_tahun_ini": 1
+        },
+        "pengajuan_terbaru": [],
+        "permohonan_terbaru": [],
+        "statistik_bulanan": [
+          { "bulan": 1, "disetujui": 0, "ditolak": 0 }
+        ],
+        "statistik_tahunan": [
+          { "tahun": 2026, "disetujui": 12, "ditolak": 2 }
+        ],
+        "recent_notifications": [],
+        "unread_notifications_count": 0
       },
-      "pengajuanTerbaru": [...],
-      "permohonanTerbaru": [...],
-      "statistikBulanan": [
-        { "bulan": 1, "disetujui": 0, "ditolak": 0 }
-      ],
-      "statistikTahunan": [
-        { "tahun": 2026, "disetujui": 12, "ditolak": 2 }
-      ],
-      "recentNotifications": [...],
-      "unreadNotificationsCount": 0
+      "status": 200
     }
     ```
-- **List Pengajuan (Pengadaan):** `GET /api/v1/ppk/pengajuan?q={keyword}&statuses[]={status}&bulan={bulan}&tahun={tahun}&unit_id={unitId}`
+- **List Pengajuan (Pengadaan):** `GET /api/v1/ppk/pengajuan?q={keyword}&statuses[]={status}&bulan={bulan}&tahun={tahun}&unit_id={unitId}&page={page}&per_page={per_page}`
+  - **Success Response (200 OK):**
+    ```json
+    {
+      "message": "Daftar pengadaan PPK berhasil diambil.",
+      "data": [
+        {
+          "id": 1,
+          "permohonan_id": 1,
+          "judul": "Pengadaan Komputer Lab",
+          "nominal": 45000000,
+          "status": "menunggu_review_ppk",
+          "created_at": "2026-10-15T10:00:00.000000Z"
+        }
+      ],
+      "meta": {
+        "current_page": 1,
+        "per_page": 10,
+        "total": 18,
+        "last_page": 2,
+        "from": 1,
+        "to": 10
+      },
+      "links": {
+        "first": "http://localhost:8000/api/v1/ppk/pengajuan?page=1",
+        "prev": null,
+        "next": "http://localhost:8000/api/v1/ppk/pengajuan?page=2",
+        "last": "http://localhost:8000/api/v1/ppk/pengajuan?page=2"
+      },
+      "status": 200
+    }
+    ```
 - **Detail Pengajuan:** `GET /api/v1/ppk/pengajuan/{pengadaanId}`
+  - **Success Response (200 OK):** `{ "message": "Detail pengadaan PPK berhasil diambil.", "data": { "id": 1, "permohonan_id": 1, "nominal": 45000000, "status": "menunggu_review_ppk" }, "status": 200 }`
 
 #### 2. Persetujuan Awal Permohonan (Dokumen Turunan milik PPK)
 - **List Permohonan untuk PPK:** `GET /api/v1/ppk/permohonan?q={keyword}&status={status}&statuses[]={status}&bulan={bulan}&tahun={tahun}&page={page}&per_page={per_page}`
   - Mengembalikan daftar permohonan yang terikat dengan Jenis MAK milik akun PPK yang login (`mak.ppk_user_id`).
-  - Response (200 OK): `{ "message": "...", "data": [ ... ], "meta": { "current_page": 1, "last_page": 1, "per_page": 10, "total": 0 }, "filters": { ... } }`
-  - `per_page` dibatasi 1–100 (default 10).
+  - `per_page` dibatasi 1–100 (default `10`).
+  - **Success Response (200 OK):**
+    ```json
+    {
+      "message": "Daftar permohonan untuk PPK berhasil diambil.",
+      "data": [
+        {
+          "id": 1,
+          "nomor_surat": "111-FFF-111",
+          "judul": "Pengadaan Komputer Lab",
+          "estimasi_anggaran": 185000000,
+          "status": "menunggu_ppk",
+          "created_at": "2026-10-12T10:00:00.000000Z"
+        }
+      ],
+      "meta": {
+        "current_page": 1,
+        "per_page": 10,
+        "total": 1,
+        "last_page": 1,
+        "from": 1,
+        "to": 1
+      },
+      "links": {
+        "first": "http://localhost:8000/api/v1/ppk/permohonan?page=1",
+        "prev": null,
+        "next": null,
+        "last": "http://localhost:8000/api/v1/ppk/permohonan?page=1"
+      },
+      "status": 200
+    }
+    ```
 - **Detail Permohonan untuk PPK:** `GET /api/v1/ppk/permohonan/{permohonanId}`
-  - Response (200 OK): `{ "message": "Detail permohonan untuk PPK berhasil diambil.", "data": { "permohonan": { ... }, "dokumen_permohonan": [...], "permohonan_mak_ppk": [...] } }`
   - Tidak memuat relasi pengadaan maupun RKAKL.
-  - Error Response (403 Forbidden): jika permohonan tidak terikat Jenis MAK milik PPK yang login.
+  - **Success Response (200 OK):**
+    ```json
+    {
+      "message": "Detail permohonan untuk PPK berhasil diambil.",
+      "data": {
+        "permohonan": { "id": 1, "nomor_surat": "111-FFF-111", "judul": "Pengadaan Komputer Lab" },
+        "dokumen_permohonan": [],
+        "permohonan_mak_ppk": []
+      },
+      "status": 200
+    }
+    ```
+  - **Error Response (`403 Forbidden`):** `{ "message": "Anda tidak memiliki izin untuk mengakses permohonan ini.", "data": null, "status": 403 }`
 - **Unduh / Preview Dokumen Permohonan:** `GET /api/v1/ppk/permohonan/{permohonanId}/dokumen?dokumen_id={dokumenId}&disposition={inline|attachment}`
-  - Response (200 OK): Stream berkas (`inline` untuk pratinjau, `attachment` untuk unduhan).
-  - Error Response (403 Forbidden): jika permohonan tidak terikat Jenis MAK milik PPK yang login.
+  - **Success Response (200 OK):** Stream berkas (`inline` untuk pratinjau, `attachment` untuk unduhan).
+  - **Error Response (`403 Forbidden`):** `{ "message": "Anda tidak memiliki izin untuk mengakses dokumen ini.", "data": null, "status": 403 }`
 - **Approve Permohonan oleh PPK:** `POST /api/v1/ppk/permohonan/{permohonanId}/approve`
   - **Request Body (`multipart/form-data`):**
     - `memo`: Berkas wajib (`pdf`, `jpg`, `jpeg`, `png`, maks. `10 MB`).
@@ -969,39 +1909,73 @@ Prefix Rute: `/api/v1/ppk`
     ```json
     {
       "message": "Permohonan beserta Memo Persetujuan Surat Permohonan berhasil disetujui oleh PPK.",
-      "data": { "id": 1, "status": "disetujui" }
+      "data": { "id": 1, "status": "disetujui" },
+      "status": 200
     }
     ```
-  - **Error Response (422):** `{ "errors": { "memo": ["Berkas Memo Persetujuan Surat Permohonan wajib diunggah."] } }`
+  - **Error Response (`422 Unprocessable Content`):**
+    ```json
+    {
+      "message": "Validasi gagal.",
+      "data": {
+        "errors": {
+          "memo": ["Berkas Memo Persetujuan Surat Permohonan wajib diunggah."]
+        }
+      },
+      "status": 422
+    }
+    ```
 - **Reject Permohonan oleh PPK:** `POST /api/v1/ppk/permohonan/{permohonanId}/reject`
   - **Request Body (JSON):** `{ "alasan": "Rincian kebutuhan belum sesuai anggaran MAK." }`
-  - **Success Response (200 OK):** `{ "message": "Permohonan telah ditolak oleh PPK beserta catatan alasan." }`
+  - **Success Response (200 OK):**
+    ```json
+    {
+      "message": "Permohonan telah ditolak oleh PPK beserta catatan alasan.",
+      "data": { "id": 1, "status": "ditolak" },
+      "status": 200
+    }
+    ```
 
 #### 3. Approve & Reject Dokumen Pengadaan
 - **Review Form Pengadaan:** `GET /api/v1/ppk/pengajuan/{pengadaanId}/review`
+  - **Success Response (200 OK):** `{ "message": "Data form review pengadaan PPK berhasil diambil.", "data": { "pengadaan": { "id": 1, "status": "menunggu_review_ppk" } }, "status": 200 }`
 - **Approve:** `POST /api/v1/ppk/pengajuan/{pengadaanId}/approve`
-  - Response (200 OK): `{ "message": "Dokumen pengadaan berhasil disetujui oleh PPK dan diteruskan ke PPBJ." }`
+  - **Success Response (200 OK):** `{ "message": "Dokumen pengadaan berhasil disetujui oleh PPK dan diteruskan ke PPBJ.", "data": { "id": 1, "status": "disetujui_ppk" }, "status": 200 }`
 - **Reject:** `POST /api/v1/ppk/pengajuan/{pengadaanId}/reject`
   - Body: `{ "alasan": "Spesifikasi perlu verifikasi teknis ulang." }`
-  - Response (200 OK): `{ "message": "Dokumen pengadaan ditolak dan dikembalikan ke PPBJ." }`
+  - **Success Response (200 OK):** `{ "message": "Dokumen pengadaan ditolak dan dikembalikan ke PPBJ.", "data": { "id": 1, "status": "ditolak_ppk" }, "status": 200 }`
 
 #### 4. Review & Persetujuan Dokumen Pembayaran
 - **Detail Form Pembayaran:** `GET /api/v1/ppk/pengajuan/{pengadaanId}/pembayaran`
+  - **Success Response (200 OK):** `{ "message": "Data form pembayaran berhasil diambil.", "data": { "pengadaan": { "id": 1, "status": "menunggu_persetujuan_pembayaran" } }, "status": 200 }`
 - **Approve Pembayaran (Diperketat):** `POST /api/v1/ppk/pengajuan/{pengadaanId}/pembayaran/approve`
   - **Request Body (`multipart/form-data`):**
     - `memo`: Berkas wajib Memo Persetujuan Pembayaran (`pdf`, `jpg`, `jpeg`, `png`, maks. `10 MB`).
     - `catatan`: String opsional (maks. `1000` karakter).
-  - **Success Response (200 OK):** `{ "message": "Dokumen pembayaran beserta Memo Persetujuan berhasil disetujui." }`
-  - **Error Response (422):** `{ "errors": { "memo": ["Berkas Memo Persetujuan Pembayaran wajib diunggah."] } }`
+  - **Success Response (200 OK):** `{ "message": "Dokumen pembayaran beserta Memo Persetujuan berhasil disetujui.", "data": { "id": 1, "status": "siap_dibayar" }, "status": 200 }`
+  - **Error Response (`422 Unprocessable Content`):**
+    ```json
+    {
+      "message": "Validasi gagal.",
+      "data": {
+        "errors": {
+          "memo": ["Berkas Memo Persetujuan Pembayaran wajib diunggah."]
+        }
+      },
+      "status": 422
+    }
+    ```
 - **Reject Pembayaran:** `POST /api/v1/ppk/pengajuan/{pengadaanId}/pembayaran/reject`
   - Body: `{ "alasan": "Faktur pajak belum valid." }`
-  - Response (200 OK): `{ "message": "Dokumen pembayaran telah ditolak beserta catatan revisi." }`
+  - **Success Response (200 OK):** `{ "message": "Dokumen pembayaran telah ditolak beserta catatan revisi.", "data": { "id": 1, "status": "revisi_pembayaran" }, "status": 200 }`
 
 #### 5. Notifikasi PPK
-
-- **Daftar Notifikasi:** `GET /api/v1/ppk/notifikasi`
+- **Daftar Notifikasi:** `GET /api/v1/ppk/notifikasi?page={page}&per_page={per_page}`
+  - **Success Response (200 OK):** Menggunakan struktur list dengan `meta`, `links`, dan `status: 200`.
 - **Tandai Dibaca:** `POST /api/v1/ppk/notifikasi/{notificationId}/read`
+  - **Success Response (200 OK):** `{ "message": "Notifikasi ditandai dibaca.", "data": { "id": 1, "read_at": "2026-11-01T10:05:00.000000Z" }, "status": 200 }`
 - **Tandai Semua Dibaca:** `POST /api/v1/ppk/notifikasi/read-all`
+  - **Success Response (200 OK):** `{ "message": "Semua notifikasi telah ditandai dibaca.", "data": { "affected": 2 }, "status": 200 }`
 
 Catatan: endpoint RKAKL untuk PPK (`/api/v1/ppk/rkakl`, `/api/v1/ppk/rkakl/dokumen`) sudah dihapus dari modul PPK.
 
@@ -1011,32 +1985,95 @@ Catatan: endpoint RKAKL untuk PPK (`/api/v1/ppk/rkakl`, `/api/v1/ppk/rkakl/dokum
 
 #### 1. Modul Perlengkapan (`role:Perlengkapan`)
 - **Dashboard Perlengkapan:** `GET /api/v1/perlengkapan/dashboard`
-  - Success Response: `200 OK`
+  - **Success Response (200 OK):**
+    ```json
+    {
+      "message": "Data dashboard perlengkapan berhasil diambil.",
+      "data": {
+        "stats": {
+          "menunggu_penerimaan": 4,
+          "selesai_diterima": 14
+        },
+        "pengadaan_terbaru": []
+      },
+      "status": 200
+    }
+    ```
 - **List Pengadaan:** `GET /api/v1/perlengkapan/pengadaan?search={keyword}&status={status}&page={page}&per_page={per_page}`
-  - Success Response: `200 OK` (Paginasi daftar pengadaan masuk yang ditangani Perlengkapan)
+  - **Success Response (200 OK):**
+    ```json
+    {
+      "message": "Daftar pengadaan perlengkapan berhasil diambil.",
+      "data": [
+        {
+          "id": 1,
+          "nomor_pengadaan": "01010-FF-11",
+          "judul": "Pengadaan Komputer Lab",
+          "status": "menunggu_penerimaan",
+          "created_at": "2026-10-20T09:00:00.000000Z"
+        }
+      ],
+      "meta": {
+        "current_page": 1,
+        "per_page": 10,
+        "total": 4,
+        "last_page": 1,
+        "from": 1,
+        "to": 4
+      },
+      "links": {
+        "first": "http://localhost:8000/api/v1/perlengkapan/pengadaan?page=1",
+        "prev": null,
+        "next": null,
+        "last": "http://localhost:8000/api/v1/perlengkapan/pengadaan?page=1"
+      },
+      "status": 200
+    }
+    ```
 - **Detail Pengadaan:** `GET /api/v1/perlengkapan/pengadaan/{id}`
-  - Success Response: `200 OK` (Memuat informasi pengadaan, tracking 5-tahap, data vendor, berkas Kontrak/SPK, dan status penerimaan barang)
+  - **Success Response (200 OK):**
+    ```json
+    {
+      "message": "Detail pengadaan perlengkapan berhasil diambil.",
+      "data": {
+        "id": 1,
+        "nomor_pengadaan": "01010-FF-11",
+        "judul": "Pengadaan Komputer Lab",
+        "timeline_stages": [],
+        "vendor": null,
+        "dokumen_kontrak": [],
+        "status_penerimaan": "menunggu_penerimaan"
+      },
+      "status": 200
+    }
+    ```
 - **Simpan Penerimaan Barang (BAST & Foto):** `POST /api/v1/perlengkapan/pengadaan/{id}/penerimaan`
   - Content-Type: `multipart/form-data`
   - Body:
     - `tanggal_terima`: string date (opsional, default hari ini)
     - `dokumen_barang[]`: array of file berkas BAST/pendukung bertanda tangan (wajib, max 10MB per file)
     - `dokumentasi_foto[]`: array of file foto fisik kondisi barang (opsional, max 20MB per file)
-  - Success Response: `201 Created`
+  - **Success Response (201 Created):**
     ```json
     {
       "message": "Dokumen barang/jasa dan dokumentasi fisik serah terima berhasil disimpan.",
-      "penerimaan_id": 1,
-      "dokumen_barang": [],
-      "dokumentasi_foto": []
+      "data": {
+        "penerimaan_id": 1,
+        "dokumen_barang": [],
+        "dokumentasi_foto": []
+      },
+      "status": 201
     }
     ```
 - **Unduh/Lihat Dokumen Pengadaan/Penerimaan:** `GET /api/v1/perlengkapan/pengadaan/{id}/dokumen/{dokumenId}?disposition={inline|attachment}`
+  - **Success Response (200 OK):** File binary stream (`inline` atau `attachment`).
+  - **Error Response (`404 Not Found`):** `{ "message": "Dokumen tidak ditemukan.", "data": null, "status": 404 }`
 - **Profil Pengguna Perlengkapan:** `GET /api/v1/perlengkapan/profil`
-  - Success Response: `200 OK`
+  - **Success Response (200 OK):**
     ```json
     {
-      "user": {
+      "message": "Profil pengguna perlengkapan berhasil diambil.",
+      "data": {
         "id": 1,
         "nama": "Staf Perlengkapan",
         "email": "perlengkapan@pnj.ac.id",
@@ -1048,36 +2085,42 @@ Catatan: endpoint RKAKL untuk PPK (`/api/v1/ppk/rkakl`, `/api/v1/ppk/rkakl/dokum
           "id": 1,
           "nama": "Unit Perlengkapan"
         }
-      }
+      },
+      "status": 200
     }
     ```
 
 #### 2. Modul Keuangan (`role:Keuangan`)
 - **Dashboard Keuangan:** `GET /api/v1/keuangan/dashboard` (`role:Keuangan`)
-  - Success Response: `200 OK`
+  - **Success Response (200 OK):**
     ```json
     {
-      "summary": {
-        "total_menunggu_pembayaran": 6
+      "message": "Data dashboard keuangan berhasil diambil.",
+      "data": {
+        "summary": {
+          "total_menunggu_pembayaran": 6
+        },
+        "pengadaan_menunggu_pembayaran": [
+          {
+            "id": 1,
+            "nomor_pengadaan": "01010-FF-11",
+            "nomor_permohonan": "Permohonan 111-FFF-111",
+            "judul": "Pengadaan Laptop Asus Vivobook",
+            "diajukan_oleh": "Unit Keuangan",
+            "nilai_pengajuan": 45000000,
+            "status": "menunggu_input",
+            "status_label": "Menunggu Input"
+          }
+        ]
       },
-      "pengadaan_menunggu_pembayaran": [
-        {
-          "id": 1,
-          "nomor_pengadaan": "01010-FF-11",
-          "nomor_permohonan": "Permohonan 111-FFF-111",
-          "judul": "Pengadaan Laptop Asus Vivobook",
-          "diajukan_oleh": "Unit Keuangan",
-          "nilai_pengajuan": 45000000.0,
-          "status": "menunggu_input",
-          "status_label": "Menunggu Input"
-        }
-      ]
+      "status": 200
     }
     ```
 - **List Pengadaan:** `GET /api/v1/keuangan/pengadaan?search={keyword}&status={status}&page={page}&per_page={per_page}` (`role:Keuangan`)
-  - Success Response: `200 OK`
+  - **Success Response (200 OK):**
     ```json
     {
+      "message": "Daftar pengadaan keuangan berhasil diambil.",
       "data": [
         {
           "id": 1,
@@ -1085,45 +2128,86 @@ Catatan: endpoint RKAKL untuk PPK (`/api/v1/ppk/rkakl`, `/api/v1/ppk/rkakl/dokum
           "nomor_permohonan": "Permohonan 111-FFF-111",
           "judul": "Pengadaan Komputer Lab",
           "diajukan_oleh": "Jurusan Teknik Informatika",
-          "nilai_pengajuan": 185000000.0,
+          "nilai_pengajuan": 185000000,
           "status": "menunggu_input",
           "status_label": "Menunggu Input"
         }
       ],
-      "current_page": 1,
-      "last_page": 1,
-      "per_page": 10,
-      "total": 10,
-      "from": 1,
-      "to": 10
+      "meta": {
+        "current_page": 1,
+        "per_page": 10,
+        "total": 10,
+        "last_page": 1,
+        "from": 1,
+        "to": 10
+      },
+      "links": {
+        "first": "http://localhost:8000/api/v1/keuangan/pengadaan?page=1",
+        "prev": null,
+        "next": null,
+        "last": "http://localhost:8000/api/v1/keuangan/pengadaan?page=1"
+      },
+      "status": 200
     }
     ```
 - **Detail Pengadaan:** `GET /api/v1/keuangan/pengadaan/{id}` (`role:Keuangan`)
-  - Success Response: `200 OK` (Memuat informasi 12 grid data, 5-tahap tracking stepper, riwayat timeline, 12 berkas dokumen pendukung, kartu MAK, dan data bukti pembayaran)
+  - **Success Response (200 OK):**
+    ```json
+    {
+      "message": "Detail pengadaan keuangan berhasil diambil.",
+      "data": {
+        "id": 1,
+        "nomor_pengadaan": "01010-FF-11",
+        "judul": "Pengadaan Komputer Lab",
+        "timeline_stages": [],
+        "history": [],
+        "dokumen_pendukung": [],
+        "mak": null,
+        "bukti_pembayaran": []
+      },
+      "status": 200
+    }
+    ```
 - **Simpan Bukti Pembayaran:** `POST /api/v1/keuangan/pengadaan/{id}/bukti-bayar` (`role:Keuangan`)
   - Content-Type: `multipart/form-data`
   - Payload:
-    - `tanggal_pembayaran` (string, required, YYYY-MM-DD)
+    - `tanggal_pembayaran` (string, required, `YYYY-MM-DD`)
     - `bukti_bayar[]` (file, required, format PDF/JPG/PNG max 10MB)
-  - Success Response: `201 Created`
+  - **Success Response (201 Created):**
     ```json
     {
       "message": "Bukti pembayaran berhasil diunggah dan status pengadaan telah selesai.",
-      "pengadaan_id": 1,
-      "status": "selesai",
-      "uploaded_files": [
-        {
-          "id": 15,
-          "nama": "Bukti_Transfer_001.jpg",
-          "ukuran": "2.4 MB"
-        }
-      ]
+      "data": {
+        "pengadaan_id": 1,
+        "status": "selesai",
+        "uploaded_files": [
+          {
+            "id": 15,
+            "nama": "Bukti_Transfer_001.jpg",
+            "ukuran_bytes": 2516582
+          }
+        ]
+      },
+      "status": 201
     }
     ```
 - **Unduh/Pratinjau Dokumen:** `GET /api/v1/keuangan/pengadaan/{id}/dokumen/{dokumenId}?disposition={inline|attachment}&nama={namaFile}` (`role:Keuangan`)
-  - Success Response: `200 OK` (Stream file blob)
+  - **Success Response (200 OK):** File binary stream (`inline` atau `attachment`).
+  - **Error Response (`404 Not Found`):** `{ "message": "Dokumen tidak ditemukan.", "data": null, "status": 404 }`
 - **Profil Keuangan:** `GET /api/v1/keuangan/profil` (`role:Keuangan`)
-  - Success Response: `200 OK` (Profil akun Keuangan yang sedang login)
+  - **Success Response (200 OK):**
+    ```json
+    {
+      "message": "Profil pengguna keuangan berhasil diambil.",
+      "data": {
+        "id": 8,
+        "nama": "Staf Keuangan",
+        "email": "keuangan@pnj.ac.id",
+        "role": { "id": 8, "nama": "Keuangan" }
+      },
+      "status": 200
+    }
+    ```
 
 ---
 
@@ -1132,55 +2216,66 @@ Catatan: endpoint RKAKL untuk PPK (`/api/v1/ppk/rkakl`, `/api/v1/ppk/rkakl/dokum
 Prefix Rute: `/api/v1/notifications` (dan alias `/api/v1/notifikasi`)
 
 #### 1. Daftar Notifikasi (Terpaginasi & Filter Tab)
-- **Method & URL:** `GET /api/v1/notifications?tab={tab}&per_page={per_page}`
+- **Method & URL:** `GET /api/v1/notifications?tab={tab}&page={page}&per_page={per_page}`
 - **Query Parameters:**
   - `tab`: `semua`, `pengingat`, `status` (default: `semua`)
-  - `per_page`: integer (default: 10)
+  - `page`: integer (default: `1`)
+  - `per_page`: integer, maks `100` (default: `10`)
 - **Success Response (200 OK):**
   ```json
   {
-    "notifications": {
-      "data": [
-        {
-          "id": 1,
-          "user_id": 1,
-          "channel": "in_app",
-          "judul": "Pengingat Dokumen",
-          "pesan": "Ada dokumen permohonan baru yang memerlukan verifikasi.",
-          "ref_type": "permohonan",
-          "ref_id": 1,
-          "read_at": null,
-          "created_at": "2026-11-01T10:00:00.000000Z"
-        }
-      ],
+    "message": "Daftar notifikasi berhasil diambil.",
+    "data": [
+      {
+        "id": 1,
+        "user_id": 1,
+        "channel": "in_app",
+        "judul": "Pengingat Dokumen",
+        "pesan": "Ada dokumen permohonan baru yang memerlukan verifikasi.",
+        "ref_type": "permohonan",
+        "ref_id": 1,
+        "read_at": null,
+        "created_at": "2026-11-01T10:00:00.000000Z"
+      }
+    ],
+    "meta": {
       "current_page": 1,
-      "last_page": 1,
       "per_page": 10,
-      "total": 1
+      "total": 1,
+      "last_page": 1,
+      "from": 1,
+      "to": 1
     },
-    "unreadCount": 1,
-    "unreadNotificationsCount": 1,
-    "activeTab": "semua"
+    "links": {
+      "first": "http://localhost:8000/api/v1/notifications?page=1",
+      "prev": null,
+      "next": null,
+      "last": "http://localhost:8000/api/v1/notifications?page=1"
+    },
+    "status": 200
   }
   ```
 
 #### 2. Ringkasan Notifikasi (Summary Topbar)
 - **Method & URL:** `GET /api/v1/notifications/summary?limit={limit}`
-- **Query Parameter:** `limit`: integer (default: 5)
+- **Query Parameter:** `limit`: integer (default: `5`)
 - **Success Response (200 OK):**
   ```json
   {
-    "recentNotifications": [
-      {
-        "id": 1,
-        "judul": "Pengingat Dokumen",
-        "pesan": "Ada dokumen permohonan baru yang memerlukan verifikasi.",
-        "read_at": null,
-        "created_at": "2026-11-01T10:00:00.000000Z"
-      }
-    ],
-    "unreadNotificationsCount": 1,
-    "unreadCount": 1
+    "message": "Ringkasan notifikasi berhasil diambil.",
+    "data": {
+      "recent_notifications": [
+        {
+          "id": 1,
+          "judul": "Pengingat Dokumen",
+          "pesan": "Ada dokumen permohonan baru yang memerlukan verifikasi.",
+          "read_at": null,
+          "created_at": "2026-11-01T10:00:00.000000Z"
+        }
+      ],
+      "unread_count": 1
+    },
+    "status": 200
   }
   ```
 
@@ -1189,7 +2284,11 @@ Prefix Rute: `/api/v1/notifications` (dan alias `/api/v1/notifikasi`)
 - **Success Response (200 OK):**
   ```json
   {
-    "unreadCount": 1
+    "message": "Jumlah notifikasi belum dibaca berhasil diambil.",
+    "data": {
+      "unread_count": 1
+    },
+    "status": 200
   }
   ```
 
@@ -1210,12 +2309,14 @@ Prefix Rute: `/api/v1/notifications` (dan alias `/api/v1/notifikasi`)
   ```json
   {
     "message": "Notifikasi berhasil dikirim.",
-    "notification": {
+    "data": {
       "id": 2,
       "user_id": 1,
       "judul": "Pengingat Dokumen",
-      "pesan": "Ada dokumen permohonan baru."
-    }
+      "pesan": "Ada dokumen permohonan baru.",
+      "created_at": "2026-11-01T10:05:00.000000Z"
+    },
+    "status": 201
   }
   ```
 
@@ -1225,7 +2326,10 @@ Prefix Rute: `/api/v1/notifications` (dan alias `/api/v1/notifikasi`)
   ```json
   {
     "message": "Semua notifikasi telah ditandai dibaca.",
-    "affected": 1
+    "data": {
+      "affected": 1
+    },
+    "status": 200
   }
   ```
 
@@ -1234,13 +2338,20 @@ Prefix Rute: `/api/v1/notifications` (dan alias `/api/v1/notifikasi`)
 - **Success Response (200 OK):**
   ```json
   {
-    "message": "Notifikasi ditandai dibaca."
+    "message": "Notifikasi ditandai dibaca.",
+    "data": {
+      "id": 1,
+      "read_at": "2026-11-01T10:05:00.000000Z"
+    },
+    "status": 200
   }
   ```
-- **Error Response (403 Forbidden):**
+- **Error Response (`403 Forbidden`):**
   ```json
   {
-    "message": "Anda tidak memiliki akses ke notifikasi ini."
+    "message": "Anda tidak memiliki akses ke notifikasi ini.",
+    "data": null,
+    "status": 403
   }
   ```
 
@@ -1249,13 +2360,17 @@ Prefix Rute: `/api/v1/notifications` (dan alias `/api/v1/notifikasi`)
 - **Success Response (200 OK):**
   ```json
   {
-    "message": "Notifikasi berhasil dihapus."
+    "message": "Notifikasi berhasil dihapus.",
+    "data": null,
+    "status": 200
   }
   ```
-- **Error Response (403 Forbidden):**
+- **Error Response (`403 Forbidden`):**
   ```json
   {
-    "message": "Anda tidak memiliki akses ke notifikasi ini."
+    "message": "Anda tidak memiliki akses ke notifikasi ini.",
+    "data": null,
+    "status": 403
   }
   ```
 
@@ -1263,21 +2378,31 @@ Prefix Rute: `/api/v1/notifications` (dan alias `/api/v1/notifikasi`)
 
 ## 4. Panduan Penanganan Error di Frontend (Axios Interceptors)
 
-Untuk menangani skema respons di atas secara seragam di frontend TypeScript, terapkan pattern interceptor berikut pada [frontend/src/services/api.ts](file:///d:/Farrel/PROJECTS/sipbaja/frontend/src/services/api.ts):
+Untuk menangani skema respons ber-envelope (`{ message, data, status }`) secara seragam di frontend TypeScript, terapkan pattern interceptor berikut pada [frontend/src/services/api.ts](file:///d:/Farrel/PROJECTS/sipbaja/frontend/src/services/api.ts):
 
 ```typescript
 import axios, { AxiosError } from 'axios';
 
+interface ApiEnvelope<T = unknown> {
+  message: string;
+  data: T;
+  status: number;
+}
+
+interface ValidationErrorData {
+  errors?: Record<string, string[]>;
+}
+
 api.interceptors.response.use(
   (response) => response,
-  (error: AxiosError) => {
+  (error: AxiosError<ApiEnvelope<ValidationErrorData | null>>) => {
     if (error.response) {
       const status = error.response.status;
-      const data = error.response.data as any;
+      const payload = error.response.data;
 
       switch (status) {
         case 401:
-          // Token kadaluwarsa atau belum login
+          // Token kedaluwarsa atau belum login
           localStorage.removeItem('token');
           if (window.location.pathname !== '/login') {
             window.location.href = '/login';
@@ -1286,21 +2411,31 @@ api.interceptors.response.use(
 
         case 403:
           // Tidak memiliki wewenang role
-          console.error('Forbidden:', data.message || 'Akses ditolak.');
+          console.error('Forbidden:', payload?.message || 'Akses ditolak.');
           break;
 
-        case 422:
-          // Error validasi form - data.errors berisi mapping field -> string[]
-          console.warn('Validation Error:', data.errors);
+        case 404:
+          console.warn('Not Found:', payload?.message || 'Data tidak ditemukan.');
           break;
+
+        case 409:
+          console.warn('Conflict:', payload?.message || 'Terjadi konflik data.');
+          break;
+
+        case 422: {
+          // Error validasi form berada di payload.data.errors
+          const errors = payload?.data?.errors;
+          console.warn('Validation Error:', errors ?? payload?.message);
+          break;
+        }
 
         case 429:
           // Throttled
-          console.warn('Rate Limited:', data.message);
+          console.warn('Rate Limited:', payload?.message);
           break;
 
         case 500:
-          console.error('Server Internal Error');
+          console.error('Server Internal Error:', payload?.message);
           break;
       }
     }

@@ -7,6 +7,7 @@ use App\Http\Requests\Bidang2\SetujuiPembayaranBidang2Request;
 use App\Http\Requests\Bidang2\SetujuPermohonanBidang2Request;
 use App\Http\Requests\Bidang2\TolakPermohonanBidang2Request;
 use App\Models\Pengadaan;
+use App\Support\RoleStatusMapper;
 use App\Models\Permohonan;
 use App\Services\ApprovalService;
 use App\Services\Bidang2Service;
@@ -102,6 +103,8 @@ class PengajuanBidang2Controller extends Controller
                     $actualStatus = $latestHistory->status_baru;
                 }
 
+                $mapped = RoleStatusMapper::mapPengadaan('Bidang 2', $item);
+
                 return [
                     'id' => $item->id,
                     'nomor_pengadaan' => sprintf('PGD-%04d', $item->id),
@@ -109,7 +112,8 @@ class PengajuanBidang2Controller extends Controller
                     'judul' => $item->Permohonan?->judul ?? '-',
                     'unit_nama' => $item->Permohonan?->unit?->nama ?? '-',
                     'nominal' => $item->Kontrak?->nominal_kontrak ? (float) $item->Kontrak->nominal_kontrak : (float) ($item->nominal ?? 0),
-                    'status' => $actualStatus,
+                    'status' => $mapped['status'],
+                    'status_label' => $mapped['status_label'],
                     'created_at' => $item->created_at,
                 ];
             });

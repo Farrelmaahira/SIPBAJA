@@ -11,8 +11,8 @@ import type { PerlengkapanPengadaanItem } from '../../../types/perlengkapan';
 
 export const PERLENGKAPAN_STATUS_OPTIONS: FilterStatusOption[] = [
   {
-    key: 'menunggu_input',
-    label: 'Menunggu Input',
+    key: 'menunggu_dokumentasi',
+    label: 'Menunggu Dokumentasi',
     pillClass: 'bg-[#FEF3C7] text-[#B45309] border border-[#FDE68A]',
     dotClass: 'bg-[#D97706]',
   },

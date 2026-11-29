@@ -20,7 +20,7 @@ class AuthService
             RateLimiter::hit($this->throttleKey($login, $ip));
 
             throw ValidationException::withMessages([
-                'login' => 'Kredensial tidak cocok dengan data kami.',
+                'login' => 'Akun anda tidak ditemukan',
             ]);
         }
 
