@@ -1,6 +1,7 @@
 import type { FC } from 'react';
 import StatusPill from '../atoms/StatusPill';
 import { Eye, Users } from 'lucide-react';
+import { formatIsoDate } from '../../utils/formatDate';
 
 export interface RecentUserItem {
   id: number | string;
@@ -8,7 +9,9 @@ export interface RecentUserItem {
   email?: string;
   role?: string;
   unit?: string;
+  is_active?: boolean;
   status?: string;
+  created_at?: string | null;
   [key: string]: unknown;
 }
 
@@ -84,6 +87,9 @@ export const RecentUsersTable: FC<RecentUsersTableProps> = ({
                   Unit Kerja
                 </th>
                 <th scope="col" className="py-3.5 px-6">
+                  Terdaftar
+                </th>
+                <th scope="col" className="py-3.5 px-6">
                   Status
                 </th>
                 <th scope="col" className="py-3.5 px-6 text-right">
@@ -127,9 +133,22 @@ export const RecentUsersTable: FC<RecentUsersTableProps> = ({
                     {u.unit}
                   </td>
 
+                  {/* Created At */}
+                  <td className="py-4 px-6 text-xs text-[#5F6F6A] whitespace-nowrap">
+                    {formatIsoDate(u.created_at)}
+                  </td>
+
                   {/* Status */}
                   <td className="py-4 px-6 whitespace-nowrap">
-                    <StatusPill status={u.status} />
+                    <StatusPill
+                      status={
+                        u.is_active !== undefined
+                          ? u.is_active
+                            ? 'aktif'
+                            : 'nonaktif'
+                          : u.status
+                      }
+                    />
                   </td>
 
                   {/* Action Button */}

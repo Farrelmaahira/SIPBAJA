@@ -18,7 +18,7 @@ class MakService
     public function paginate(?string $q, array $statuses = [], int $perPage = 10): LengthAwarePaginator
     {
         return Mak::query()
-            ->with(['ppk:id,nama,email'])
+            ->with(['Ppk:id,nama,email'])
             ->withCount('PermohonanMak')
             ->when($q, function ($query, $q) {
                 $query->whereLike('nama', "%{$q}%", caseSensitive: false);
