@@ -1,9 +1,10 @@
-import { useEffect, useState, type FC } from 'react';
+import { useCallback, useEffect, useState, type FC } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '../../../hooks/useAuth';
 import keuanganService from '../../../services/keuanganService';
 import KeuanganPengadaanShowTemplate from '../../../components/templates/Keuangan/KeuanganPengadaanShowTemplate';
+import { FlashMessage } from '@/components/molecules/FlashMessage';
 import api from '../../../services/api';
 import { toDateInputValue } from '../../../utils/formatDate';
 import { extractServerErrors } from '../../../utils/fileValidation';
@@ -29,15 +30,9 @@ export const KeuanganPengadaanShow: FC = () => {
     { id: 'item-1', tanggal_pembayaran: '', file: null },
   ]);
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
-  const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const [flash, setFlash] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
-  useEffect(() => {
-    if (!toast) return;
-    const timer = setTimeout(() => {
-      setToast(null);
-    }, 5000);
-    return () => clearTimeout(timer);
-  }, [toast]);
+  const handleCloseFlash = useCallback(() => setFlash(null), []);
 
   // Preview Document Modal State
   const [previewBlobUrl, setPreviewBlobUrl] = useState<string | null>(null);
@@ -215,7 +210,7 @@ export const KeuanganPengadaanShow: FC = () => {
 
     const validItems = buktiBayarItems.filter((item) => item.file !== null || item.existing_file);
     if (validItems.length === 0) {
-      setToast({
+      setFlash({
         type: 'error',
         message: 'Silakan unggah atau sertakan minimal satu berkas bukti pembayaran.',
       });
@@ -224,7 +219,7 @@ export const KeuanganPengadaanShow: FC = () => {
 
     const missingDate = validItems.some((item) => !item.tanggal_pembayaran);
     if (missingDate) {
-      setToast({
+      setFlash({
         type: 'error',
         message: 'Silakan isi tanggal pembayaran untuk seluruh bukti pembayaran.',
       });
@@ -232,6 +227,7 @@ export const KeuanganPengadaanShow: FC = () => {
     }
 
     setIsSubmitting(true);
+    setFlash(null);
     try {
       const formData = new FormData();
       const primaryDate =
@@ -263,7 +259,7 @@ export const KeuanganPengadaanShow: FC = () => {
 
       setBuktiBayarItems([{ id: 'item-1', tanggal_pembayaran: '', file: null }]);
       await fetchDetail();
-      setToast({
+      setFlash({
         type: 'success',
         message: isEditing
           ? 'Bukti pembayaran berhasil diperbarui!'
@@ -272,7 +268,7 @@ export const KeuanganPengadaanShow: FC = () => {
     } catch (err: unknown) {
       console.error('Failed to submit bukti pembayaran:', err);
       const { message } = extractServerErrors(err);
-      setToast({
+      setFlash({
         type: 'error',
         message: message || 'Gagal mengunggah bukti pembayaran. Silakan periksa berkas dan coba lagi.',
       });
@@ -282,31 +278,36 @@ export const KeuanganPengadaanShow: FC = () => {
   };
 
   return (
-    <KeuanganPengadaanShowTemplate
-      user={user}
-      detail={detail}
-      isLoading={isLoading}
-      isSubmitting={isSubmitting}
-      isEditing={isEditing}
-      onStartEdit={handleStartEdit}
-      onCancelEdit={handleCancelEdit}
-      buktiBayarItems={buktiBayarItems}
-      onAddBuktiBayarItem={handleAddBuktiBayarItem}
-      onRemoveBuktiBayarItem={handleRemoveBuktiBayarItem}
-      onUpdateBuktiBayarItem={handleUpdateBuktiBayarItem}
-      onSubmitBuktiBayar={handleSubmitBuktiBayar}
-      onBack={() => navigate('/keuangan/pengadaan')}
-      onViewDokumen={handleViewDokumen}
-      onDownloadDokumen={handleDownloadDokumen}
-      previewBlobUrl={previewBlobUrl}
-      previewDocName={previewDocName}
-      onClosePreview={handleClosePreview}
-      isConfirmOpen={isConfirmModalOpen}
-      onOpenConfirm={() => setIsConfirmModalOpen(true)}
-      onCloseConfirm={() => setIsConfirmModalOpen(false)}
-      toast={toast}
-      onDismissToast={() => setToast(null)}
-    />
+    <>
+      <FlashMessage
+        type={flash?.type}
+        message={flash?.message ?? null}
+        onClose={handleCloseFlash}
+      />
+      <KeuanganPengadaanShowTemplate
+        user={user}
+        detail={detail}
+        isLoading={isLoading}
+        isSubmitting={isSubmitting}
+        isEditing={isEditing}
+        onStartEdit={handleStartEdit}
+        onCancelEdit={handleCancelEdit}
+        buktiBayarItems={buktiBayarItems}
+        onAddBuktiBayarItem={handleAddBuktiBayarItem}
+        onRemoveBuktiBayarItem={handleRemoveBuktiBayarItem}
+        onUpdateBuktiBayarItem={handleUpdateBuktiBayarItem}
+        onSubmitBuktiBayar={handleSubmitBuktiBayar}
+        onBack={() => navigate('/keuangan/pengadaan')}
+        onViewDokumen={handleViewDokumen}
+        onDownloadDokumen={handleDownloadDokumen}
+        previewBlobUrl={previewBlobUrl}
+        previewDocName={previewDocName}
+        onClosePreview={handleClosePreview}
+        isConfirmOpen={isConfirmModalOpen}
+        onOpenConfirm={() => setIsConfirmModalOpen(true)}
+        onCloseConfirm={() => setIsConfirmModalOpen(false)}
+      />
+    </>
   );
 };
 

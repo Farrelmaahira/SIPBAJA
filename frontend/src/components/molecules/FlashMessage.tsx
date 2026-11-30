@@ -83,7 +83,7 @@ export const FlashMessage: FC<FlashMessageProps> = ({
   return (
     <div
       role="alert"
-      className={`inline-flex items-center gap-3 py-3 px-4 rounded-xl border text-sm font-semibold shadow-[0_4px_16px_rgba(13,51,38,0.08)] w-fit max-w-md sm:max-w-lg transition-all duration-300 ease-out transform ${
+      className={`fixed top-5 right-6 lg:right-8 z-50 inline-flex items-center gap-3 py-3 px-4 rounded-xl border text-sm font-semibold shadow-[0_4px_16px_rgba(13,51,38,0.08)] w-fit max-w-md sm:max-w-lg transition-all duration-300 ease-out transform ${
         isFadingOut
           ? 'opacity-0 -translate-y-2 scale-95 pointer-events-none'
           : 'opacity-100 translate-y-0 scale-100'

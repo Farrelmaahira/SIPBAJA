@@ -1,6 +1,7 @@
-import { type FC, useEffect, useState } from 'react';
+import { type FC, useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import PpbjPengadaanShowTemplate from '@/components/templates/PPBJ/PpbjPengadaanShowTemplate';
+import FlashMessage from '@/components/molecules/FlashMessage';
 import ppbjService from '@/services/ppbjService';
 import type {
   PpbjPengadaanDetail,
@@ -14,7 +15,8 @@ export const PpbjPengadaanShow: FC = () => {
   const { id } = useParams<{ id: string }>();
   const [pengadaan, setPengadaan] = useState<PpbjPengadaanDetail | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [flash, setFlash] = useState<{ success?: string; error?: string }>({});
+  const [flash, setFlash] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const handleCloseFlash = useCallback(() => setFlash(null), []);
   const [isEditKlasifikasiOpen, setIsEditKlasifikasiOpen] = useState<boolean>(false);
   const [isSubmittingKlasifikasi, setIsSubmittingKlasifikasi] = useState<boolean>(false);
   const [isSubmittingKontrak, setIsSubmittingKontrak] = useState<boolean>(false);
@@ -48,7 +50,7 @@ export const PpbjPengadaanShow: FC = () => {
       })
       .catch((err) => {
         if (err instanceof Error && err.name !== 'CanceledError') {
-          setFlash({ error: 'Gagal memuat detail pengadaan.' });
+          setFlash({ type: 'error', message: 'Gagal memuat detail pengadaan.' });
         }
       })
       .finally(() => {
@@ -66,14 +68,18 @@ export const PpbjPengadaanShow: FC = () => {
   const handleSubmitEditKlasifikasi = async (payload: PpbjUpdateKlasifikasiPayload) => {
     if (!id) return;
     setIsSubmittingKlasifikasi(true);
+    setFlash(null);
     try {
       const res = await ppbjService.updateKlasifikasiPengadaan(id, payload);
-      setFlash({ success: res.message || 'Klasifikasi dan dokumen pengadaan berhasil diperbarui.' });
+      setFlash({
+        type: 'success',
+        message: res.message || 'Klasifikasi dan dokumen pengadaan berhasil diperbarui.',
+      });
       setIsEditKlasifikasiOpen(false);
       fetchDetail();
     } catch (err: any) {
       const msg = err?.response?.data?.message || 'Gagal memperbarui klasifikasi pengadaan.';
-      setFlash({ error: msg });
+      setFlash({ type: 'error', message: msg });
       throw err;
     } finally {
       setIsSubmittingKlasifikasi(false);
@@ -83,14 +89,18 @@ export const PpbjPengadaanShow: FC = () => {
   const handleSubmitKontrak = async (payload: PpbjSimpanKontrakPayload) => {
     if (!id) return;
     setIsSubmittingKontrak(true);
+    setFlash(null);
     try {
       const isUpdate = Boolean(pengadaan?.kontrak);
       const res = await ppbjService.saveKontrakPengadaan(id, payload, isUpdate);
-      setFlash({ success: res.message || 'Data kontrak dan vendor berhasil disimpan.' });
+      setFlash({
+        type: 'success',
+        message: res.message || 'Data kontrak dan vendor berhasil disimpan.',
+      });
       fetchDetail();
     } catch (err: any) {
       const msg = err?.response?.data?.message || 'Gagal menyimpan data kontrak dan vendor.';
-      setFlash({ error: msg });
+      setFlash({ type: 'error', message: msg });
     } finally {
       setIsSubmittingKontrak(false);
     }
@@ -105,7 +115,7 @@ export const PpbjPengadaanShow: FC = () => {
       const url = URL.createObjectURL(blob);
       setPreviewBlobUrl(url);
     } catch {
-      setFlash({ error: 'Gagal membuka pratinjau berkas dokumen.' });
+      setFlash({ type: 'error', message: 'Gagal membuka pratinjau berkas dokumen.' });
       setPreviewDocId(null);
     } finally {
       setIsLoadingPreview(false);
@@ -125,33 +135,38 @@ export const PpbjPengadaanShow: FC = () => {
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
     } catch {
-      setFlash({ error: 'Gagal mengunduh berkas dokumen.' });
+      setFlash({ type: 'error', message: 'Gagal mengunduh berkas dokumen.' });
     }
   };
 
   const handleUploadTagihan = async (file: File, nominal?: number, catatan?: string) => {
     if (!id) return;
+    setFlash(null);
     try {
       const res = await ppbjService.uploadDokumenTagihan(id, file, nominal, catatan);
-      setFlash({ success: res.message || 'Dokumen tagihan berhasil diunggah.' });
+      setFlash({ type: 'success', message: res.message || 'Dokumen tagihan berhasil diunggah.' });
       fetchPembayaranContext();
       fetchDetail();
     } catch (err: any) {
       const msg = err?.response?.data?.message || 'Gagal mengunggah dokumen tagihan.';
-      setFlash({ error: msg });
+      setFlash({ type: 'error', message: msg });
       throw err;
     }
   };
 
   const handleUploadLegalitas = async (file: File) => {
     if (!id) return;
+    setFlash(null);
     try {
       const res = await ppbjService.uploadLegalitasVendor(id, file);
-      setFlash({ success: res.message || 'Dokumen legalitas vendor berhasil diunggah.' });
+      setFlash({
+        type: 'success',
+        message: res.message || 'Dokumen legalitas vendor berhasil diunggah.',
+      });
       fetchPembayaranContext();
     } catch (err: any) {
       const msg = err?.response?.data?.message || 'Gagal mengunggah dokumen legalitas vendor.';
-      setFlash({ error: msg });
+      setFlash({ type: 'error', message: msg });
       throw err;
     }
   };
@@ -166,35 +181,41 @@ export const PpbjPengadaanShow: FC = () => {
   }));
 
   return (
-    <PpbjPengadaanShowTemplate
-      pengadaan={pengadaan}
-      dokumenList={dokumenList}
-      isLoading={isLoading}
-      flash={flash}
-      isEditKlasifikasiOpen={isEditKlasifikasiOpen}
-      isSubmittingKlasifikasi={isSubmittingKlasifikasi}
-      isSubmittingKontrak={isSubmittingKontrak}
-      onOpenEditKlasifikasi={() => setIsEditKlasifikasiOpen(true)}
-      onCloseEditKlasifikasi={() => setIsEditKlasifikasiOpen(false)}
-      onSubmitEditKlasifikasi={handleSubmitEditKlasifikasi}
-      onSubmitKontrak={handleSubmitKontrak}
-      onViewDokumen={handleViewDokumen}
-      onDownloadDokumen={handleDownloadDokumen}
-      previewBlobUrl={previewBlobUrl}
-      previewDocId={previewDocId}
-      isLoadingPreview={isLoadingPreview}
-      onClosePreview={() => {
-        if (previewBlobUrl) {
-          URL.revokeObjectURL(previewBlobUrl);
-        }
-        setPreviewBlobUrl(null);
-        setPreviewDocId(null);
-      }}
-      pembayaranContext={pembayaranContext}
-      isLoadingPembayaran={isLoadingPembayaran}
-      onUploadTagihan={handleUploadTagihan}
-      onUploadLegalitas={handleUploadLegalitas}
-    />
+    <>
+      <FlashMessage
+        type={flash?.type}
+        message={flash?.message ?? null}
+        onClose={handleCloseFlash}
+      />
+      <PpbjPengadaanShowTemplate
+        pengadaan={pengadaan}
+        dokumenList={dokumenList}
+        isLoading={isLoading}
+        isEditKlasifikasiOpen={isEditKlasifikasiOpen}
+        isSubmittingKlasifikasi={isSubmittingKlasifikasi}
+        isSubmittingKontrak={isSubmittingKontrak}
+        onOpenEditKlasifikasi={() => setIsEditKlasifikasiOpen(true)}
+        onCloseEditKlasifikasi={() => setIsEditKlasifikasiOpen(false)}
+        onSubmitEditKlasifikasi={handleSubmitEditKlasifikasi}
+        onSubmitKontrak={handleSubmitKontrak}
+        onViewDokumen={handleViewDokumen}
+        onDownloadDokumen={handleDownloadDokumen}
+        previewBlobUrl={previewBlobUrl}
+        previewDocId={previewDocId}
+        isLoadingPreview={isLoadingPreview}
+        onClosePreview={() => {
+          if (previewBlobUrl) {
+            URL.revokeObjectURL(previewBlobUrl);
+          }
+          setPreviewBlobUrl(null);
+          setPreviewDocId(null);
+        }}
+        pembayaranContext={pembayaranContext}
+        isLoadingPembayaran={isLoadingPembayaran}
+        onUploadTagihan={handleUploadTagihan}
+        onUploadLegalitas={handleUploadLegalitas}
+      />
+    </>
   );
 };
 

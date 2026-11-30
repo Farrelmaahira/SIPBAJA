@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo, type FC, type FormEvent } from 'react';
+import { FlashMessage } from '@/components/molecules/FlashMessage';
 import { perencanaanService } from '../../../services/perencanaanService';
 import PerencanaanRkaklTemplate from '../../../components/templates/Perencanaan/PerencanaanRkaklTemplate';
 import { validateUploadFile, extractServerErrors } from '../../../utils/fileValidation';
@@ -11,8 +12,7 @@ export const PerencanaanRkaklIndex: FC = () => {
   const [selectedTahun, setSelectedTahun] = useState<string>('');
   const [tahunAnggaran, setTahunAnggaran] = useState<number>(new Date().getFullYear());
   const [isLoading, setIsLoading] = useState(true);
-  const [flashSuccess, setFlashSuccess] = useState('');
-  const [flashError, setFlashError] = useState('');
+  const [flash, setFlash] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
   const [replaceModalOpen, setReplaceModalOpen] = useState(false);
   const [selectedFileObj, setSelectedFileObj] = useState<File | null>(null);
@@ -31,7 +31,6 @@ export const PerencanaanRkaklIndex: FC = () => {
 
   const fetchRkakl = useCallback(async (tahunFilter = selectedTahun) => {
     setIsLoading(true);
-    setFlashError('');
     try {
       const res = await perencanaanService.getRkaklData(undefined, tahunFilter || undefined);
       const rkaklData = res.data;
@@ -39,7 +38,7 @@ export const PerencanaanRkaklIndex: FC = () => {
       setHistoryList(rkaklData?.history || []);
     } catch (err) {
       console.error('Failed to fetch RKAKL data:', err);
-      setFlashError('Gagal memuat data dokumen RKAKL.');
+      setFlash({ type: 'error', message: 'Gagal memuat data dokumen RKAKL.' });
     } finally {
       setIsLoading(false);
     }
@@ -190,15 +189,20 @@ export const PerencanaanRkaklIndex: FC = () => {
 
     setProcessing(true);
     setFileError('');
-    setFlashSuccess('');
-    setFlashError('');
+    setFlash(null);
     try {
       if (activeDoc?.id) {
         const res = await perencanaanService.gantiRkaklById(activeDoc.id, selectedFileObj);
-        setFlashSuccess(res.message || 'Dokumen RKAKL berhasil diganti.');
+        setFlash({
+          type: 'success',
+          message: res.message || 'Dokumen RKAKL berhasil diganti.',
+        });
       } else {
         const res = await perencanaanService.replaceRkakl(selectedFileObj, tahunAnggaran);
-        setFlashSuccess(res.message || 'Dokumen RKAKL berhasil diunggah.');
+        setFlash({
+          type: 'success',
+          message: res.message || 'Dokumen RKAKL berhasil diunggah.',
+        });
       }
       setReplaceModalOpen(false);
       setSelectedFileObj(null);
@@ -207,7 +211,12 @@ export const PerencanaanRkaklIndex: FC = () => {
       await fetchRkakl(selectedTahun);
     } catch (err: unknown) {
       const serverErr = extractServerErrors(err);
-      setFileError(serverErr.fieldErrors.berkas || serverErr.message);
+      const errMsg =
+        serverErr.fieldErrors.berkas ||
+        serverErr.message ||
+        'Gagal mengunggah dokumen RKAKL.';
+      setFileError(errMsg);
+      setFlash({ type: 'error', message: errMsg });
     } finally {
       setProcessing(false);
     }
@@ -215,60 +224,70 @@ export const PerencanaanRkaklIndex: FC = () => {
 
   const handleDeleteDoc = async (docId: number | string) => {
     setDeletingDocId(docId);
-    setFlashSuccess('');
-    setFlashError('');
+    setFlash(null);
     try {
       const res = await perencanaanService.deleteRkakl(docId);
-      setFlashSuccess(res.message || 'Dokumen RKAKL berhasil dihapus.');
+      setFlash({
+        type: 'success',
+        message: res.message || 'Dokumen RKAKL berhasil dihapus.',
+      });
       await fetchRkakl(selectedTahun);
     } catch (err: unknown) {
       const serverErr = extractServerErrors(err);
-      setFlashError(serverErr.message || 'Gagal menghapus dokumen RKAKL.');
+      setFlash({
+        type: 'error',
+        message: serverErr.message || 'Gagal menghapus dokumen RKAKL.',
+      });
     } finally {
       setDeletingDocId(null);
     }
   };
 
   return (
-    <PerencanaanRkaklTemplate
-      activeFilename={activeFilename}
-      activeVersion={activeVersion}
-      activeDocId={activeDoc?.id ?? null}
-      activeDokumenList={activeDokumenList}
-      historyList={historyList}
-      selectedTahun={selectedTahun}
-      tahunAnggaran={tahunAnggaran}
-      isLoading={isLoading}
-      replaceModalOpen={replaceModalOpen}
-      selectedFile={selectedFileName}
-      fileError={fileError}
-      isFileValid={isFileValid}
-      processing={processing}
-      deletingDocId={deletingDocId}
-      flashSuccess={flashSuccess}
-      flashError={flashError}
-      onTahunChange={setSelectedTahun}
-      onTahunAnggaranChange={setTahunAnggaran}
-      onOpenReplaceModal={() => {
-        setSelectedFileObj(null);
-        setSelectedFileName('');
-        setFileError('');
-        setIsFileValid(false);
-        setReplaceModalOpen(true);
-      }}
-      onCloseReplaceModal={() => setReplaceModalOpen(false)}
-      onFileChange={handleFileChange}
-      onReplaceSubmit={handleReplaceSubmit}
-      onSelectHistoryDoc={handleSelectHistoryDoc}
-      onDeleteDoc={handleDeleteDoc}
-      onViewDokumen={handleViewDokumen}
-      onDownloadDokumen={handleDownloadDokumen}
-      isViewingDocId={isViewingDocId}
-      isDownloadingDocId={isDownloadingDocId}
-      previewBlobUrl={previewBlobUrl}
-      previewDocId={previewDocId}
-      isLoadingPreview={isLoadingPreview}
-    />
+    <>
+      <PerencanaanRkaklTemplate
+        activeFilename={activeFilename}
+        activeVersion={activeVersion}
+        activeDocId={activeDoc?.id ?? null}
+        activeDokumenList={activeDokumenList}
+        historyList={historyList}
+        selectedTahun={selectedTahun}
+        tahunAnggaran={tahunAnggaran}
+        isLoading={isLoading}
+        replaceModalOpen={replaceModalOpen}
+        selectedFile={selectedFileName}
+        fileError={fileError}
+        isFileValid={isFileValid}
+        processing={processing}
+        deletingDocId={deletingDocId}
+        onTahunChange={setSelectedTahun}
+        onTahunAnggaranChange={setTahunAnggaran}
+        onOpenReplaceModal={() => {
+          setSelectedFileObj(null);
+          setSelectedFileName('');
+          setFileError('');
+          setIsFileValid(false);
+          setReplaceModalOpen(true);
+        }}
+        onCloseReplaceModal={() => setReplaceModalOpen(false)}
+        onFileChange={handleFileChange}
+        onReplaceSubmit={handleReplaceSubmit}
+        onSelectHistoryDoc={handleSelectHistoryDoc}
+        onDeleteDoc={handleDeleteDoc}
+        onViewDokumen={handleViewDokumen}
+        onDownloadDokumen={handleDownloadDokumen}
+        isViewingDocId={isViewingDocId}
+        isDownloadingDocId={isDownloadingDocId}
+        previewBlobUrl={previewBlobUrl}
+        previewDocId={previewDocId}
+        isLoadingPreview={isLoadingPreview}
+      />
+      <FlashMessage
+        type={flash?.type}
+        message={flash?.message ?? null}
+        onClose={() => setFlash(null)}
+      />
+    </>
   );
 };
 

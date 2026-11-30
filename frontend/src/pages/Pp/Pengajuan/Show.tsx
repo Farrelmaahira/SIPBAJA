@@ -1,7 +1,8 @@
-import { useState, useEffect, type FC } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useState, useEffect, useCallback, type FC } from 'react';
+import { useParams } from 'react-router-dom';
 import ppService from '../../../services/ppService';
 import PpPengadaanDetailTemplate from '../../../components/templates/PP/PpPengadaanDetailTemplate';
+import FlashMessage from '@/components/molecules/FlashMessage';
 import { extractServerErrors } from '../../../utils/fileValidation';
 import type { AppNavItem as PpNavItem } from '../../../components/templates/General/AppLayout';
 import type { PpPengadaanDetailPayload } from '../../../types/pp';
@@ -33,7 +34,6 @@ export const PpPengajuanShow: FC<PpShowProps> = ({
   keputusanNote = 'Khusus pengadaan Rp50 – 200 juta. Pastikan dokumen dan data sudah sesuai.',
 }) => {
   const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
 
   const [detail, setDetail] = useState<PpPengadaanDetailPayload>(initialDetail || {});
   const [notifications, setNotifications] = useState<NotificationItem[]>(recentNotifications);
@@ -42,7 +42,26 @@ export const PpPengajuanShow: FC<PpShowProps> = ({
   const [rejectOpen, setRejectOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [rejectError, setRejectError] = useState('');
-  const [flashError, setFlashError] = useState('');
+  const [flash, setFlash] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const handleCloseFlash = useCallback(() => setFlash(null), []);
+
+  const fetchDetail = useCallback(async (signal?: AbortSignal) => {
+    if (!id) return;
+    try {
+      const res = await ppService.getPengajuanDetail(id, basePath, signal);
+      const payload = res.data || {};
+      setDetail(payload);
+      if (payload.recent_notifications) setNotifications(payload.recent_notifications);
+      if (payload.unread_notifications_count !== undefined) {
+        setUnreadCount(payload.unread_notifications_count);
+      }
+    } catch (err: unknown) {
+      if (!signal?.aborted) {
+        console.error('Failed to fetch pengadaan detail:', err);
+        setFlash({ type: 'error', message: 'Gagal memuat detail pengadaan.' });
+      }
+    }
+  }, [id, basePath]);
 
   useEffect(() => {
     if (initialDetail) {
@@ -52,39 +71,31 @@ export const PpPengajuanShow: FC<PpShowProps> = ({
     if (!id) return;
 
     const controller = new AbortController();
-    ppService
-      .getPengajuanDetail(id, basePath, controller.signal)
-      .then((res) => {
-        const payload = res.data || {};
-        setDetail(payload);
-        if (payload.recent_notifications) setNotifications(payload.recent_notifications);
-        if (payload.unread_notifications_count !== undefined) {
-          setUnreadCount(payload.unread_notifications_count);
-        }
-      })
-      .catch((err: unknown) => {
-        if (!controller.signal.aborted) {
-          console.error('Failed to fetch pengadaan detail:', err);
-          setFlashError('Gagal memuat detail pengadaan.');
-        }
-      });
+    void fetchDetail(controller.signal);
 
     return () => controller.abort();
-  }, [id, initialDetail, basePath]);
+  }, [id, initialDetail, fetchDetail]);
 
   const targetId = detail.pengadaan?.id || id;
 
   const handleApprove = async () => {
     if (!targetId) return;
     setSubmitting(true);
-    setFlashError('');
+    setFlash(null);
     try {
-      await ppService.approvePengadaan(targetId, basePath);
+      const res = await ppService.approvePengadaan(targetId, basePath);
       setConfirmApproveOpen(false);
-      navigate(`${basePath}/pengadaan`);
+      setFlash({
+        type: 'success',
+        message: res.message || 'Dokumen pengadaan berhasil diverifikasi dan diteruskan ke PPK.',
+      });
+      await fetchDetail();
     } catch (err: unknown) {
       const serverErr = extractServerErrors(err);
-      setFlashError(serverErr.message || 'Gagal menyetujui dokumen pengadaan.');
+      setFlash({
+        type: 'error',
+        message: serverErr.message || 'Gagal menyetujui dokumen pengadaan.',
+      });
       setConfirmApproveOpen(false);
     } finally {
       setSubmitting(false);
@@ -99,50 +110,64 @@ export const PpPengajuanShow: FC<PpShowProps> = ({
     if (!targetId) return;
     setSubmitting(true);
     setRejectError('');
+    setFlash(null);
     try {
-      await ppService.rejectPengadaan(targetId, alasan, basePath);
+      const res = await ppService.rejectPengadaan(targetId, alasan, basePath);
       setRejectOpen(false);
-      navigate(`${basePath}/pengadaan`);
+      setFlash({
+        type: 'success',
+        message:
+          res.message ||
+          'Dokumen pengadaan berhasil ditolak dan dikembalikan ke PPBJ untuk direvisi.',
+      });
+      await fetchDetail();
     } catch (err: unknown) {
       const serverErr = extractServerErrors(err);
-      setRejectError(
+      const errorMessage =
         serverErr.fieldErrors.alasan ||
         serverErr.fieldErrors.catatan ||
         serverErr.message ||
-        'Terjadi kesalahan saat memproses penolakan.'
-      );
+        'Terjadi kesalahan saat memproses penolakan.';
+      setRejectError(errorMessage);
+      setFlash({ type: 'error', message: errorMessage });
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <PpPengadaanDetailTemplate
-      detail={detail}
-      recentNotifications={notifications}
-      unreadNotificationsCount={unreadCount}
-      basePath={basePath}
-      roleInitials={roleInitials}
-      roleTitle={roleTitle}
-      roleSubtitle={roleSubtitle}
-      navItems={navItems}
-      keputusanTitle={keputusanTitle}
-      keputusanNote={keputusanNote}
-      confirmApproveOpen={confirmApproveOpen}
-      rejectOpen={rejectOpen}
-      submitting={submitting}
-      rejectError={rejectError}
-      flashError={flashError}
-      onOpenConfirmApprove={() => setConfirmApproveOpen(true)}
-      onCloseConfirmApprove={() => setConfirmApproveOpen(false)}
-      onConfirmApprove={handleApprove}
-      onOpenReject={() => {
-        setRejectError('');
-        setRejectOpen(true);
-      }}
-      onCloseReject={() => setRejectOpen(false)}
-      onConfirmReject={handleReject}
-    />
+    <>
+      <FlashMessage
+        type={flash?.type}
+        message={flash?.message ?? null}
+        onClose={handleCloseFlash}
+      />
+      <PpPengadaanDetailTemplate
+        detail={detail}
+        recentNotifications={notifications}
+        unreadNotificationsCount={unreadCount}
+        basePath={basePath}
+        roleInitials={roleInitials}
+        roleTitle={roleTitle}
+        roleSubtitle={roleSubtitle}
+        navItems={navItems}
+        keputusanTitle={keputusanTitle}
+        keputusanNote={keputusanNote}
+        confirmApproveOpen={confirmApproveOpen}
+        rejectOpen={rejectOpen}
+        submitting={submitting}
+        rejectError={rejectError}
+        onOpenConfirmApprove={() => setConfirmApproveOpen(true)}
+        onCloseConfirmApprove={() => setConfirmApproveOpen(false)}
+        onConfirmApprove={handleApprove}
+        onOpenReject={() => {
+          setRejectError('');
+          setRejectOpen(true);
+        }}
+        onCloseReject={() => setRejectOpen(false)}
+        onConfirmReject={handleReject}
+      />
+    </>
   );
 };
 

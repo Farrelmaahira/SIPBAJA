@@ -57,8 +57,8 @@ export const PerencanaanJenisMakTemplate: FC<PerencanaanJenisMakTemplateProps> =
   lastPage = 1,
   isLoading = false,
   processing = false,
-  flashSuccess = '',
-  flashError = '',
+  flashSuccess: _flashSuccess = '',
+  flashError: _flashError = '',
   onSearchChange,
   onSearchSubmit,
   onPageChange,
@@ -137,11 +137,6 @@ export const PerencanaanJenisMakTemplate: FC<PerencanaanJenisMakTemplateProps> =
       profileHref="/perencanaan/profil"
       notifikasiHref="/perencanaan/notifikasi"
       readAllHref="/perencanaan/notifikasi/read-all"
-      flash={
-        flashError || flashSuccess
-          ? { error: flashError || undefined, success: flashSuccess || undefined }
-          : undefined
-      }
       breadcrumb={[
         {
           label: 'PERENCANAAN',

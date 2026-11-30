@@ -79,6 +79,7 @@ export const MakIndex: FC = () => {
 
   const openEdit = (row: MakRowItem) => {
     setFormData({
+      kode: row.kode ?? '',
       nama: row.nama ?? '',
       ppk_id: row.ppk_user_id ?? row.ppk?.id ?? '',
     });

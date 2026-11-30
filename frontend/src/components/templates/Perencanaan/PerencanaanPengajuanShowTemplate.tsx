@@ -103,8 +103,8 @@ export const PerencanaanPengajuanShowTemplate: FC<PerencanaanPengajuanShowTempla
   catatanVerifikasi = '',
   makError = '',
   catatanError = '',
-  flashSuccess = '',
-  flashError = '',
+  flashSuccess: _flashSuccess = '',
+  flashError: _flashError = '',
   onAddMak,
   onRemoveMak,
   onChangeMak,
@@ -307,11 +307,6 @@ export const PerencanaanPengajuanShowTemplate: FC<PerencanaanPengajuanShowTempla
       readAllHref="/perencanaan/notifikasi/read-all"
       notifications={recentNotifications}
       unreadCount={unreadNotificationsCount}
-      flash={
-        flashError || flashSuccess
-          ? { error: flashError || undefined, success: flashSuccess || undefined }
-          : undefined
-      }
       breadcrumb={[
         { label: 'LIST PENGAJUAN', href: '/perencanaan/permohonan' },
         { label: 'DETAIL PERMOHONAN' },

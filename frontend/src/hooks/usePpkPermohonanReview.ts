@@ -48,7 +48,8 @@ export interface UsePpkPermohonanReviewResult {
 
 export function usePpkPermohonanReview(
   id: string | undefined,
-  onDecisionSuccess: () => void
+  onDecisionSuccess: (action: 'approve' | 'reject', message?: string) => void,
+  onDecisionError?: (message: string) => void
 ): UsePpkPermohonanReviewResult {
   const [detail, setDetail] = useState<PpkPermohonanDetailPayload | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -198,17 +199,19 @@ export function usePpkPermohonanReview(
       setMemoFileError('');
 
       try {
-        await ppkService.approvePermohonan(id, selectedMemoFile);
+        const res = await ppkService.approvePermohonan(id, selectedMemoFile);
         setApproveModalOpen(false);
-        onDecisionSuccess();
+        onDecisionSuccess('approve', res.message);
       } catch (err: unknown) {
         const { fieldErrors, message } = extractServerErrors(err);
-        setMemoFileError(fieldErrors.memo || message);
+        const errMsg = fieldErrors.memo || message;
+        setMemoFileError(errMsg);
+        onDecisionError?.(errMsg || 'Gagal menyetujui permohonan.');
       } finally {
         setIsSubmitting(false);
       }
     },
-    [id, onDecisionSuccess, selectedMemoFile]
+    [id, onDecisionError, onDecisionSuccess, selectedMemoFile]
   );
 
   const submitReject = useCallback(
@@ -224,17 +227,19 @@ export function usePpkPermohonanReview(
       setAlasanError('');
 
       try {
-        await ppkService.rejectPermohonan(id, alasanTolak.trim());
+        const res = await ppkService.rejectPermohonan(id, alasanTolak.trim());
         setRejectModalOpen(false);
-        onDecisionSuccess();
+        onDecisionSuccess('reject', res.message);
       } catch (err: unknown) {
         const { fieldErrors, message } = extractServerErrors(err);
-        setAlasanError(fieldErrors.alasan || message);
+        const errMsg = fieldErrors.alasan || message;
+        setAlasanError(errMsg);
+        onDecisionError?.(errMsg || 'Gagal menolak permohonan.');
       } finally {
         setIsSubmitting(false);
       }
     },
-    [alasanTolak, id, onDecisionSuccess]
+    [alasanTolak, id, onDecisionError, onDecisionSuccess]
   );
 
   const viewDokumen = useCallback(

@@ -1,7 +1,8 @@
-import { useState, useEffect, type FC, type FormEvent } from 'react';
+import { useState, useEffect, useCallback, type FC, type FormEvent } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import ppkService from '../../../services/ppkService';
 import PpkPembayaranTemplate from '../../../components/templates/PPK/PpkPembayaranTemplate';
+import { FlashMessage } from '@/components/molecules/FlashMessage';
 import { extractServerErrors, validateUploadFile } from '../../../utils/fileValidation';
 import type { NotificationItem } from '../../../types/notification';
 import type { PpDocumentPreviewInfo, PpPengadaanDetailPayload } from '../../../types/pp';
@@ -38,6 +39,9 @@ export const PpkPengajuanPembayaran: FC<PpkPembayaranProps> = ({
   const [alasanTolak, setAlasanTolak] = useState<string>('');
   const [alasanError, setAlasanError] = useState<string>('');
   const [submitting, setSubmitting] = useState<boolean>(false);
+  const [flash, setFlash] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+
+  const handleCloseFlash = useCallback(() => setFlash(null), []);
 
   useEffect(() => {
     if (!initialDetail && id) {
@@ -55,6 +59,9 @@ export const PpkPengajuanPembayaran: FC<PpkPembayaranProps> = ({
         })
         .catch((err) => {
           console.error('Failed to fetch PPK pembayaran:', err);
+          if (isMounted) {
+            setFlash({ type: 'error', message: 'Gagal memuat detail pembayaran.' });
+          }
         });
 
       return () => {
@@ -86,13 +93,23 @@ export const PpkPengajuanPembayaran: FC<PpkPembayaranProps> = ({
 
     setSubmitting(true);
     setMemoFileError('');
+    setFlash(null);
     try {
-      await ppkService.approvePembayaran(targetId, selectedMemoFile, catatanApprove);
+      const res = await ppkService.approvePembayaran(targetId, selectedMemoFile, catatanApprove);
       setApproveModalOpen(false);
-      navigate('/ppk/pengadaan');
+      navigate('/ppk/pengadaan', {
+        state: {
+          flash: {
+            type: 'success',
+            message: res.message || 'Persetujuan pembayaran berhasil dikirim.',
+          },
+        },
+      });
     } catch (err) {
       const { fieldErrors, message } = extractServerErrors(err);
-      setMemoFileError(fieldErrors.memo || message);
+      const errMsg = fieldErrors.memo || message || 'Gagal menyetujui pembayaran.';
+      setMemoFileError(errMsg);
+      setFlash({ type: 'error', message: errMsg });
     } finally {
       setSubmitting(false);
     }
@@ -110,48 +127,65 @@ export const PpkPengajuanPembayaran: FC<PpkPembayaranProps> = ({
 
     setAlasanError('');
     setSubmitting(true);
+    setFlash(null);
     try {
-      await ppkService.rejectPembayaran(targetId, alasanTolak.trim());
+      const res = await ppkService.rejectPembayaran(targetId, alasanTolak.trim());
       setRejectModalOpen(false);
-      navigate('/ppk/pengadaan');
+      navigate('/ppk/pengadaan', {
+        state: {
+          flash: {
+            type: 'success',
+            message: res.message || 'Penolakan pembayaran berhasil dikirim.',
+          },
+        },
+      });
     } catch (err) {
       const { fieldErrors, message } = extractServerErrors(err);
-      setAlasanError(fieldErrors.alasan || message);
+      const errMsg = fieldErrors.alasan || message || 'Gagal menolak pembayaran.';
+      setAlasanError(errMsg);
+      setFlash({ type: 'error', message: errMsg });
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <PpkPembayaranTemplate
-      navItems={PPK_NAV_ITEMS}
-      detail={detail}
-      galleryOpen={galleryOpen}
-      onOpenGallery={() => setGalleryOpen(true)}
-      onCloseGallery={() => setGalleryOpen(false)}
-      previewDoc={previewDoc}
-      onOpenPreviewDoc={setPreviewDoc}
-      onClosePreviewDoc={() => setPreviewDoc(null)}
-      approveModalOpen={approveModalOpen}
-      onOpenApproveModal={() => setApproveModalOpen(true)}
-      onCloseApproveModal={() => setApproveModalOpen(false)}
-      selectedMemoFile={selectedMemoFile}
-      memoFileError={memoFileError}
-      catatanApprove={catatanApprove}
-      onSelectMemoFile={handleSelectMemoFile}
-      onCatatanApproveChange={setCatatanApprove}
-      onApproveSubmit={handleApproveSubmit}
-      rejectModalOpen={rejectModalOpen}
-      onOpenRejectModal={() => setRejectModalOpen(true)}
-      onCloseRejectModal={() => setRejectModalOpen(false)}
-      alasanTolak={alasanTolak}
-      alasanError={alasanError}
-      onAlasanTolakChange={setAlasanTolak}
-      onRejectSubmit={handleRejectSubmit}
-      submitting={submitting}
-      recentNotifications={recentNotifications}
-      unreadNotificationsCount={unreadNotificationsCount}
-    />
+    <>
+      <FlashMessage
+        type={flash?.type}
+        message={flash?.message ?? null}
+        onClose={handleCloseFlash}
+      />
+      <PpkPembayaranTemplate
+        navItems={PPK_NAV_ITEMS}
+        detail={detail}
+        galleryOpen={galleryOpen}
+        onOpenGallery={() => setGalleryOpen(true)}
+        onCloseGallery={() => setGalleryOpen(false)}
+        previewDoc={previewDoc}
+        onOpenPreviewDoc={setPreviewDoc}
+        onClosePreviewDoc={() => setPreviewDoc(null)}
+        approveModalOpen={approveModalOpen}
+        onOpenApproveModal={() => setApproveModalOpen(true)}
+        onCloseApproveModal={() => setApproveModalOpen(false)}
+        selectedMemoFile={selectedMemoFile}
+        memoFileError={memoFileError}
+        catatanApprove={catatanApprove}
+        onSelectMemoFile={handleSelectMemoFile}
+        onCatatanApproveChange={setCatatanApprove}
+        onApproveSubmit={handleApproveSubmit}
+        rejectModalOpen={rejectModalOpen}
+        onOpenRejectModal={() => setRejectModalOpen(true)}
+        onCloseRejectModal={() => setRejectModalOpen(false)}
+        alasanTolak={alasanTolak}
+        alasanError={alasanError}
+        onAlasanTolakChange={setAlasanTolak}
+        onRejectSubmit={handleRejectSubmit}
+        submitting={submitting}
+        recentNotifications={recentNotifications}
+        unreadNotificationsCount={unreadNotificationsCount}
+      />
+    </>
   );
 };
 

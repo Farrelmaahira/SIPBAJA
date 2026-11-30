@@ -1,9 +1,32 @@
 import { useState, useEffect, type FC, type FormEvent } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { FlashMessage } from '@/components/molecules/FlashMessage';
 import PerencanaanPengajuanIndexTemplate from '../../../components/templates/Perencanaan/PerencanaanPengajuanIndexTemplate';
 import perencanaanService from '../../../services/perencanaanService';
 import type { PermohonanTerbaruItem } from '../../../types/perencanaan';
 
 export const PerencanaanPengajuanIndex: FC = () => {
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const locationState = location.state as {
+    flashMessage?: string;
+    flash?: { type: 'success' | 'error'; message: string };
+  } | null;
+
+  const [flash, setFlash] = useState<{ type: 'success' | 'error'; message: string } | null>(
+    locationState?.flash ??
+      (locationState?.flashMessage
+        ? { type: 'success', message: locationState.flashMessage }
+        : null)
+  );
+
+  useEffect(() => {
+    if (locationState?.flash || locationState?.flashMessage) {
+      navigate(location.pathname, { replace: true, state: null });
+    }
+  }, [location.pathname, locationState, navigate]);
+
   const [filterModalOpen, setFilterModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedStatuses, setSelectedStatuses] = useState<string[]>([]);
@@ -104,27 +127,34 @@ export const PerencanaanPengajuanIndex: FC = () => {
   };
 
   return (
-    <PerencanaanPengajuanIndexTemplate
-      items={items}
-      totalCount={totalCount}
-      searchQuery={searchQuery}
-      selectedStatuses={selectedStatuses}
-      selectedBulan={selectedBulan}
-      selectedTahun={selectedTahun}
-      currentPage={currentPage}
-      lastPage={lastPage}
-      isLoading={isLoading}
-      errorMessage={errorMessage}
-      filterModalOpen={filterModalOpen}
-      onSearchChange={handleSearchChange}
-      onSearchSubmit={handleSearchSubmit}
-      onBulanChange={handleBulanChange}
-      onTahunChange={handleTahunChange}
-      onPageChange={setCurrentPage}
-      onOpenFilterModal={() => setFilterModalOpen(true)}
-      onCloseFilterModal={() => setFilterModalOpen(false)}
-      onApplyFilter={handleApplyFilter}
-    />
+    <>
+      <PerencanaanPengajuanIndexTemplate
+        items={items}
+        totalCount={totalCount}
+        searchQuery={searchQuery}
+        selectedStatuses={selectedStatuses}
+        selectedBulan={selectedBulan}
+        selectedTahun={selectedTahun}
+        currentPage={currentPage}
+        lastPage={lastPage}
+        isLoading={isLoading}
+        errorMessage={errorMessage}
+        filterModalOpen={filterModalOpen}
+        onSearchChange={handleSearchChange}
+        onSearchSubmit={handleSearchSubmit}
+        onBulanChange={handleBulanChange}
+        onTahunChange={handleTahunChange}
+        onPageChange={setCurrentPage}
+        onOpenFilterModal={() => setFilterModalOpen(true)}
+        onCloseFilterModal={() => setFilterModalOpen(false)}
+        onApplyFilter={handleApplyFilter}
+      />
+      <FlashMessage
+        type={flash?.type}
+        message={flash?.message ?? null}
+        onClose={() => setFlash(null)}
+      />
+    </>
   );
 };
 

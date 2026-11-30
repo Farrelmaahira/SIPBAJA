@@ -21,6 +21,7 @@ export interface UsePerencanaanPengajuanResult {
   catatanError: string;
   flashSuccess: string;
   flashError: string;
+  clearFlash: () => void;
   handleAddMakDropdown: () => void;
   handleRemoveMakDropdown: (idx: number) => void;
   handleMakDropdownChange: (idx: number, val: number) => void;
@@ -94,6 +95,11 @@ export function usePerencanaanPengajuan({
 
   const reloadDetail = useCallback(() => {
     setReloadToken((prev) => prev + 1);
+  }, []);
+
+  const clearFlash = useCallback(() => {
+    setFlashSuccess('');
+    setFlashError('');
   }, []);
 
   const loadDetail = useCallback(
@@ -202,13 +208,20 @@ export function usePerencanaanPengajuan({
     setCatatanError('');
     setFlashError('');
     try {
-      await perencanaanService.approvePengajuan(
+      const res = await perencanaanService.approvePengajuan(
         id,
         validIds,
         catatanVerifikasi.trim() || undefined
       );
       setApproveModalOpen(false);
-      navigate('/perencanaan/permohonan');
+      navigate('/perencanaan/permohonan', {
+        state: {
+          flash: {
+            type: 'success',
+            message: res.message || 'Permohonan berhasil disetujui dan diteruskan.',
+          },
+        },
+      });
     } catch (err: unknown) {
       const serverErr = extractServerErrors(err);
       if (serverErr.fieldErrors.mak_ids) {
@@ -232,21 +245,30 @@ export function usePerencanaanPengajuan({
         return;
       }
       setAlasanError('');
+      setFlashError('');
       if (!id) return;
 
       setProcessing(true);
       try {
-        await perencanaanService.rejectPengajuan(id, alasanPenolakan.trim());
+        const res = await perencanaanService.rejectPengajuan(id, alasanPenolakan.trim());
         setRejectModalOpen(false);
-        navigate('/perencanaan/permohonan');
+        navigate('/perencanaan/permohonan', {
+          state: {
+            flash: {
+              type: 'success',
+              message: res.message || 'Permohonan berhasil ditolak.',
+            },
+          },
+        });
       } catch (err: unknown) {
         const serverErr = extractServerErrors(err);
-        setAlasanError(
+        const errMsg =
           serverErr.fieldErrors.alasan ||
-            serverErr.fieldErrors.catatan ||
-            serverErr.message ||
-            'Gagal menolak permohonan.'
-        );
+          serverErr.fieldErrors.catatan ||
+          serverErr.message ||
+          'Gagal menolak permohonan.';
+        setAlasanError(errMsg);
+        setFlashError(errMsg);
       } finally {
         setProcessing(false);
       }
@@ -279,13 +301,15 @@ export function usePerencanaanPengajuan({
         reloadDetail();
       } catch (err: unknown) {
         const serverErr = extractServerErrors(err);
+        const errMsg =
+          serverErr.fieldErrors.mak_id ||
+          serverErr.message ||
+          'Gagal memperbarui Jenis MAK pengadaan.';
         setPengadaanMakErrors((prev) => ({
           ...prev,
-          [pengadaanId]:
-            serverErr.fieldErrors.mak_id ||
-            serverErr.message ||
-            'Gagal memperbarui Jenis MAK pengadaan.',
+          [pengadaanId]: errMsg,
         }));
+        setFlashError(errMsg);
       } finally {
         setUpdatingPengadaanId(null);
       }
@@ -442,6 +466,7 @@ export function usePerencanaanPengajuan({
     catatanError,
     flashSuccess,
     flashError,
+    clearFlash,
     handleAddMakDropdown,
     handleRemoveMakDropdown,
     handleMakDropdownChange,

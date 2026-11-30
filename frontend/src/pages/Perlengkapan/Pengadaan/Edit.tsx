@@ -1,9 +1,11 @@
-import { useEffect, useState, type FC } from 'react';
+import { useCallback, useEffect, useState, type FC } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '../../../hooks/useAuth';
 import perlengkapanService from '../../../services/perlengkapanService';
 import PerlengkapanPengadaanEditTemplate from '../../../components/templates/Perlengkapan/PerlengkapanPengadaanEditTemplate';
+import { FlashMessage } from '@/components/molecules/FlashMessage';
+import { extractServerErrors } from '../../../utils/fileValidation';
 import api from '../../../services/api';
 import {
   openDocumentPreviewInNewTab,
@@ -22,6 +24,9 @@ export const PerlengkapanPengadaanEdit: FC = () => {
   const [detail, setDetail] = useState<PerlengkapanPengadaanDetail | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [flash, setFlash] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+
+  const handleCloseFlash = useCallback(() => setFlash(null), []);
 
   // Berkas tersimpan yang sudah ada sebelumnya
   const [existingDokumenBarang, setExistingDokumenBarang] = useState<PerlengkapanDokumenItem[]>([]);
@@ -187,11 +192,15 @@ export const PerlengkapanPengadaanEdit: FC = () => {
   const handleSubmitUpdate = async () => {
     if (!id) return;
     if (existingDokumenBarang.length === 0 && newDokumenBarangFiles.length === 0) {
-      alert('Minimal harus ada 1 dokumen barang/jasa (BAST) yang dilampirkan.');
+      setFlash({
+        type: 'error',
+        message: 'Minimal harus ada 1 dokumen barang/jasa (BAST) yang dilampirkan.',
+      });
       return;
     }
 
     setIsSubmitting(true);
+    setFlash(null);
     try {
       const formData = new FormData();
       newDokumenBarangFiles.forEach((file) => {
@@ -218,48 +227,67 @@ export const PerlengkapanPengadaanEdit: FC = () => {
         formData.append('clear_dokumentasi_foto', '1');
       }
 
-      await perlengkapanService.simpanPenerimaan(id, formData);
-      navigate(`/perlengkapan/pengadaan/${id}`, { replace: true });
+      const res = await perlengkapanService.simpanPenerimaan(id, formData);
+      navigate(`/perlengkapan/pengadaan/${id}`, {
+        replace: true,
+        state: {
+          flash: {
+            type: 'success',
+            message: res.message || 'Perubahan penerimaan barang berhasil disimpan.',
+          },
+        },
+      });
     } catch (err: unknown) {
       console.error('Failed to update penerimaan barang:', err);
-      navigate(`/perlengkapan/pengadaan/${id}`, { replace: true });
+      const { message } = extractServerErrors(err);
+      setFlash({
+        type: 'error',
+        message: message || 'Gagal menyimpan perubahan penerimaan barang.',
+      });
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <PerlengkapanPengadaanEditTemplate
-      user={user}
-      detail={detail}
-      isLoading={isLoading}
-      isSubmitting={isSubmitting}
-      existingDokumenBarang={existingDokumenBarang}
-      onRemoveExistingDokumenBarang={handleRemoveExistingDokumenBarang}
-      existingDokumentasiFoto={existingDokumentasiFoto}
-      onRemoveExistingDokumentasiFoto={handleRemoveExistingDokumentasiFoto}
-      newDokumenBarangFiles={newDokumenBarangFiles}
-      onAddNewDokumenBarang={handleAddNewDokumenBarang}
-      onRemoveNewDokumenBarang={handleRemoveNewDokumenBarang}
-      newDokumentasiFotoFiles={newDokumentasiFotoFiles}
-      onAddNewDokumentasiFoto={handleAddNewDokumentasiFoto}
-      onRemoveNewDokumentasiFoto={handleRemoveNewDokumentasiFoto}
-      onSubmitUpdate={handleSubmitUpdate}
-      onBack={() => navigate(`/perlengkapan/pengadaan/${id || ''}`)}
-      onViewDokumen={handleViewDokumen}
-      onDownloadDokumen={handleDownloadDokumen}
-      onViewDokumentasi={handleViewDokumentasi}
-      onDownloadDokumentasi={handleDownloadDokumentasi}
-      onViewNewDokumen={handleViewNewDokumen}
-      onDownloadNewDokumen={handleDownloadNewDokumen}
-      onViewNewFoto={handleViewNewFoto}
-      onDownloadNewFoto={handleDownloadNewFoto}
-      previewBlobUrl={previewBlobUrl}
-      previewDocName={previewDocName}
-      previewDocSize={previewDocSize}
-      onDownloadPreview={handleDownloadPreview}
-      onClosePreview={handleClosePreview}
-    />
+    <>
+      <FlashMessage
+        type={flash?.type}
+        message={flash?.message ?? null}
+        onClose={handleCloseFlash}
+      />
+      <PerlengkapanPengadaanEditTemplate
+        user={user}
+        detail={detail}
+        isLoading={isLoading}
+        isSubmitting={isSubmitting}
+        existingDokumenBarang={existingDokumenBarang}
+        onRemoveExistingDokumenBarang={handleRemoveExistingDokumenBarang}
+        existingDokumentasiFoto={existingDokumentasiFoto}
+        onRemoveExistingDokumentasiFoto={handleRemoveExistingDokumentasiFoto}
+        newDokumenBarangFiles={newDokumenBarangFiles}
+        onAddNewDokumenBarang={handleAddNewDokumenBarang}
+        onRemoveNewDokumenBarang={handleRemoveNewDokumenBarang}
+        newDokumentasiFotoFiles={newDokumentasiFotoFiles}
+        onAddNewDokumentasiFoto={handleAddNewDokumentasiFoto}
+        onRemoveNewDokumentasiFoto={handleRemoveNewDokumentasiFoto}
+        onSubmitUpdate={handleSubmitUpdate}
+        onBack={() => navigate(`/perlengkapan/pengadaan/${id || ''}`)}
+        onViewDokumen={handleViewDokumen}
+        onDownloadDokumen={handleDownloadDokumen}
+        onViewDokumentasi={handleViewDokumentasi}
+        onDownloadDokumentasi={handleDownloadDokumentasi}
+        onViewNewDokumen={handleViewNewDokumen}
+        onDownloadNewDokumen={handleDownloadNewDokumen}
+        onViewNewFoto={handleViewNewFoto}
+        onDownloadNewFoto={handleDownloadNewFoto}
+        previewBlobUrl={previewBlobUrl}
+        previewDocName={previewDocName}
+        previewDocSize={previewDocSize}
+        onDownloadPreview={handleDownloadPreview}
+        onClosePreview={handleClosePreview}
+      />
+    </>
   );
 };
 

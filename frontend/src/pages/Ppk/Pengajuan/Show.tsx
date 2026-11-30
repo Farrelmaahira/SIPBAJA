@@ -1,4 +1,4 @@
-import { useState, useEffect, type FC } from 'react';
+import { useState, useEffect, useCallback, type FC } from 'react';
 import { useParams } from 'react-router-dom';
 import ppkService from '../../../services/ppkService';
 import type { NotificationItem } from '../../../types/notification';
@@ -6,6 +6,8 @@ import type { PpPengadaanDetailPayload } from '../../../types/pp';
 import type { PpbjPembayaranContext } from '../../../types/ppbj';
 import type { DokumenItem } from '../../../types/dokumen';
 import PpPengajuanShowTemplate from '../../../components/templates/PP/PpPengajuanShowTemplate';
+import { FlashMessage } from '@/components/molecules/FlashMessage';
+import { extractServerErrors } from '../../../utils/fileValidation';
 import { PPK_NAV_ITEMS } from '@/constants/ppkNav';
 
 export interface PpkShowProps {
@@ -28,7 +30,9 @@ export const PpkPengajuanShow: FC<PpkShowProps> = ({
 
   const [pembayaranContext, setPembayaranContext] = useState<PpbjPembayaranContext | null>(null);
   const [isLoadingPembayaran, setIsLoadingPembayaran] = useState<boolean>(false);
-  const [flashSuccess, setFlashSuccess] = useState<string | null>(null);
+  const [flash, setFlash] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+
+  const handleCloseFlash = useCallback(() => setFlash(null), []);
 
   const [previewBlobUrl, setPreviewBlobUrl] = useState<string | null>(null);
   const [previewDocId, setPreviewDocId] = useState<number | string | null>(null);
@@ -83,18 +87,42 @@ export const PpkPengajuanShow: FC<PpkShowProps> = ({
 
   const handleApprove = async (memo: File, catatan?: string) => {
     if (!id) return;
-    const res = await ppkService.approvePembayaran(id, memo, catatan);
-    setFlashSuccess(res.message || 'Persetujuan pembayaran berhasil dikirim.');
-    fetchPembayaranContext();
-    fetchDetail();
+    try {
+      const res = await ppkService.approvePembayaran(id, memo, catatan);
+      setFlash({
+        type: 'success',
+        message: res.message || 'Persetujuan pembayaran berhasil dikirim.',
+      });
+      fetchPembayaranContext();
+      fetchDetail();
+    } catch (err) {
+      const { message } = extractServerErrors(err);
+      setFlash({
+        type: 'error',
+        message: message || 'Gagal menyetujui pembayaran.',
+      });
+      throw err;
+    }
   };
 
   const handleReject = async (alasan: string) => {
     if (!id) return;
-    const res = await ppkService.rejectPembayaran(id, alasan);
-    setFlashSuccess(res.message || 'Penolakan pembayaran berhasil dikirim.');
-    fetchPembayaranContext();
-    fetchDetail();
+    try {
+      const res = await ppkService.rejectPembayaran(id, alasan);
+      setFlash({
+        type: 'success',
+        message: res.message || 'Penolakan pembayaran berhasil dikirim.',
+      });
+      fetchPembayaranContext();
+      fetchDetail();
+    } catch (err) {
+      const { message } = extractServerErrors(err);
+      setFlash({
+        type: 'error',
+        message: message || 'Gagal menolak pembayaran.',
+      });
+      throw err;
+    }
   };
 
   const handleViewDokumen = async (doc: DokumenItem) => {
@@ -130,36 +158,42 @@ export const PpkPengajuanShow: FC<PpkShowProps> = ({
   };
 
   return (
-    <PpPengajuanShowTemplate
-      detail={detail}
-      recentNotifications={recentNotifications}
-      unreadNotificationsCount={unreadNotificationsCount}
-      basePath="/ppk"
-      roleInitials="PPK"
-      roleTitle="PPK"
-      roleSubtitle="Pejabat Pembuat Komitmen"
-      navItems={PPK_NAV_ITEMS}
-      galleryOpen={galleryOpen}
-      onOpenGallery={() => setGalleryOpen(true)}
-      onCloseGallery={() => setGalleryOpen(false)}
-      pembayaranContext={pembayaranContext}
-      isLoadingPembayaran={isLoadingPembayaran}
-      onApprovePembayaran={handleApprove}
-      onRejectPembayaran={handleReject}
-      onViewDokumen={handleViewDokumen}
-      onDownloadDokumen={handleDownloadDokumen}
-      previewBlobUrl={previewBlobUrl}
-      previewDocId={previewDocId}
-      isLoadingPreview={isLoadingPreview}
-      onClosePreview={() => {
-        if (previewBlobUrl) {
-          URL.revokeObjectURL(previewBlobUrl);
-        }
-        setPreviewBlobUrl(null);
-        setPreviewDocId(null);
-      }}
-      flashSuccess={flashSuccess}
-    />
+    <>
+      <FlashMessage
+        type={flash?.type}
+        message={flash?.message ?? null}
+        onClose={handleCloseFlash}
+      />
+      <PpPengajuanShowTemplate
+        detail={detail}
+        recentNotifications={recentNotifications}
+        unreadNotificationsCount={unreadNotificationsCount}
+        basePath="/ppk"
+        roleInitials="PPK"
+        roleTitle="PPK"
+        roleSubtitle="Pejabat Pembuat Komitmen"
+        navItems={PPK_NAV_ITEMS}
+        galleryOpen={galleryOpen}
+        onOpenGallery={() => setGalleryOpen(true)}
+        onCloseGallery={() => setGalleryOpen(false)}
+        pembayaranContext={pembayaranContext}
+        isLoadingPembayaran={isLoadingPembayaran}
+        onApprovePembayaran={handleApprove}
+        onRejectPembayaran={handleReject}
+        onViewDokumen={handleViewDokumen}
+        onDownloadDokumen={handleDownloadDokumen}
+        previewBlobUrl={previewBlobUrl}
+        previewDocId={previewDocId}
+        isLoadingPreview={isLoadingPreview}
+        onClosePreview={() => {
+          if (previewBlobUrl) {
+            URL.revokeObjectURL(previewBlobUrl);
+          }
+          setPreviewBlobUrl(null);
+          setPreviewDocId(null);
+        }}
+      />
+    </>
   );
 };
 

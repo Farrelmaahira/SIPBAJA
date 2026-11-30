@@ -1,5 +1,5 @@
 import type { FC, ReactNode } from 'react';
-import { Plus, Pencil, ToggleRight, ToggleLeft } from 'lucide-react';
+import { Plus, Pencil, Trash2, ToggleRight, ToggleLeft } from 'lucide-react';
 import AppLayout from '../General/AppLayout';
 import { CrudTable, type CrudActionItem, type CrudColumn } from '../../organisms/CrudTable';
 import { Modal } from '../../organisms/Modal';
@@ -17,6 +17,11 @@ import HeroBanner from '@/components/organisms/HeroBanner';
 import { FlashMessage } from '@/components/molecules/FlashMessage';
 
 const columns: CrudColumn<MakRowItem>[] = [
+  {
+    key: 'kode',
+    header: 'Kode MAK',
+    render: (row: MakRowItem) => <span className="font-mono text-xs text-[#5F6F6A]">{row.kode ?? '-'}</span>,
+  },
   {
     key: 'nama',
     header: 'Nama MAK',
@@ -210,6 +215,15 @@ export const AdminMakTemplate: FC<AdminMakTemplateProps> = ({
           }
         >
           <div className="space-y-4">
+            <FormField label="Kode MAK" error={errors.kode} htmlFor="mak-kode">
+              <TextInput
+                id="mak-kode"
+                value={data.kode || ''}
+                onChange={(e) => setData('kode', e.target.value)}
+                placeholder="cth. 521111"
+                error={errors.kode}
+              />
+            </FormField>
             <FormField label="Nama MAK" error={errors.nama} htmlFor="mak-nama">
               <TextInput
                 id="mak-nama"

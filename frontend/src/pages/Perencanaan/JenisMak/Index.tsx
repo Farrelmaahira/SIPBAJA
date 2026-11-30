@@ -1,4 +1,5 @@
 import { useState, useEffect, type FC, type FormEvent } from 'react';
+import { FlashMessage } from '@/components/molecules/FlashMessage';
 import PerencanaanJenisMakTemplate from '../../../components/templates/Perencanaan/PerencanaanJenisMakTemplate';
 import perencanaanService from '../../../services/perencanaanService';
 import { extractServerErrors } from '../../../utils/fileValidation';
@@ -36,8 +37,7 @@ export const PerencanaanJenisMakIndex: FC = () => {
   const [lastPage, setLastPage] = useState<number>(1);
   const [isLoading, setIsLoading] = useState(true);
   const [processing, setProcessing] = useState(false);
-  const [flashSuccess, setFlashSuccess] = useState('');
-  const [flashError, setFlashError] = useState('');
+  const [flash, setFlash] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
   // Modals state
   const [formModalOpen, setFormModalOpen] = useState(false);
@@ -59,7 +59,6 @@ export const PerencanaanJenisMakIndex: FC = () => {
     signal?: AbortSignal
   ) => {
     setIsLoading(true);
-    setFlashError('');
     try {
       const res = await perencanaanService.getJenisMakList(q, signal, page);
       if (Array.isArray(res.data)) {
@@ -79,7 +78,7 @@ export const PerencanaanJenisMakIndex: FC = () => {
     } catch (err: unknown) {
       if (!signal?.aborted) {
         console.error('Failed to fetch Jenis MAK:', err);
-        setFlashError('Gagal memuat daftar Jenis MAK.');
+        setFlash({ type: 'error', message: 'Gagal memuat daftar Jenis MAK.' });
       }
     } finally {
       if (!signal?.aborted) {
@@ -142,7 +141,7 @@ export const PerencanaanJenisMakIndex: FC = () => {
     setProcessing(true);
     setFieldErrors({});
     setFormError('');
-    setFlashSuccess('');
+    setFlash(null);
     try {
       const payload = {
         kode: formKode.trim(),
@@ -152,10 +151,10 @@ export const PerencanaanJenisMakIndex: FC = () => {
 
       if (isEdit && editId) {
         const res = await perencanaanService.updateJenisMak(editId, payload);
-        setFlashSuccess(res.message || 'Jenis MAK berhasil diperbarui.');
+        setFlash({ type: 'success', message: res.message || 'Jenis MAK berhasil diperbarui.' });
       } else {
         const res = await perencanaanService.storeJenisMak(payload);
-        setFlashSuccess(res.message || 'Jenis MAK berhasil ditambahkan.');
+        setFlash({ type: 'success', message: res.message || 'Jenis MAK berhasil ditambahkan.' });
       }
 
       setFormModalOpen(false);
@@ -164,6 +163,10 @@ export const PerencanaanJenisMakIndex: FC = () => {
       const serverErr = extractServerErrors(err);
       setFieldErrors(serverErr.fieldErrors);
       setFormError(serverErr.message);
+      setFlash({
+        type: 'error',
+        message: serverErr.message || 'Gagal menyimpan Jenis MAK.',
+      });
     } finally {
       setProcessing(false);
     }
@@ -174,20 +177,21 @@ export const PerencanaanJenisMakIndex: FC = () => {
 
     setProcessing(true);
     setDeleteError('');
-    setFlashSuccess('');
+    setFlash(null);
     try {
       const res = await perencanaanService.deleteJenisMak(deleteTarget.id);
-      setFlashSuccess(res.message || 'Jenis MAK berhasil dihapus.');
+      setFlash({ type: 'success', message: res.message || 'Jenis MAK berhasil dihapus.' });
       setDeleteModalOpen(false);
       setDeleteTarget(null);
       await fetchJenisMak(search, currentPage);
     } catch (err: unknown) {
       const serverErr = extractServerErrors(err);
-      setDeleteError(
+      const errMsg =
         serverErr.fieldErrors.mak_id ||
-          serverErr.message ||
-          'Jenis MAK tidak dapat dihapus karena sedang digunakan pada pengadaan aktif.'
-      );
+        serverErr.message ||
+        'Jenis MAK tidak dapat dihapus karena sedang digunakan pada pengadaan aktif.';
+      setDeleteError(errMsg);
+      setFlash({ type: 'error', message: errMsg });
     } finally {
       setProcessing(false);
     }
@@ -195,15 +199,20 @@ export const PerencanaanJenisMakIndex: FC = () => {
 
   const handleToggleStatus = async (row: JenisMakRow) => {
     setProcessing(true);
-    setFlashError('');
-    setFlashSuccess('');
+    setFlash(null);
     try {
       const res = await perencanaanService.toggleStatusJenisMak(row.id);
-      setFlashSuccess(res.message || 'Status Jenis MAK berhasil diperbarui.');
+      setFlash({
+        type: 'success',
+        message: res.message || 'Status Jenis MAK berhasil diperbarui.',
+      });
       await fetchJenisMak(search, currentPage);
     } catch (err: unknown) {
       const serverErr = extractServerErrors(err);
-      setFlashError(serverErr.message || 'Gagal mengubah status Jenis MAK.');
+      setFlash({
+        type: 'error',
+        message: serverErr.message || 'Gagal mengubah status Jenis MAK.',
+      });
     } finally {
       setProcessing(false);
     }
@@ -212,41 +221,46 @@ export const PerencanaanJenisMakIndex: FC = () => {
   const rows: JenisMakRow[] = rawMaks.map(parseMakRow);
 
   return (
-    <PerencanaanJenisMakTemplate
-      rows={rows}
-      searchQuery={search}
-      currentPage={currentPage}
-      lastPage={lastPage}
-      isLoading={isLoading}
-      processing={processing}
-      flashSuccess={flashSuccess}
-      flashError={flashError}
-      onSearchChange={setSearch}
-      onSearchSubmit={handleSearchSubmit}
-      onPageChange={setCurrentPage}
-      onOpenAddModal={handleOpenAdd}
-      onOpenEditModal={handleOpenEdit}
-      onOpenDeleteModal={handleOpenDelete}
-      onToggleStatus={handleToggleStatus}
-      formModalOpen={formModalOpen}
-      isEdit={isEdit}
-      formKode={formKode}
-      formNama={formNama}
-      formPpkId={formPpkId}
-      ppkOptions={ppkOptions}
-      fieldErrors={fieldErrors}
-      formError={formError}
-      onCloseFormModal={() => setFormModalOpen(false)}
-      onFormKodeChange={setFormKode}
-      onFormNamaChange={setFormNama}
-      onFormPpkChange={setFormPpkId}
-      onFormSubmit={handleFormSubmit}
-      deleteModalOpen={deleteModalOpen}
-      deleteTarget={deleteTarget}
-      deleteError={deleteError}
-      onCloseDeleteModal={() => setDeleteModalOpen(false)}
-      onConfirmDelete={handleConfirmDelete}
-    />
+    <>
+      <PerencanaanJenisMakTemplate
+        rows={rows}
+        searchQuery={search}
+        currentPage={currentPage}
+        lastPage={lastPage}
+        isLoading={isLoading}
+        processing={processing}
+        onSearchChange={setSearch}
+        onSearchSubmit={handleSearchSubmit}
+        onPageChange={setCurrentPage}
+        onOpenAddModal={handleOpenAdd}
+        onOpenEditModal={handleOpenEdit}
+        onOpenDeleteModal={handleOpenDelete}
+        onToggleStatus={handleToggleStatus}
+        formModalOpen={formModalOpen}
+        isEdit={isEdit}
+        formKode={formKode}
+        formNama={formNama}
+        formPpkId={formPpkId}
+        ppkOptions={ppkOptions}
+        fieldErrors={fieldErrors}
+        formError={formError}
+        onCloseFormModal={() => setFormModalOpen(false)}
+        onFormKodeChange={setFormKode}
+        onFormNamaChange={setFormNama}
+        onFormPpkChange={setFormPpkId}
+        onFormSubmit={handleFormSubmit}
+        deleteModalOpen={deleteModalOpen}
+        deleteTarget={deleteTarget}
+        deleteError={deleteError}
+        onCloseDeleteModal={() => setDeleteModalOpen(false)}
+        onConfirmDelete={handleConfirmDelete}
+      />
+      <FlashMessage
+        type={flash?.type}
+        message={flash?.message ?? null}
+        onClose={() => setFlash(null)}
+      />
+    </>
   );
 };
 

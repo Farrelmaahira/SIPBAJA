@@ -1,7 +1,9 @@
 import { useState, useEffect, useCallback, type FC } from 'react';
 import { useParams } from 'react-router-dom';
+import { FlashMessage } from '@/components/molecules/FlashMessage';
 import { useAuth } from '../../../hooks/useAuth';
 import { bidang2Service } from '../../../services/bidang2Service';
+import { extractServerErrors } from '../../../utils/fileValidation';
 import Bidang2PengadaanShowTemplate from '../../../components/templates/Bidang2/Bidang2PengadaanShowTemplate';
 import type { PpbjPembayaranContext } from '../../../types/ppbj';
 import type { DokumenItem } from '../../../types/dokumen';
@@ -14,6 +16,7 @@ export const Bidang2PengadaanShow: FC = () => {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [flash, setFlash] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
   const [pembayaranContext, setPembayaranContext] = useState<PpbjPembayaranContext | null>(null);
   const [isLoadingPembayaran, setIsLoadingPembayaran] = useState<boolean>(false);
@@ -64,18 +67,40 @@ export const Bidang2PengadaanShow: FC = () => {
 
   const handleApprove = async (memo: File, catatan?: string) => {
     if (!id) return;
-    const res = await bidang2Service.approvePembayaran(id, memo, catatan);
-    setSuccessMessage(res.message || 'Persetujuan pembayaran berhasil dikirim.');
-    fetchPembayaranContext();
-    fetchDetail();
+    setFlash(null);
+    try {
+      const res = await bidang2Service.approvePembayaran(id, memo, catatan);
+      const msg = res.message || 'Persetujuan pembayaran berhasil dikirim.';
+      setSuccessMessage(msg);
+      setFlash({ type: 'success', message: msg });
+      fetchPembayaranContext();
+      fetchDetail();
+    } catch (err: unknown) {
+      const { message } = extractServerErrors(err);
+      const errMsg = message || 'Gagal menyetujui pembayaran.';
+      setErrorMessage(errMsg);
+      setFlash({ type: 'error', message: errMsg });
+      throw err;
+    }
   };
 
   const handleReject = async (alasan: string) => {
     if (!id) return;
-    const res = await bidang2Service.rejectPembayaran(id, alasan);
-    setSuccessMessage(res.message || 'Penolakan pembayaran berhasil dikirim.');
-    fetchPembayaranContext();
-    fetchDetail();
+    setFlash(null);
+    try {
+      const res = await bidang2Service.rejectPembayaran(id, alasan);
+      const msg = res.message || 'Penolakan pembayaran berhasil dikirim.';
+      setSuccessMessage(msg);
+      setFlash({ type: 'success', message: msg });
+      fetchPembayaranContext();
+      fetchDetail();
+    } catch (err: unknown) {
+      const { message } = extractServerErrors(err);
+      const errMsg = message || 'Gagal menolak dokumen pembayaran.';
+      setErrorMessage(errMsg);
+      setFlash({ type: 'error', message: errMsg });
+      throw err;
+    }
   };
 
   const handleViewDokumen = async (doc: DokumenItem) => {
@@ -114,24 +139,31 @@ export const Bidang2PengadaanShow: FC = () => {
   };
 
   return (
-    <Bidang2PengadaanShowTemplate
-      user={user}
-      pengadaanId={id}
-      detailData={detailData}
-      pembayaranContext={pembayaranContext}
-      isLoading={isLoading}
-      isLoadingPembayaran={isLoadingPembayaran}
-      errorMessage={errorMessage}
-      successMessage={successMessage}
-      onCloseSuccess={() => setSuccessMessage(null)}
-      onCloseError={() => setErrorMessage(null)}
-      isViewingDocId={isViewingDocId}
-      isDownloadingDocId={isDownloadingDocId}
-      onApprovePembayaran={handleApprove}
-      onRejectPembayaran={handleReject}
-      onViewDokumen={handleViewDokumen}
-      onDownloadDokumen={handleDownloadDokumen}
-    />
+    <>
+      <Bidang2PengadaanShowTemplate
+        user={user}
+        pengadaanId={id}
+        detailData={detailData}
+        pembayaranContext={pembayaranContext}
+        isLoading={isLoading}
+        isLoadingPembayaran={isLoadingPembayaran}
+        errorMessage={errorMessage}
+        successMessage={successMessage}
+        onCloseSuccess={() => setSuccessMessage(null)}
+        onCloseError={() => setErrorMessage(null)}
+        isViewingDocId={isViewingDocId}
+        isDownloadingDocId={isDownloadingDocId}
+        onApprovePembayaran={handleApprove}
+        onRejectPembayaran={handleReject}
+        onViewDokumen={handleViewDokumen}
+        onDownloadDokumen={handleDownloadDokumen}
+      />
+      <FlashMessage
+        type={flash?.type}
+        message={flash?.message ?? null}
+        onClose={() => setFlash(null)}
+      />
+    </>
   );
 };
 

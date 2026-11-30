@@ -1,9 +1,11 @@
-import { useEffect, useState, type FC } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useState, type FC } from 'react';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '../../../hooks/useAuth';
 import perlengkapanService from '../../../services/perlengkapanService';
 import PerlengkapanPengadaanShowTemplate from '../../../components/templates/Perlengkapan/PerlengkapanPengadaanShowTemplate';
+import { FlashMessage } from '@/components/molecules/FlashMessage';
+import { extractServerErrors } from '../../../utils/fileValidation';
 import api from '../../../services/api';
 import {
   openDocumentPreviewInNewTab,
@@ -14,14 +16,33 @@ import type {
   PerlengkapanDokumenItem,
 } from '../../../types/perlengkapan';
 
+interface FlashState {
+  type: 'success' | 'error';
+  message: string;
+}
+
 export const PerlengkapanPengadaanShow: FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
   const { user } = useAuth();
 
   const [detail, setDetail] = useState<PerlengkapanPengadaanDetail | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [flash, setFlash] = useState<FlashState | null>(
+    () => (location.state as { flash?: FlashState } | null)?.flash ?? null
+  );
+
+  useEffect(() => {
+    const state = location.state as { flash?: FlashState } | null;
+    if (state?.flash) {
+      setFlash(state.flash);
+      navigate(location.pathname + location.search, { replace: true, state: null });
+    }
+  }, [location.pathname, location.search, location.state, navigate]);
+
+  const handleCloseFlash = useCallback(() => setFlash(null), []);
 
   const [dokumenBarangFiles, setDokumenBarangFiles] = useState<File[]>([]);
   const [dokumentasiFotoFiles, setDokumentasiFotoFiles] = useState<File[]>([]);
@@ -180,6 +201,7 @@ export const PerlengkapanPengadaanShow: FC = () => {
     if (!id || dokumenBarangFiles.length === 0) return;
 
     setIsSubmitting(true);
+    setFlash(null);
     try {
       const formData = new FormData();
       dokumenBarangFiles.forEach((file) => {
@@ -189,50 +211,67 @@ export const PerlengkapanPengadaanShow: FC = () => {
         formData.append('dokumentasi_foto[]', file);
       });
 
-      await perlengkapanService.simpanPenerimaan(id, formData);
+      const res = await perlengkapanService.simpanPenerimaan(id, formData);
       setDokumenBarangFiles([]);
       setDokumentasiFotoFiles([]);
       setIsConfirmModalOpen(false);
       await fetchDetail();
+      setFlash({
+        type: 'success',
+        message: res.message || 'Penerimaan barang berhasil disimpan.',
+      });
     } catch (err: unknown) {
       console.error('Failed to submit penerimaan barang:', err);
+      const { message } = extractServerErrors(err);
+      setIsConfirmModalOpen(false);
+      setFlash({
+        type: 'error',
+        message: message || 'Gagal menyimpan penerimaan barang.',
+      });
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <PerlengkapanPengadaanShowTemplate
-      user={user}
-      detail={detail}
-      isLoading={isLoading}
-      isSubmitting={isSubmitting}
-      dokumenBarangFiles={dokumenBarangFiles}
-      onAddDokumenBarang={handleAddDokumenBarang}
-      onRemoveDokumenBarang={handleRemoveDokumenBarang}
-      dokumentasiFotoFiles={dokumentasiFotoFiles}
-      onAddDokumentasiFoto={handleAddDokumentasiFoto}
-      onRemoveDokumentasiFoto={handleRemoveDokumentasiFoto}
-      onSubmitPenerimaan={handleSubmitPenerimaan}
-      onBack={() => navigate('/perlengkapan/pengadaan')}
-      onEdit={() => navigate(`/perlengkapan/pengadaan/${id}/edit`)}
-      onViewDokumen={handleViewDokumen}
-      onDownloadDokumen={handleDownloadDokumen}
-      onViewDokumentasi={handleViewDokumentasi}
-      onDownloadDokumentasi={handleDownloadDokumentasi}
-      onViewNewDokumen={handleViewNewDokumen}
-      onDownloadNewDokumen={handleDownloadNewDokumen}
-      onViewNewFoto={handleViewNewFoto}
-      onDownloadNewFoto={handleDownloadNewFoto}
-      previewBlobUrl={previewBlobUrl}
-      previewDocName={previewDocName}
-      previewDocSize={previewDocSize}
-      onDownloadPreview={handleDownloadPreview}
-      onClosePreview={handleClosePreview}
-      isConfirmOpen={isConfirmModalOpen}
-      onOpenConfirm={() => setIsConfirmModalOpen(true)}
-      onCloseConfirm={() => setIsConfirmModalOpen(false)}
-    />
+    <>
+      <FlashMessage
+        type={flash?.type}
+        message={flash?.message ?? null}
+        onClose={handleCloseFlash}
+      />
+      <PerlengkapanPengadaanShowTemplate
+        user={user}
+        detail={detail}
+        isLoading={isLoading}
+        isSubmitting={isSubmitting}
+        dokumenBarangFiles={dokumenBarangFiles}
+        onAddDokumenBarang={handleAddDokumenBarang}
+        onRemoveDokumenBarang={handleRemoveDokumenBarang}
+        dokumentasiFotoFiles={dokumentasiFotoFiles}
+        onAddDokumentasiFoto={handleAddDokumentasiFoto}
+        onRemoveDokumentasiFoto={handleRemoveDokumentasiFoto}
+        onSubmitPenerimaan={handleSubmitPenerimaan}
+        onBack={() => navigate('/perlengkapan/pengadaan')}
+        onEdit={() => navigate(`/perlengkapan/pengadaan/${id}/edit`)}
+        onViewDokumen={handleViewDokumen}
+        onDownloadDokumen={handleDownloadDokumen}
+        onViewDokumentasi={handleViewDokumentasi}
+        onDownloadDokumentasi={handleDownloadDokumentasi}
+        onViewNewDokumen={handleViewNewDokumen}
+        onDownloadNewDokumen={handleDownloadNewDokumen}
+        onViewNewFoto={handleViewNewFoto}
+        onDownloadNewFoto={handleDownloadNewFoto}
+        previewBlobUrl={previewBlobUrl}
+        previewDocName={previewDocName}
+        previewDocSize={previewDocSize}
+        onDownloadPreview={handleDownloadPreview}
+        onClosePreview={handleClosePreview}
+        isConfirmOpen={isConfirmModalOpen}
+        onOpenConfirm={() => setIsConfirmModalOpen(true)}
+        onCloseConfirm={() => setIsConfirmModalOpen(false)}
+      />
+    </>
   );
 };
 

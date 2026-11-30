@@ -55,8 +55,8 @@ export const PerencanaanRkaklTemplate: FC<PerencanaanRkaklTemplateProps> = ({
   isFileValid = true,
   processing = false,
   deletingDocId = null,
-  flashSuccess = '',
-  flashError = '',
+  flashSuccess: _flashSuccess = '',
+  flashError: _flashError = '',
   onTahunAnggaranChange,
   onOpenReplaceModal,
   onCloseReplaceModal,
@@ -82,11 +82,6 @@ export const PerencanaanRkaklTemplate: FC<PerencanaanRkaklTemplateProps> = ({
       profileHref="/perencanaan/profil"
       notifikasiHref="/perencanaan/notifikasi"
       readAllHref="/perencanaan/notifikasi/read-all"
-      flash={
-        flashError || flashSuccess
-          ? { error: flashError || undefined, success: flashSuccess || undefined }
-          : undefined
-      }
       breadcrumb={[
         {
           label: "PERENCANAAN",

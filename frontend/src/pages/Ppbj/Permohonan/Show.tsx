@@ -4,6 +4,7 @@ import axios from 'axios';
 import ppbjService from '../../../services/ppbjService';
 import { useAuth } from '../../../hooks/useAuth';
 import PpbjPermohonanShowTemplate from '../../../components/templates/PPBJ/PpbjPermohonanShowTemplate';
+import FlashMessage from '@/components/molecules/FlashMessage';
 import type { PpbjPermohonanDetail } from '../../../types/ppbj';
 import type { DokumenItem } from '../../../types/dokumen';
 import type { AppTopbarUser } from '../../../components/organisms/AppTopbar';
@@ -13,7 +14,8 @@ export const PpbjPermohonanShow: FC = () => {
   const { user } = useAuth();
   const [permohonan, setPermohonan] = useState<PpbjPermohonanDetail | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [flash, setFlash] = useState<{ success?: string; error?: string }>({});
+  const [flash, setFlash] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const handleCloseFlash = useCallback(() => setFlash(null), []);
 
   // Dokumen Preview State
   const [previewBlobUrl, setPreviewBlobUrl] = useState<string | null>(null);
@@ -103,7 +105,7 @@ export const PpbjPermohonanShow: FC = () => {
   const handleSaveDraft = async (payload: { items: any[] }) => {
     if (!id) return;
     try {
-      setFlash({});
+      setFlash(null);
       let requestData: FormData | object = payload;
       const hasFiles =
         Array.isArray(payload?.items) &&
@@ -126,41 +128,47 @@ export const PpbjPermohonanShow: FC = () => {
         requestData = formData;
       }
 
-      await ppbjService.storeDraftPengadaan(id, requestData);
-      setFlash({ success: 'Paket pengadaan berhasil dibuat dan dikirim ke reviewer.' });
+      const res = await ppbjService.storeDraftPengadaan(id, requestData);
+      setFlash({
+        type: 'success',
+        message: res.message || 'Paket pengadaan berhasil dibuat dan dikirim ke reviewer.',
+      });
       await fetchDetail();
     } catch (err: any) {
       console.error('Failed to save draft pengadaan:', err);
       const message = err.response?.data?.message || 'Gagal menyimpan dan mengirim paket pengadaan.';
-      setFlash({ error: message });
+      setFlash({ type: 'error', message });
       throw err;
     }
   };
 
   const handleDeleteDraft = async (paketId: number | string) => {
     try {
-      setFlash({});
+      setFlash(null);
       await ppbjService.destroyDraftPengadaan(paketId);
-      setFlash({ success: 'Paket pengadaan draft berhasil dihapus.' });
+      setFlash({ type: 'success', message: 'Paket pengadaan draft berhasil dihapus.' });
       await fetchDetail();
     } catch (err: any) {
       console.error('Failed to delete draft pengadaan:', err);
       const message = err.response?.data?.message || 'Gagal menghapus draft paket pengadaan.';
-      setFlash({ error: message });
+      setFlash({ type: 'error', message });
     }
   };
 
   const handleSubmitToReviewer = async () => {
     if (!id) return;
     try {
-      setFlash({});
+      setFlash(null);
       const res = await ppbjService.submitReviewer(id);
-      setFlash({ success: res.message || 'Seluruh paket pengadaan berhasil dikirim ke reviewer.' });
+      setFlash({
+        type: 'success',
+        message: res.message || 'Seluruh paket pengadaan berhasil dikirim ke reviewer.',
+      });
       await fetchDetail();
     } catch (err: any) {
       console.error('Failed to submit pengadaan to reviewer:', err);
       const message = err.response?.data?.message || 'Gagal mengirim paket pengadaan ke reviewer.';
-      setFlash({ error: message });
+      setFlash({ type: 'error', message });
     }
   };
 
@@ -204,23 +212,29 @@ export const PpbjPermohonanShow: FC = () => {
   };
 
   return (
-    <PpbjPermohonanShowTemplate
-      user={user as AppTopbarUser | null}
-      permohonan={permohonan}
-      dokumenList={dokumenList}
-      isLoading={isLoading}
-      flash={flash}
-      onSaveDraft={handleSaveDraft}
-      onDeleteDraft={handleDeleteDraft}
-      onSubmitToReviewer={handleSubmitToReviewer}
-      onViewDokumen={handleViewDokumen}
-      onDownloadDokumen={handleDownloadDokumen}
-      isViewingId={isViewingDocId}
-      isDownloadingId={isDownloadingDocId}
-      previewBlobUrl={previewBlobUrl}
-      previewDocId={previewDocId}
-      isLoadingPreview={isLoadingPreview}
-    />
+    <>
+      <FlashMessage
+        type={flash?.type}
+        message={flash?.message ?? null}
+        onClose={handleCloseFlash}
+      />
+      <PpbjPermohonanShowTemplate
+        user={user as AppTopbarUser | null}
+        permohonan={permohonan}
+        dokumenList={dokumenList}
+        isLoading={isLoading}
+        onSaveDraft={handleSaveDraft}
+        onDeleteDraft={handleDeleteDraft}
+        onSubmitToReviewer={handleSubmitToReviewer}
+        onViewDokumen={handleViewDokumen}
+        onDownloadDokumen={handleDownloadDokumen}
+        isViewingId={isViewingDocId}
+        isDownloadingId={isDownloadingDocId}
+        previewBlobUrl={previewBlobUrl}
+        previewDocId={previewDocId}
+        isLoadingPreview={isLoadingPreview}
+      />
+    </>
   );
 };
 

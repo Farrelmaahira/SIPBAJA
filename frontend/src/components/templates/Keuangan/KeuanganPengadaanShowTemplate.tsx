@@ -27,13 +27,13 @@ import {
   Image as ImageIcon,
   Plus,
   Trash2,
-  AlertTriangle,
   Pencil,
 } from 'lucide-react';
 import AppLayout, { type AppTopbarUser } from '../General/AppLayout';
 import StatusPill from '../../atoms/StatusPill';
 import DocumentPreviewModal from '../../organisms/DocumentPreviewModal';
 import KonfirmasiPembayaranModal from '../../organisms/Keuangan/KonfirmasiPembayaranModal';
+import { FlashMessage } from '../../molecules/FlashMessage';
 import { KEUANGAN_NAV_ITEMS } from '../../../constants/keuanganNav';
 import { formatRupiah } from '../../../utils/formatters';
 import { formatIsoDate } from '../../../utils/formatDate';
@@ -1156,39 +1156,11 @@ export const KeuanganPengadaanShowTemplate: FC<KeuanganPengadaanShowTemplateProp
       />
 
       {/* Toast Notification */}
-      {toast && (
-        <div className="fixed top-6 right-6 z-50 animate-in fade-in slide-in-from-top-4 duration-200 max-w-md">
-          <div
-            className={`flex items-start gap-3 p-4 rounded-2xl shadow-xl border text-xs font-semibold ${
-              toast.type === 'success'
-                ? 'bg-[#E4F6EC] border-[#BDE8D1] text-[#0B7A4E]'
-                : 'bg-[#FEE2E2] border-[#FCA5A5] text-[#DC2626]'
-            }`}
-          >
-            {toast.type === 'success' ? (
-              <CheckCircle2 className="w-5 h-5 shrink-0 text-[#0E7C5A] mt-0.5" />
-            ) : (
-              <AlertTriangle className="w-5 h-5 shrink-0 text-[#DC2626] mt-0.5" />
-            )}
-            <div className="flex-1 leading-relaxed">
-              <span className="block font-bold mb-0.5">
-                {toast.type === 'success' ? 'Berhasil' : 'Perhatian'}
-              </span>
-              <span>{toast.message}</span>
-            </div>
-            {onDismissToast && (
-              <button
-                type="button"
-                onClick={onDismissToast}
-                className="p-1 rounded-md hover:bg-black/5 transition-colors cursor-pointer text-inherit"
-                title="Tutup Notifikasi"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            )}
-          </div>
-        </div>
-      )}
+      <FlashMessage
+        type={toast?.type}
+        message={toast?.message ?? null}
+        onClose={onDismissToast}
+      />
 
       {/* Document Preview Modal */}
       {previewBlobUrl && (
