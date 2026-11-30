@@ -21,6 +21,18 @@ export const PpbjPermohonanIndex: FC = () => {
   const [errorMessage, setErrorMessage] = useState<string>('');
 
   useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const trimmed = searchQuery.trim();
+      setSubmittedSearch((prev) => {
+        if (prev === trimmed) return prev;
+        setCurrentPage(1);
+        return trimmed;
+      });
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery]);
+
+  useEffect(() => {
     let isMounted = true;
     const controller = new AbortController();
     setIsLoading(true);
@@ -77,8 +89,8 @@ export const PpbjPermohonanIndex: FC = () => {
 
   const handleSearchSubmit = (e: FormEvent) => {
     e.preventDefault();
+    setSubmittedSearch(searchQuery.trim());
     setCurrentPage(1);
-    setSubmittedSearch(searchQuery);
   };
 
   const filteredItems = useMemo(() => items, [items]);

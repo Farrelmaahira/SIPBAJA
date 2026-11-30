@@ -16,6 +16,18 @@ export const PpbjPengadaanIndex: FC = () => {
     const [selectedStatuses, setSelectedStatuses] = useState<string[]>([]);
     const [filterModalOpen, setFilterModalOpen] = useState<boolean>(false);
 
+    useEffect(() => {
+        const timer = window.setTimeout(() => {
+            const trimmed = searchQuery.trim();
+            setSubmittedSearch((prev) => {
+                if (prev === trimmed) return prev;
+                setCurrentPage(1);
+                return trimmed;
+            });
+        }, 350);
+        return () => window.clearTimeout(timer);
+    }, [searchQuery]);
+
     const fetchData = (page = 1, signal?: AbortSignal) => {
         setIsLoading(true);
         ppbjService.fetchPengadaaan(
@@ -54,8 +66,8 @@ export const PpbjPengadaanIndex: FC = () => {
 
     const handleSearchSubmit = (e: FormEvent) => {
         e.preventDefault();
+        setSubmittedSearch(searchQuery.trim());
         setCurrentPage(1);
-        setSubmittedSearch(searchQuery);
     };
 
     const handleApplyFilter = (statuses: string[]) => {

@@ -54,6 +54,18 @@ export function useBidang2Pengajuan(): UseBidang2PengajuanReturn {
   });
 
   useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const trimmed = searchQuery.trim();
+      setAppliedSearch((prev) => {
+        if (prev === trimmed) return prev;
+        setCurrentPage(1);
+        return trimmed;
+      });
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery]);
+
+  useEffect(() => {
     let isMounted = true;
     const controller = new AbortController();
 

@@ -50,6 +50,18 @@ export function usePpkPermohonanList(): UsePpkPermohonanListResult {
     setReloadToken((prev) => prev + 1);
   }, []);
 
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const trimmed = search.trim();
+      setSubmittedSearch((prev) => {
+        if (prev === trimmed) return prev;
+        setPage(1);
+        return trimmed;
+      });
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [search]);
+
   const handleSearchSubmit = useCallback(
     (e: FormEvent) => {
       e.preventDefault();

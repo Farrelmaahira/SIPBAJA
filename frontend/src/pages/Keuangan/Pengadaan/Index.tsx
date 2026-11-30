@@ -54,6 +54,18 @@ export const KeuanganPengadaanIndex: FC = () => {
   };
 
   useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const trimmed = searchInput.trim();
+      setActiveSearch((prev) => {
+        if (prev === trimmed) return prev;
+        setCurrentPage(1);
+        return trimmed;
+      });
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [searchInput]);
+
+  useEffect(() => {
     const controller = new AbortController();
     void fetchPengadaan(currentPage, activeSearch, selectedStatuses, controller.signal);
     return () => controller.abort();

@@ -46,6 +46,18 @@ export function usePpPengajuan(basePath = '/pp'): UsePpPengajuanResult {
     setReloadToken((prev) => prev + 1);
   }, []);
 
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const trimmed = searchQuery.trim();
+      setSubmittedSearch((prev) => {
+        if (prev === trimmed) return prev;
+        setCurrentPage(1);
+        return trimmed;
+      });
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery]);
+
   const handleSearchSubmit = useCallback((e: FormEvent) => {
     e.preventDefault();
     setCurrentPage(1);
