@@ -34,14 +34,11 @@ export const PerencanaanDashboard: FC = () => {
       .getDashboardData(controller.signal)
       .then((res) => {
         if (!isMounted) return;
-        if (res.stats) setStats(res.stats);
-        if (res.permohonanTerbaru) setPermohonanTerbaru(res.permohonanTerbaru);
-        if (res.recentNotifications) setRecentNotifications(res.recentNotifications);
-        if (res.unreadNotificationsCount !== undefined) {
-          setUnreadNotificationsCount(res.unreadNotificationsCount);
-        }
-        if (res.statistikBulanan) setStatistikBulanan(res.statistikBulanan);
-        if (res.statistikTahunan) setStatistikTahunan(res.statistikTahunan);
+        const data = res.data;
+        if (data?.stats) setStats(data.stats);
+        if (data?.permohonan_terbaru) setPermohonanTerbaru(data.permohonan_terbaru);
+        if (data?.statistik_bulanan) setStatistikBulanan(data.statistik_bulanan);
+        if (data?.statistik_tahunan) setStatistikTahunan(data.statistik_tahunan);
       })
       .catch((err) => {
         if (!controller.signal.aborted) {

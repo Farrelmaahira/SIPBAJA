@@ -66,8 +66,9 @@ class PerencanaanDokumenTest extends TestCase
         $this->assertStringContainsString('lampiran_spek.pdf', (string) $response->headers->get('content-disposition'));
 
         $detailResponse = $this->actingAs($user)->getJson("/api/v1/perencanaan/pengajuan/{$permohonan->id}");
-        $detailResponse->assertOk();
-        $detailResponse->assertJsonPath('detail.dokumen_permohonan.1.download_url', "/api/v1/perencanaan/pengajuan/{$permohonan->id}/dokumen?dokumen_id={$doc2->id}");
+        $detailResponse->assertOk()
+            ->assertJsonPath('status', 200);
+        $detailResponse->assertJsonPath('data.dokumen_permohonan.1.download_url', "/api/v1/perencanaan/pengajuan/{$permohonan->id}/dokumen?dokumen_id={$doc2->id}");
     }
 
     public function test_perencanaan_can_upload_rkakl_file_with_uuid_hash(): void
@@ -82,7 +83,13 @@ class PerencanaanDokumenTest extends TestCase
             'file' => $file,
         ]);
 
-        $response->assertOk();
+        $response->assertStatus(201)
+            ->assertJsonPath('status', 201)
+            ->assertJsonStructure([
+                'message',
+                'data' => ['id', 'nama_asli', 'versi', 'created_at'],
+                'status',
+            ]);
         $latestDoc = Dokumen::where('ref_type', 'rkakl')->orderByDesc('versi')->first();
 
         $this->assertNotNull($latestDoc);
@@ -135,15 +142,69 @@ class PerencanaanDokumenTest extends TestCase
         $user = User::factory()->create(['role_id' => $role->id]);
 
         $response = $this->actingAs($user)->getJson('/api/v1/perencanaan/rkakl');
-        $response->assertOk();
-        $response->assertJson([
-            'rkakl' => [
-                'active_doc' => null,
-                'history' => [],
-            ],
-        ]);
+        $response->assertOk()
+            ->assertJsonPath('status', 200)
+            ->assertJsonStructure([
+                'message',
+                'data' => [
+                    'active_doc',
+                    'history',
+                    'items',
+                    'tahun',
+                ],
+                'status',
+            ])
+            ->assertJsonMissingPath('rkakl')
+            ->assertJson([
+                'data' => [
+                    'active_doc' => null,
+                    'history' => [],
+                    'items' => [],
+                ],
+            ]);
 
         $dlResponse = $this->actingAs($user)->get('/api/v1/perencanaan/rkakl/dokumen');
         $dlResponse->assertNotFound();
+    }
+
+    public function test_perencanaan_can_replace_and_delete_rkakl_with_standard_envelope(): void
+    {
+        Storage::fake('local');
+        $role = Role::create(['nama' => 'Perencanaan']);
+        $user = User::factory()->create(['role_id' => $role->id]);
+
+        $doc = Dokumen::create([
+            'ref_type' => 'rkakl',
+            'ref_id' => 2026,
+            'tipe_dokumen' => 'rkakl',
+            'versi' => 1,
+            'nama_asli' => 'RKAKL_v1.pdf',
+            'nama_hash' => 'v1.pdf',
+            'mime_type' => 'application/pdf',
+            'ukuran_bytes' => 1024,
+            'uploaded_by' => $user->id,
+        ]);
+
+        $newFile = UploadedFile::fake()->create('RKAKL_v2.pdf', 150, 'application/pdf');
+        $gantiResponse = $this->actingAs($user)->post("/api/v1/perencanaan/rkakl/{$doc->id}/ganti", [
+            'file' => $newFile,
+        ]);
+
+        $gantiResponse->assertStatus(200)
+            ->assertJsonPath('status', 200)
+            ->assertJsonStructure(['message', 'data' => ['id', 'nama_asli', 'versi', 'created_at'], 'status']);
+
+        $indexResponse = $this->actingAs($user)->getJson('/api/v1/perencanaan/rkakl');
+        $indexResponse->assertOk()
+            ->assertJsonPath('status', 200)
+            ->assertJsonMissingPath('rkakl')
+            ->assertJsonPath('data.active_doc.nama_asli', 'RKAKL_v2.pdf');
+
+        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T/', (string) $indexResponse->json('data.active_doc.created_at'));
+
+        $deleteResponse = $this->actingAs($user)->deleteJson("/api/v1/perencanaan/rkakl/{$doc->id}");
+        $deleteResponse->assertStatus(200)
+            ->assertJsonPath('status', 200)
+            ->assertJsonPath('data', null);
     }
 }

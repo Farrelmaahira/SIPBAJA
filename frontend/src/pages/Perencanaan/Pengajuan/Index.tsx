@@ -38,16 +38,11 @@ export const PerencanaanPengajuanIndex: FC = () => {
         signal
       );
 
-      if (res.permohonan?.data) {
-        setItems(res.permohonan.data);
-        setTotalCount(res.permohonan.total ?? res.permohonan.data.length);
-        setCurrentPage(res.permohonan.current_page ?? page);
-        setLastPage(res.permohonan.last_page ?? 1);
-      } else if (Array.isArray(res.data)) {
+      if (Array.isArray(res.data)) {
         setItems(res.data);
-        setTotalCount(res.data.length);
-        setCurrentPage(1);
-        setLastPage(1);
+        setTotalCount(res.meta?.total ?? res.data.length);
+        setCurrentPage(res.meta?.current_page ?? page);
+        setLastPage(res.meta?.last_page ?? 1);
       } else {
         setItems([]);
         setTotalCount(0);

@@ -100,7 +100,7 @@ class MakService
         return Mak::count();
     }
 
-    public function paginateUntukPerencanaan(?string $q = '', ?string $status = ''): LengthAwarePaginator
+    public function paginateUntukPerencanaan(?string $q = '', ?string $status = '', int $perPage = 10): LengthAwarePaginator
     {
         return Mak::query()
             ->with(['Ppk:id,nama,email'])
@@ -119,13 +119,13 @@ class MakService
                 $wantNonaktif = in_array('nonaktif', $statuses, true) || in_array('tidak_aktif', $statuses, true);
 
                 if ($wantAktif && ! $wantNonaktif) {
-                    $query->where('is_active', true);
+                    $query->where('isActive', true);
                 } elseif ($wantNonaktif && ! $wantAktif) {
-                    $query->where('is_active', false);
+                    $query->where('isActive', false);
                 }
             })
             ->orderBy('id')
-            ->paginate(10)
+            ->paginate($perPage)
             ->withQueryString();
     }
 

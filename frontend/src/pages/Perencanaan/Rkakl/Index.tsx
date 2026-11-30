@@ -34,12 +34,9 @@ export const PerencanaanRkaklIndex: FC = () => {
     setFlashError('');
     try {
       const res = await perencanaanService.getRkaklData(undefined, tahunFilter || undefined);
-      const rkaklData = (res.rkakl || res.data || res) as {
-        active_doc?: RkaklActiveDoc | null;
-        history?: RkaklHistoryItem[];
-      };
-      setActiveDoc(rkaklData.active_doc || null);
-      setHistoryList(rkaklData.history || []);
+      const rkaklData = res.data;
+      setActiveDoc(rkaklData?.active_doc || null);
+      setHistoryList(rkaklData?.history || []);
     } catch (err) {
       console.error('Failed to fetch RKAKL data:', err);
       setFlashError('Gagal memuat data dokumen RKAKL.');

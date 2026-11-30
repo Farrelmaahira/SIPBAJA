@@ -140,13 +140,44 @@ class DashboardApiTest extends TestCase
     {
         $perencanaan = User::where('email', 'perencanaan@pnj.ac.id')->firstOrFail();
 
+        Permohonan::create([
+            'unit_id' => $perencanaan->unit_id ?? 1,
+            'created_by' => $perencanaan->id,
+            'nomor_surat' => 'DASH-PER-001',
+            'judul' => 'Pengadaan Dashboard Perencanaan',
+            'ringkasan_tujuan' => 'Uji dashboard perencanaan',
+            'estimasi_anggaran' => 75000000,
+            'revisi_ke' => 0,
+            'status' => 'diajukan',
+            'created_at' => now(),
+        ]);
+
         $response = $this->actingAs($perencanaan, 'sanctum')->getJson('/api/v1/perencanaan/dashboard');
 
         $response->assertStatus(200)
+            ->assertJsonPath('status', 200)
             ->assertJsonStructure([
-                'stats',
-                'permohonanTerbaru',
+                'message',
+                'data' => [
+                    'stats' => [
+                        'total',
+                        'diajukan',
+                        'selesai',
+                        'ditolak',
+                        'tambahan_bulan_ini',
+                        'selesai_bulan_ini',
+                    ],
+                    'permohonan_terbaru',
+                    'statistik_bulanan',
+                    'statistik_tahunan',
+                ],
+                'status',
             ]);
+
+        $terbaru = $response->json('data.permohonan_terbaru.0');
+        $this->assertIsInt($terbaru['estimasi_anggaran']);
+        $this->assertSame(75000000, $terbaru['estimasi_anggaran']);
+        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T/', (string) $terbaru['created_at']);
     }
 
     public function test_pp_can_access_pp_dashboard(): void

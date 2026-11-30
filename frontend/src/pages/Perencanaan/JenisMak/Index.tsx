@@ -15,8 +15,7 @@ function parseMakRow(item: PerencanaanMakRawItem): JenisMakRow {
     item.kode ||
     (parts.length > 1 && /^\d+$/.test(parts[0].trim()) ? parts[0].trim() : '-');
   const namaBersih = parts.length > 1 ? parts.slice(1).join(' - ').trim() : raw;
-  const ppkNama =
-    item.ppk_user?.nama || item.ppk?.nama || item.Ppk?.nama || 'Belum Ditugaskan';
+  const ppkNama = item.ppk?.nama || 'Belum Ditugaskan';
 
   return {
     id: item.id,
@@ -25,7 +24,7 @@ function parseMakRow(item: PerencanaanMakRawItem): JenisMakRow {
     penanggung_jawab: ppkNama,
     digunakan: item.permohonan_mak_count || 0,
     ppk_user_id: item.ppk_user_id || 1,
-    isActive: item.isActive ?? true,
+    isActive: item.is_active ?? true,
   };
 }
 
@@ -63,22 +62,18 @@ export const PerencanaanJenisMakIndex: FC = () => {
     setFlashError('');
     try {
       const res = await perencanaanService.getJenisMakList(q, signal, page);
-      if (Array.isArray(res.maks)) {
-        setRawMaks(res.maks);
-        setCurrentPage(1);
-        setLastPage(1);
-      } else if (res.maks && Array.isArray(res.maks.data)) {
-        setRawMaks(res.maks.data);
-        setCurrentPage(res.maks.current_page ?? page);
-        setLastPage(res.maks.last_page ?? 1);
+      if (Array.isArray(res.data)) {
+        setRawMaks(res.data);
+        setCurrentPage(res.meta?.current_page ?? page);
+        setLastPage(res.meta?.last_page ?? 1);
       } else {
         setRawMaks([]);
       }
 
-      if (res.ppkOptions && Array.isArray(res.ppkOptions)) {
-        setPpkOptions(res.ppkOptions);
-        if (res.ppkOptions.length > 0 && formPpkId === 1) {
-          setFormPpkId(res.ppkOptions[0].id);
+      if (res.ppk_options && Array.isArray(res.ppk_options)) {
+        setPpkOptions(res.ppk_options);
+        if (res.ppk_options.length > 0 && formPpkId === 1) {
+          setFormPpkId(res.ppk_options[0].id);
         }
       }
     } catch (err: unknown) {

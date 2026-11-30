@@ -9,7 +9,6 @@ use App\Models\Dokumen;
 use App\Services\DokumenService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -26,10 +25,7 @@ class PerencanaanRkaklController extends Controller
             is_string($tahun) ? $tahun : null
         );
 
-        return response()->json([
-            'rkakl' => $rkaklData,
-            'data' => $rkaklData,
-        ]);
+        return $this->successResponse($rkaklData, 'Data dokumen RKAKL berhasil dimuat.');
     }
 
     public function downloadDokumen(Request $request, ?Dokumen $dokumen = null): StreamedResponse
@@ -63,10 +59,10 @@ class PerencanaanRkaklController extends Controller
             $request->hasFile('berkas') ? 'berkas' : 'file'
         );
 
-        return response()->json([
-            'message' => 'Dokumen RKAKL berhasil diperbarui dengan versi terbaru.',
-            'data' => $dokumen,
-        ]);
+        return $this->createdResponse(
+            $this->dokumenService->formatDokumen($dokumen, '/api/v1/perencanaan/rkakl/dokumen'),
+            'Dokumen RKAKL berhasil diperbarui dengan versi terbaru.'
+        );
     }
 
     public function ganti(GantiRkaklRequest $request, Dokumen $dokumen): JsonResponse
@@ -79,16 +75,16 @@ class PerencanaanRkaklController extends Controller
             $request->hasFile('berkas') ? 'berkas' : 'file'
         );
 
-        return response()->json([
-            'message' => 'Dokumen RKAKL berhasil diganti dengan versi terbaru.',
-            'data' => $updated,
-        ]);
+        return $this->successResponse(
+            $this->dokumenService->formatDokumen($updated, '/api/v1/perencanaan/rkakl/dokumen'),
+            'Dokumen RKAKL berhasil diganti dengan versi terbaru.'
+        );
     }
 
-    public function destroy(Dokumen $dokumen): Response
+    public function destroy(Dokumen $dokumen): JsonResponse
     {
         $this->dokumenService->hapusRkakl($dokumen);
 
-        return response()->noContent();
+        return $this->deletedResponse('Dokumen RKAKL berhasil dihapus.');
     }
 }

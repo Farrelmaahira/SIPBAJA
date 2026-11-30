@@ -37,21 +37,22 @@ class PengajuanPerencanaanController extends Controller
             'unit_id' => $request->query('unit_id'),
         ];
 
-        $permohonan = $this->permohonanService->paginatePermohonanPerencanaan($filters, 10);
+        $perPage = $this->resolvePerPage($request);
+        $permohonan = $this->permohonanService->paginatePermohonanPerencanaan($filters, $perPage);
 
-        return response()->json([
-            'permohonan' => $permohonan,
-            'filters' => $filters,
-        ]);
+        return $this->paginatedResponse(
+            $permohonan,
+            'Daftar pengajuan permohonan berhasil dimuat.',
+            fn (Permohonan $item): array => $this->formatPermohonanListItem($item),
+            ['filters' => $filters]
+        );
     }
 
     public function show(Permohonan $permohonan): JsonResponse
     {
         $detail = $this->permohonanService->getDetailPermohonanPerencanaan($permohonan);
 
-        return response()->json([
-            'detail' => $detail,
-        ]);
+        return $this->successResponse($detail, 'Detail permohonan berhasil dimuat.');
     }
 
     public function downloadDokumen(Request $request, Permohonan $permohonan): StreamedResponse|JsonResponse
@@ -62,7 +63,7 @@ class PengajuanPerencanaanController extends Controller
         try {
             $info = $this->permohonanService->ambilDokumen($user, $permohonan, $dokumenId);
         } catch (ModelNotFoundException) {
-            return response()->json(['message' => 'Berkas fisik atau rekaman dokumen permohonan tidak ditemukan.'], 404);
+            return $this->errorResponse('Berkas fisik atau rekaman dokumen permohonan tidak ditemukan.', 404);
         }
 
         $disposition = $request->query('disposition', 'attachment');
@@ -82,10 +83,10 @@ class PengajuanPerencanaanController extends Controller
             $request->validated('catatan')
         );
 
-        return response()->json([
-            'message' => 'Permohonan berhasil diverifikasi dan diteruskan ke tahap berikutnya.',
-            'data' => $updated,
-        ]);
+        return $this->successResponse(
+            $this->formatPermohonanListItem($updated),
+            'Permohonan berhasil diverifikasi dan diteruskan ke tahap berikutnya.'
+        );
     }
 
     public function reject(TolakPermohonanRequest $request, Permohonan $permohonan): JsonResponse
@@ -96,10 +97,10 @@ class PengajuanPerencanaanController extends Controller
             $request->validated('alasan')
         );
 
-        return response()->json([
-            'message' => 'Permohonan telah ditolak dan dikembalikan ke pemohon.',
-            'data' => $updated,
-        ]);
+        return $this->successResponse(
+            $this->formatPermohonanListItem($updated),
+            'Permohonan telah ditolak dan dikembalikan ke pemohon.'
+        );
     }
 
     /**
@@ -109,11 +110,12 @@ class PengajuanPerencanaanController extends Controller
     public function kirimPengadaan(Request $request, Permohonan $permohonan): JsonResponse
     {
         $makId = (int) $request->input('mak_id', 1);
-        $this->permohonanService->kirimPengadaanDeprecated($permohonan, $request->user(), $makId);
+        $updated = $this->permohonanService->kirimPengadaanDeprecated($permohonan, $request->user(), $makId);
 
-        return response()->json([
-            'message' => 'Jenis MAK pengadaan berhasil ditetapkan dan dikirim.',
-        ]);
+        return $this->successResponse(
+            $this->formatPermohonanListItem($updated),
+            'Jenis MAK pengadaan berhasil ditetapkan dan dikirim.'
+        );
     }
 
     /**
@@ -123,10 +125,7 @@ class PengajuanPerencanaanController extends Controller
     {
         $detail = $this->pengadaanService->getDetailPengadaanPerencanaan($pengadaan);
 
-        return response()->json([
-            'data' => $detail,
-            'detail' => $detail,
-        ]);
+        return $this->successResponse($detail, 'Detail pengadaan berhasil dimuat.');
     }
 
     /**
@@ -142,9 +141,42 @@ class PengajuanPerencanaanController extends Controller
             (int) $request->validated('permohonan_mak_id')
         );
 
-        return response()->json([
-            'message' => 'Jenis MAK pada dokumen pengadaan berhasil diperbaiki.',
-            'data' => $updated,
-        ]);
+        return $this->successResponse($updated, 'Jenis MAK pada dokumen pengadaan berhasil diperbaiki.');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function formatPermohonanListItem(Permohonan $item): array
+    {
+        $item->loadMissing(['Unit:id,nama', 'Creator:id,nama']);
+
+        $data = [
+            'id' => (int) $item->id,
+            'unit_id' => (int) $item->unit_id,
+            'unit_nama' => (string) ($item->Unit?->nama ?? '-'),
+            'unit' => $item->Unit ? [
+                'id' => (int) $item->Unit->id,
+                'nama' => (string) $item->Unit->nama,
+            ] : null,
+            'created_by' => (int) $item->created_by,
+            'creator' => $item->Creator ? [
+                'id' => (int) $item->Creator->id,
+                'nama' => (string) $item->Creator->nama,
+            ] : null,
+            'nomor_surat' => (string) ($item->nomor_surat ?? '-'),
+            'judul' => (string) ($item->judul ?? '-'),
+            'ringkasan_tujuan' => (string) ($item->ringkasan_tujuan ?? ''),
+            'estimasi_anggaran' => (int) ($item->estimasi_anggaran ?? 0),
+            'revisi_ke' => (int) ($item->revisi_ke ?? 0),
+            'status' => (string) $item->status,
+            'created_at' => $item->created_at?->toIso8601String(),
+        ];
+
+        if ($item->getAttribute('status_label') !== null) {
+            $data['status_label'] = (string) $item->getAttribute('status_label');
+        }
+
+        return $data;
     }
 }
