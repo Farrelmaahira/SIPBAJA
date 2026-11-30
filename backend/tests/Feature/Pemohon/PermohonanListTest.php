@@ -49,15 +49,37 @@ class PermohonanListTest extends TestCase
         $response = $this->actingAs($pemohon, 'sanctum')->getJson('/api/v1/pemohon/permohonan');
 
         $response->assertStatus(200)
+            ->assertJsonPath('status', 200)
             ->assertJsonStructure([
-                'permohonanList' => [
-                    'data',
+                'message',
+                'data',
+                'meta' => [
                     'current_page',
+                    'per_page',
                     'total',
+                    'last_page',
+                    'from',
+                    'to',
+                ],
+                'links' => [
+                    'first',
+                    'prev',
+                    'next',
+                    'last',
                 ],
                 'filters',
+                'status',
             ])
             ->assertJsonFragment(['nomor_surat' => '01010-FF-11']);
+
+        $first = $response->json('data.0');
+        $this->assertIsInt($first['estimasi_anggaran']);
+        $this->assertSame(185000000, $first['estimasi_anggaran']);
+        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T/', (string) $first['created_at']);
+
+        $clamped = $this->actingAs($pemohon, 'sanctum')->getJson('/api/v1/pemohon/permohonan?per_page=200');
+        $clamped->assertStatus(200)
+            ->assertJsonPath('meta.per_page', 100);
     }
 
     public function test_pemohon_cannot_see_other_unit_permohonan(): void
@@ -260,7 +282,11 @@ class PermohonanListTest extends TestCase
             ->deleteJson("/api/v1/pemohon/permohonan/{$permohonan->id}");
 
         $response->assertStatus(200)
-            ->assertJson(['message' => 'Permohonan pengadaan berhasil dihapus.']);
+            ->assertJson([
+                'message' => 'Permohonan pengadaan berhasil dihapus.',
+                'data' => null,
+                'status' => 200,
+            ]);
 
         $this->assertDatabaseMissing('permohonan', ['id' => $permohonan->id]);
     }

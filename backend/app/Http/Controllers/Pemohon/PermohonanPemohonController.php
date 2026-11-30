@@ -23,7 +23,7 @@ class PermohonanPemohonController extends Controller
      */
     public function create(Request $request): JsonResponse
     {
-        return response()->json(['message' => 'Formulir permohonan baru.']);
+        return $this->successResponse(null, 'Formulir permohonan baru.');
     }
 
     /**
@@ -36,18 +36,23 @@ class PermohonanPemohonController extends Controller
         $search = $request->input('search');
         $tahun = $request->filled('tahun') ? (int) $request->input('tahun') : null;
         $bulan = $request->filled('bulan') ? (int) $request->input('bulan') : null;
+        $perPage = $this->resolvePerPage($request);
 
-        $permohonanList = $this->permohonanService->daftarPermohonan($user, $status, $search, $tahun, $bulan);
+        $permohonanList = $this->permohonanService->daftarPermohonan($user, $status, $search, $tahun, $bulan, $perPage);
 
-        return response()->json([
-            'permohonanList' => $permohonanList,
-            'filters' => [
-                'status' => $status ?? 'semua',
-                'search' => $search ?? '',
-                'tahun' => $tahun,
-                'bulan' => $bulan,
-            ],
-        ]);
+        return $this->paginatedResponse(
+            $permohonanList,
+            'Daftar permohonan pengadaan berhasil dimuat.',
+            fn (Permohonan $item): array => $this->formatPermohonan($item),
+            [
+                'filters' => [
+                    'status' => $status ?? 'semua',
+                    'search' => $search ?? '',
+                    'tahun' => $tahun,
+                    'bulan' => $bulan,
+                ],
+            ]
+        );
     }
 
     /**
@@ -58,9 +63,7 @@ class PermohonanPemohonController extends Controller
         $user = $request->user();
         $detail = $this->permohonanService->detailPermohonan($user, $permohonan);
 
-        return response()->json([
-            'permohonan' => $detail,
-        ]);
+        return $this->successResponse($detail, 'Detail permohonan pengadaan berhasil dimuat.');
     }
 
     /**
@@ -90,10 +93,10 @@ class PermohonanPemohonController extends Controller
 
         $permohonan = $this->permohonanService->simpanPermohonan($user, $validated, $file);
 
-        return response()->json([
-            'message' => 'Permohonan pengadaan berhasil dikirim dan masuk antrean verifikasi.',
-            'permohonan' => $permohonan,
-        ], 201);
+        return $this->createdResponse(
+            $this->formatPermohonan($permohonan),
+            'Permohonan pengadaan berhasil dikirim dan masuk antrean verifikasi.'
+        );
     }
 
     /**
@@ -112,10 +115,7 @@ class PermohonanPemohonController extends Controller
             ? 'Permohonan pengadaan berhasil diperbaiki dan diajukan ulang.'
             : 'Permohonan pengadaan berhasil diperbarui.';
 
-        return response()->json([
-            'message' => $message,
-            'permohonan' => $updatedPermohonan,
-        ], 200);
+        return $this->successResponse($this->formatPermohonan($updatedPermohonan), $message);
     }
 
     /**
@@ -126,8 +126,47 @@ class PermohonanPemohonController extends Controller
         $user = $request->user();
         $this->permohonanService->hapusPermohonan($user, $permohonan);
 
-        return response()->json([
-            'message' => 'Permohonan pengadaan berhasil dihapus.',
-        ], 200);
+        return $this->deletedResponse('Permohonan pengadaan berhasil dihapus.');
+    }
+
+    /**
+     * Memetakan model Permohonan ke payload JSON standar.
+     *
+     * @return array<string, mixed>
+     */
+    private function formatPermohonan(Permohonan $permohonan): array
+    {
+        $data = [
+            'id' => (int) $permohonan->id,
+            'unit_id' => (int) $permohonan->unit_id,
+            'created_by' => (int) $permohonan->created_by,
+            'nomor_surat' => $permohonan->nomor_surat,
+            'judul' => $permohonan->judul,
+            'ringkasan_tujuan' => $permohonan->ringkasan_tujuan,
+            'estimasi_anggaran' => (int) $permohonan->estimasi_anggaran,
+            'revisi_ke' => (int) ($permohonan->revisi_ke ?? 0),
+            'status' => (string) $permohonan->status,
+            'created_at' => $permohonan->created_at?->toIso8601String(),
+        ];
+
+        if ($permohonan->getAttribute('status_label') !== null) {
+            $data['status_label'] = $permohonan->getAttribute('status_label');
+        }
+
+        if ($permohonan->relationLoaded('Dokumen')) {
+            $data['dokumen'] = $permohonan->Dokumen->map(fn ($doc): array => [
+                'id' => (int) $doc->id,
+                'ref_type' => $doc->ref_type,
+                'ref_id' => (int) $doc->ref_id,
+                'tipe_dokumen' => $doc->tipe_dokumen,
+                'versi' => (int) ($doc->versi ?? 1),
+                'nama_asli' => $doc->nama_asli,
+                'mime_type' => $doc->mime_type,
+                'ukuran_bytes' => (int) ($doc->ukuran_bytes ?? 0),
+                'created_at' => $doc->created_at?->toIso8601String(),
+            ])->values()->all();
+        }
+
+        return $data;
     }
 }

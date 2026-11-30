@@ -268,7 +268,8 @@ class PermohonanService
         string|array|null $status = null,
         ?string $search = null,
         ?int $tahun = null,
-        ?int $bulan = null
+        ?int $bulan = null,
+        int $perPage = 10
     ) {
         $query = Permohonan::where('unit_id', $user->unit_id)->with(['Dokumen', 'Pengadaan']);
 
@@ -295,7 +296,7 @@ class PermohonanService
             $query->whereMonth('created_at', $bulan);
         }
 
-        $paginator = $query->orderBy('created_at', 'desc')->paginate(10)->withQueryString();
+        $paginator = $query->orderBy('created_at', 'desc')->paginate($perPage)->withQueryString();
         $paginator->through(function (Permohonan $item) {
             $mapped = RoleStatusMapper::mapPermohonan('Pemohon', $item);
             $item->setAttribute('status', $mapped['status']);
@@ -403,7 +404,7 @@ class PermohonanService
                 $pemeriksaRole = $approvalDitolak->Actor?->Role?->nama ?? $approvalDitolak->tahap ?? 'Pemeriksa';
                 $pemeriksaLabel = 'Tim '.$pemeriksaRole;
                 $diperiksaAt = $approvalDitolak->created_at
-                    ? Carbon::parse($approvalDitolak->created_at)->translatedFormat('d F Y, H:i')
+                    ? Carbon::parse($approvalDitolak->created_at)->toIso8601String()
                     : null;
 
                 $catatanPenolakan = [
@@ -439,7 +440,7 @@ class PermohonanService
                 'deskripsi' => $deskripsi,
                 'actor_nama' => $h->Actor?->nama ?? $h->Actor?->name,
                 'actor_role' => $h->Actor?->Role?->nama,
-                'waktu' => $h->created_at ? Carbon::parse($h->created_at)->format('d-m-Y H:i') : null,
+                'created_at' => $h->created_at ? Carbon::parse($h->created_at)->toIso8601String() : null,
             ];
         })->values()->all();
 
@@ -452,7 +453,7 @@ class PermohonanService
                     'deskripsi' => 'Permohonan diajukan oleh '.($permohonan->Unit?->nama ?? 'Pemohon'),
                     'actor_nama' => $permohonan->Creator?->nama ?? 'Pemohon',
                     'actor_role' => 'Pemohon',
-                    'waktu' => $permohonan->created_at ? Carbon::parse($permohonan->created_at)->format('d-m-Y H:i') : Carbon::now()->format('d-m-Y H:i'),
+                    'created_at' => $permohonan->created_at ? Carbon::parse($permohonan->created_at)->toIso8601String() : Carbon::now()->toIso8601String(),
                 ],
             ];
         }
@@ -512,8 +513,8 @@ class PermohonanService
             $statusLabel = $isSelesai ? 'Selesai' : 'Sedang Berlangsung';
 
             $nominal = $pgd->Kontrak?->nominal_kontrak
-                ? (float) $pgd->Kontrak->nominal_kontrak
-                : (float) ($permohonan->estimasi_anggaran ?? 0);
+                ? (int) $pgd->Kontrak->nominal_kontrak
+                : (int) ($permohonan->estimasi_anggaran ?? 0);
 
             $judul = $permohonan->judul ?: 'Pengadaan Barang & Jasa';
 
@@ -536,7 +537,7 @@ class PermohonanService
             'nomor_surat' => (string) ($permohonan->nomor_surat ?? '-'),
             'judul' => (string) ($permohonan->judul ?? '-'),
             'ringkasan_tujuan' => (string) ($permohonan->ringkasan_tujuan ?? ''),
-            'estimasi_anggaran' => (float) ($permohonan->estimasi_anggaran ?? 0),
+            'estimasi_anggaran' => (int) ($permohonan->estimasi_anggaran ?? 0),
             'revisi_ke' => (int) ($permohonan->revisi_ke ?? 0),
             'status' => (string) $permohonan->status,
             'created_at' => $permohonan->created_at ? Carbon::parse($permohonan->created_at)->toIso8601String() : null,

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Permohonan;
 use App\Models\User;
 use Database\Seeders\MasterDataSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -69,16 +70,38 @@ class DashboardApiTest extends TestCase
     {
         $pemohon = User::where('email', 'jurusan@pnj.ac.id')->firstOrFail();
 
+        Permohonan::create([
+            'unit_id' => $pemohon->unit_id,
+            'created_by' => $pemohon->id,
+            'nomor_surat' => 'DASH-PEM-001',
+            'judul' => 'Pengadaan Dashboard Test',
+            'ringkasan_tujuan' => 'Uji dashboard pemohon',
+            'estimasi_anggaran' => 45000000,
+            'revisi_ke' => 0,
+            'status' => 'diajukan',
+            'created_at' => now(),
+        ]);
+
         $response = $this->actingAs($pemohon, 'sanctum')->getJson('/api/v1/pemohon/dashboard');
 
         $response->assertStatus(200)
+            ->assertJsonPath('status', 200)
             ->assertJsonStructure([
-                'ringkasan',
-                'permohonanAktif',
-                'statistikBulanan',
-                'statistikTahunan',
-                'tahunAktif',
+                'message',
+                'data' => [
+                    'ringkasan',
+                    'permohonan_aktif',
+                    'statistik_bulanan',
+                    'statistik_tahunan',
+                    'tahun_aktif',
+                ],
+                'status',
             ]);
+
+        $aktif = $response->json('data.permohonan_aktif.0');
+        $this->assertIsInt($aktif['estimasi_anggaran']);
+        $this->assertSame(45000000, $aktif['estimasi_anggaran']);
+        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T/', (string) $aktif['created_at']);
     }
 
     public function test_bidang_2_can_access_bidang_2_dashboard(): void

@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback, type FC, type FormEvent } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import axios from 'axios';
 import { useAuth } from '../../../hooks/useAuth';
 import pemohonService from '../../../services/pemohonService';
+import { extractServerErrors } from '../../../utils/fileValidation';
 import PemohonPermohonanEditTemplate from '../../../components/templates/Pemohon/PemohonPermohonanEditTemplate';
 import type {
   PermohonanDetailInfo,
@@ -38,8 +38,7 @@ export const PermohonPermohonanEdit: FC = () => {
     setErrorMessage('');
 
     try {
-      const res = await pemohonService.getPermohonanDetail(id, signal);
-      const data = res.permohonan;
+      const data = await pemohonService.getPermohonanDetail(id, signal);
       setPermohonan(data);
 
       setFormData({
@@ -132,20 +131,11 @@ export const PermohonPermohonanEdit: FC = () => {
         state: { flashMessage: successMsg },
       });
     } catch (err: unknown) {
-      if (axios.isAxiosError(err) && err.response?.status === 422 && err.response?.data?.errors) {
-        const backendErrors: PermohonanRevisiFormErrors = {};
-        Object.entries(err.response.data.errors).forEach(([k, v]) => {
-          if (Array.isArray(v) && v.length > 0) {
-            backendErrors[k as keyof PermohonanRevisiFormErrors] = String(v[0]);
-          }
-        });
-        setFormErrors(backendErrors);
+      const { message, fieldErrors } = extractServerErrors(err);
+      if (Object.keys(fieldErrors).length > 0) {
+        setFormErrors(fieldErrors as PermohonanRevisiFormErrors);
       } else {
-        const msg =
-          axios.isAxiosError(err) && err.response?.data?.message
-            ? String(err.response.data.message)
-            : 'Terjadi kendala saat mengajukan ulang permohonan. Coba beberapa saat lagi.';
-        setFormErrors({ general: msg });
+        setFormErrors({ general: message });
       }
     } finally {
       setIsSubmitting(false);

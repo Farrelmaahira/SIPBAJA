@@ -1,7 +1,10 @@
 import api from './api';
+import type { ApiEnvelope } from '../types/api';
 import type {
   PermohonanListApiResponse,
   PermohonanDetailApiResponse,
+  PermohonanDetailInfo,
+  PermohonanItem,
 } from '../types/permohonan';
 import type {
   RingkasanPemohon,
@@ -12,17 +15,13 @@ import type {
 
 export interface PemohonDashboardData {
   ringkasan?: RingkasanPemohon;
-  permohonanAktif?: PermohonanAktifItem[];
-  statistikBulanan?: StatistikBulananItem[];
-  statistikTahunan?: StatistikTahunanItem[];
-  tahunAktif?: number;
+  permohonan_aktif?: PermohonanAktifItem[];
+  statistik_bulanan?: StatistikBulananItem[];
+  statistik_tahunan?: StatistikTahunanItem[];
+  tahun_aktif?: number;
 }
 
-export interface PemohonMutationResponse {
-  message: string;
-  data?: unknown;
-  permohonan?: unknown;
-}
+export type PemohonMutationResponse = ApiEnvelope<PermohonanItem>;
 
 export const pemohonService = {
   /**
@@ -32,11 +31,11 @@ export const pemohonService = {
     params?: { tahun?: number },
     signal?: AbortSignal
   ): Promise<PemohonDashboardData> {
-    const response = await api.get<PemohonDashboardData>('/v1/pemohon/dashboard', {
+    const response = await api.get<ApiEnvelope<PemohonDashboardData>>('/v1/pemohon/dashboard', {
       params,
       signal,
     });
-    return response.data;
+    return response.data.data;
   },
 
   /**
@@ -68,12 +67,12 @@ export const pemohonService = {
   async getPermohonanDetail(
     id: number | string,
     signal?: AbortSignal
-  ): Promise<PermohonanDetailApiResponse> {
+  ): Promise<PermohonanDetailInfo> {
     const response = await api.get<PermohonanDetailApiResponse>(
       `/v1/pemohon/permohonan/${id}`,
       { signal }
     );
-    return response.data;
+    return response.data.data;
   },
 
   /**
@@ -104,8 +103,8 @@ export const pemohonService = {
   /**
    * Menghapus permohonan pengadaan untuk peran Pemohon.
    */
-  async deletePermohonan(id: number | string): Promise<{ message: string }> {
-    const response = await api.delete<{ message: string }>(
+  async deletePermohonan(id: number | string): Promise<ApiEnvelope<null>> {
+    const response = await api.delete<ApiEnvelope<null>>(
       `/v1/pemohon/permohonan/${id}`
     );
     return response.data;

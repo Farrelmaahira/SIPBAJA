@@ -114,17 +114,17 @@ export function usePemohonDashboard(
         if (data.ringkasan) {
           setRingkasan(data.ringkasan);
         }
-        if (data.permohonanAktif) {
-          setPermohonanAktif(data.permohonanAktif);
+        if (data.permohonan_aktif) {
+          setPermohonanAktif(data.permohonan_aktif);
         }
-        if (data.statistikBulanan) {
-          setStatistikBulanan(data.statistikBulanan);
+        if (data.statistik_bulanan) {
+          setStatistikBulanan(data.statistik_bulanan);
         }
-        if (data.statistikTahunan) {
-          setStatistikTahunan(data.statistikTahunan);
+        if (data.statistik_tahunan) {
+          setStatistikTahunan(data.statistik_tahunan);
         }
-        if (data.tahunAktif) {
-          setTahunAktif(data.tahunAktif);
+        if (data.tahun_aktif) {
+          setTahunAktif(data.tahun_aktif);
         }
       }
     } catch (error: unknown) {
@@ -160,14 +160,14 @@ export function usePemohonDashboard(
       const data = await pemohonService.getDashboard({ tahun });
 
       if (data) {
-        if (data.statistikBulanan) {
-          setStatistikBulanan(data.statistikBulanan);
+        if (data.statistik_bulanan) {
+          setStatistikBulanan(data.statistik_bulanan);
         }
-        if (data.statistikTahunan) {
-          setStatistikTahunan(data.statistikTahunan);
+        if (data.statistik_tahunan) {
+          setStatistikTahunan(data.statistik_tahunan);
         }
-        if (data.tahunAktif) {
-          setTahunAktif(data.tahunAktif);
+        if (data.tahun_aktif) {
+          setTahunAktif(data.tahun_aktif);
         } else {
           setTahunAktif(tahun);
         }

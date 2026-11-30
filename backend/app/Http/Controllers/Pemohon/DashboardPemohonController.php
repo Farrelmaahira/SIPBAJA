@@ -18,12 +18,12 @@ class DashboardPemohonController extends Controller
         $user = $request->user();
         $tahun = $request->tahun();
 
-        return response()->json([
+        return $this->successResponse([
             'ringkasan' => $this->dashboardService->ringkasan($user),
-            'permohonanAktif' => $this->dashboardService->permohonanAktif($user),
-            'statistikBulanan' => $this->dashboardService->statistikPerBulan($user, $tahun),
-            'statistikTahunan' => $this->dashboardService->statistikPerTahun($user, $tahun),
-            'tahunAktif' => $tahun,
-        ]);
+            'permohonan_aktif' => $this->dashboardService->permohonanAktif($user),
+            'statistik_bulanan' => $this->dashboardService->statistikPerBulan($user, $tahun),
+            'statistik_tahunan' => $this->dashboardService->statistikPerTahun($user, $tahun),
+            'tahun_aktif' => $tahun,
+        ], 'Data dashboard pemohon berhasil dimuat.');
     }
 }

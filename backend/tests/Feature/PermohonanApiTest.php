@@ -43,9 +43,14 @@ class PermohonanApiTest extends TestCase
         $response = $this->actingAs($pemohon, 'sanctum')->getJson('/api/v1/pemohon/permohonan');
 
         $response->assertStatus(200)
+            ->assertJsonPath('status', 200)
             ->assertJsonStructure([
-                'permohonanList',
+                'message',
+                'data',
+                'meta',
+                'links',
                 'filters',
+                'status',
             ]);
     }
 
@@ -64,10 +69,23 @@ class PermohonanApiTest extends TestCase
         ]);
 
         $response->assertStatus(201)
+            ->assertJsonPath('status', 201)
             ->assertJsonStructure([
                 'message',
-                'permohonan',
+                'data' => [
+                    'id',
+                    'nomor_surat',
+                    'judul',
+                    'estimasi_anggaran',
+                    'status',
+                    'created_at',
+                ],
+                'status',
             ]);
+
+        $this->assertIsInt($response->json('data.estimasi_anggaran'));
+        $this->assertSame(45000000, $response->json('data.estimasi_anggaran'));
+        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T/', (string) $response->json('data.created_at'));
 
         $this->assertDatabaseHas('permohonan', [
             'judul' => 'Pengadaan Laptop Laboratorium Baru',
@@ -98,7 +116,7 @@ class PermohonanApiTest extends TestCase
             'file_dokumen' => $file,
         ]);
         $storeRes->assertStatus(201);
-        $permohonanId = $storeRes->json('permohonan.id');
+        $permohonanId = $storeRes->json('data.id');
 
         $downloadRes = $this->actingAs($pemohon, 'sanctum')->get("/api/v1/pemohon/permohonan/{$permohonanId}/dokumen");
         $downloadRes->assertStatus(200);

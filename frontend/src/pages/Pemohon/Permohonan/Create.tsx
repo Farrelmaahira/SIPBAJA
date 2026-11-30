@@ -1,8 +1,8 @@
 import { useState, type FC, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import axios from 'axios';
 import { useAuth } from '../../../hooks/useAuth';
 import pemohonService from '../../../services/pemohonService';
+import { extractServerErrors } from '../../../utils/fileValidation';
 import PemohonPermohonanCreateTemplate from '../../../components/templates/Pemohon/PemohonPermohonanCreateTemplate';
 import type {
   PermohonanFormData,
@@ -45,14 +45,11 @@ export const PermohonanCreate: FC = () => {
       await pemohonService.storePermohonan(formData);
       navigate('/pemohon/permohonan');
     } catch (err: unknown) {
-      if (axios.isAxiosError(err) && err.response?.data?.errors) {
-        const valErrors: PermohonanFormErrors = {};
-        Object.entries(err.response.data.errors).forEach(([field, msg]) => {
-          (valErrors as any)[field] = Array.isArray(msg) ? msg[0] : String(msg);
-        });
-        setErrors(valErrors);
+      const { message, fieldErrors } = extractServerErrors(err);
+      if (Object.keys(fieldErrors).length > 0) {
+        setErrors(fieldErrors as PermohonanFormErrors);
       } else {
-        setErrors({ judul: 'Gagal mengirim permohonan. Periksa kembali form isian.' });
+        setErrors({ judul: message || 'Gagal mengirim permohonan. Periksa kembali form isian.' });
       }
     } finally {
       setProcessing(false);

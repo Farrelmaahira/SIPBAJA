@@ -16,7 +16,7 @@ import TrackingPengadaanCard from '../../organisms/TrackingPengadaanCard';
 import { PermohonanInfoSection } from '../../organisms/PermohonanInfoSection';
 import pemohonService from '../../../services/pemohonService';
 import { PEMOHON_NAV_ITEMS } from '../../../constants/pemohonNav';
-import { formatTanggal } from '../../../utils/formatPermohonan';
+import { formatIsoDate } from '../../../utils/formatDate';
 import type { PermohonanDetailInfo } from '../../../types/permohonan';
 import type { ProfilePillUser } from '../../molecules/ProfilePill';
 import type { DokumenItem } from '../../../types/dokumen';
@@ -280,7 +280,7 @@ export const PemohonPermohonanShowTemplate: FC<
                   <StatusPill status={permohonan.status} />
                 </div>
               }
-              description={`Nomor ${permohonan.nomor_surat || '-'} · Diajukan ${formatTanggal(permohonan.created_at)}`}
+              description={`Nomor ${permohonan.nomor_surat || '-'} · Diajukan ${formatIsoDate(permohonan.created_at)}`}
               ctaLabel="Kembali"
               ctaIcon={ArrowLeft}
               ctaVariant="translucent"
@@ -323,7 +323,7 @@ export const PemohonPermohonanShowTemplate: FC<
               nomorSurat={permohonan.nomor_surat}
               judul={permohonan.judul}
               unitNama={permohonan.unit_nama}
-              tanggal={formatTanggal(permohonan.created_at)}
+              tanggal={formatIsoDate(permohonan.created_at)}
               onViewNewTab={handleViewNewTab}
               onDownload={handleDownload}
               isViewingId={isViewingDocId}

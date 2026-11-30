@@ -1,5 +1,6 @@
 import type { FC } from 'react';
 import { AlertTriangle, RotateCcw } from 'lucide-react';
+import { formatIsoDate } from '../../utils/formatDate';
 import type { CatatanPenolakanData } from '../../types/permohonan';
 
 export interface CatatanPenolakanCardProps {
@@ -9,6 +10,12 @@ export interface CatatanPenolakanCardProps {
 
 export const CatatanPenolakanCard: FC<CatatanPenolakanCardProps> = ({ catatan, onRevisi }) => {
   if (!catatan) return null;
+
+  const formattedDiperiksaAt = catatan.diperiksa_at
+    ? /^\d{4}-\d{2}-\d{2}T/.test(catatan.diperiksa_at)
+      ? formatIsoDate(catatan.diperiksa_at, true)
+      : catatan.diperiksa_at
+    : null;
 
   return (
     <section
@@ -36,7 +43,7 @@ export const CatatanPenolakanCard: FC<CatatanPenolakanCardProps> = ({ catatan, o
         <div className="text-left sm:text-right text-xs text-[#5F6F6A]">
           <p className="font-semibold text-[#14201C]">{catatan.pemeriksa_peran || 'Tim Pemeriksa'}</p>
           <p className="text-[#8A9A95] mt-0.5">
-            {catatan.diperiksa_at ? `Diperiksa ${catatan.diperiksa_at}` : 'Pemeriksaan selesai'}
+            {formattedDiperiksaAt ? `Diperiksa ${formattedDiperiksaAt}` : 'Pemeriksaan selesai'}
           </p>
         </div>
       </div>

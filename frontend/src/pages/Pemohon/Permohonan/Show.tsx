@@ -27,8 +27,8 @@ export const PermohonanShow: FC = () => {
     setErrorMessage('');
 
     try {
-      const res = await pemohonService.getPermohonanDetail(id, signal);
-      setPermohonan(res.permohonan);
+      const data = await pemohonService.getPermohonanDetail(id, signal);
+      setPermohonan(data);
     } catch (err: unknown) {
       if (signal?.aborted) return;
       setHasError(true);
