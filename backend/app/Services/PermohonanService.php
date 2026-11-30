@@ -1208,7 +1208,7 @@ class PermohonanService
             'pemeriksa_nama' => $approvalPerencanaan?->Actor?->nama ?? $approvalPerencanaan?->Actor?->name ?? null,
             'pemeriksa_peran' => $approvalPerencanaan ? 'Tim Perencanaan' : null,
             'tanggal' => $approvalPerencanaan?->created_at
-                ? Carbon::parse($approvalPerencanaan->created_at)->translatedFormat('d F Y, H:i')
+                ? Carbon::parse($approvalPerencanaan->created_at)->toIso8601String()
                 : null,
             'catatan' => $approvalPerencanaan?->alasan ?? null,
         ];
@@ -1242,7 +1242,7 @@ class PermohonanService
                 $catatanPenolakan = [
                     'pemeriksa_peran' => $peranMap[(string) $penolakan->tahap] ?? (string) $penolakan->tahap,
                     'diperiksa_at' => $penolakan->created_at
-                        ? Carbon::parse($penolakan->created_at)->translatedFormat('d M Y, H:i')
+                        ? Carbon::parse($penolakan->created_at)->toIso8601String()
                         : null,
                     'alasan' => $penolakan->alasan,
                 ];

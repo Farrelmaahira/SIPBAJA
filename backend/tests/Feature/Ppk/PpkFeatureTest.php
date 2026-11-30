@@ -58,12 +58,19 @@ class PpkFeatureTest extends TestCase
             ->getJson('/api/v1/ppk/dashboard');
 
         $response->assertStatus(200)
+            ->assertJsonPath('status', 200)
             ->assertJsonStructure([
-                'stats' => ['total', 'menunggu', 'disetujui', 'ditolak'],
-                'pengajuanTerbaru',
-                'permohonanTerbaru',
-                'recentNotifications',
-                'unreadNotificationsCount',
+                'message',
+                'data' => [
+                    'stats' => ['total', 'menunggu', 'disetujui', 'ditolak'],
+                    'pengajuan_terbaru',
+                    'permohonan_terbaru',
+                    'statistik_bulanan',
+                    'statistik_tahunan',
+                    'recent_notifications',
+                    'unread_notifications_count',
+                ],
+                'status',
             ]);
     }
 
@@ -87,17 +94,28 @@ class PpkFeatureTest extends TestCase
             ->getJson('/api/v1/ppk/permohonan');
 
         $listResponse->assertStatus(200)
-            ->assertJsonStructure(['data', 'meta']);
+            ->assertJsonPath('status', 200)
+            ->assertJsonStructure([
+                'message',
+                'data',
+                'meta' => ['current_page', 'per_page', 'total', 'last_page', 'from', 'to'],
+                'links' => ['first', 'prev', 'next', 'last'],
+                'filters',
+                'status',
+            ]);
 
         $detailResponse = $this->actingAs($this->ppkUser, 'sanctum')
             ->getJson("/api/v1/ppk/permohonan/{$permohonan->id}");
 
         $detailResponse->assertStatus(200)
+            ->assertJsonPath('status', 200)
             ->assertJsonStructure([
+                'message',
                 'data' => [
                     'permohonan',
                     'dokumen_permohonan',
                 ],
+                'status',
             ]);
     }
 
@@ -325,27 +343,29 @@ class PpkFeatureTest extends TestCase
         $list = $this->actingAs($this->ppkUser, 'sanctum')
             ->getJson('/api/v1/ppk/pengajuan?per_page=100');
 
-        $list->assertOk();
-        $row = collect($list->json('pengajuan.data'))->firstWhere('id', $pengadaan->id);
+        $list->assertOk()
+            ->assertJsonPath('status', 200);
+        $row = collect($list->json('data'))->firstWhere('id', $pengadaan->id);
         $this->assertNotNull($row);
-        $this->assertSame(30000000.0, (float) $row['nominal']);
+        $this->assertSame(30000000, $row['nominal']);
 
         $dashboard = $this->actingAs($this->ppkUser, 'sanctum')
             ->getJson('/api/v1/ppk/dashboard');
 
-        $dashboard->assertOk();
-        $dashboardRow = collect($dashboard->json('pengajuanTerbaru'))->firstWhere('id', $pengadaan->id);
+        $dashboard->assertOk()
+            ->assertJsonPath('status', 200);
+        $dashboardRow = collect($dashboard->json('data.pengajuan_terbaru'))->firstWhere('id', $pengadaan->id);
         $this->assertNotNull($dashboardRow);
-        $this->assertSame(30000000.0, (float) $dashboardRow['nominal']);
+        $this->assertSame(30000000, $dashboardRow['nominal']);
 
         Kontrak::where('pengadaan_id', $pengadaan->id)->delete();
 
         $listTanpaKontrak = $this->actingAs($this->ppkUser, 'sanctum')
             ->getJson('/api/v1/ppk/pengajuan?per_page=100');
 
-        $rowTanpaKontrak = collect($listTanpaKontrak->json('pengajuan.data'))->firstWhere('id', $pengadaan->id);
+        $rowTanpaKontrak = collect($listTanpaKontrak->json('data'))->firstWhere('id', $pengadaan->id);
         $this->assertNotNull($rowTanpaKontrak);
-        $this->assertSame(0.0, (float) $rowTanpaKontrak['nominal']);
+        $this->assertSame(0, $rowTanpaKontrak['nominal']);
     }
 
     public function test_ppk_can_view_pengadaan_list_and_review(): void
@@ -360,19 +380,55 @@ class PpkFeatureTest extends TestCase
             ->getJson('/api/v1/ppk/pengajuan');
 
         $listResponse->assertStatus(200)
-            ->assertJsonStructure(['pengajuan', 'filters']);
+            ->assertJsonPath('status', 200)
+            ->assertJsonStructure([
+                'message',
+                'data',
+                'meta' => ['current_page', 'per_page', 'total', 'last_page', 'from', 'to'],
+                'links' => ['first', 'prev', 'next', 'last'],
+                'filters',
+                'recent_notifications',
+                'unread_notifications_count',
+                'status',
+            ]);
 
         $reviewResponse = $this->actingAs($this->ppkUser, 'sanctum')
             ->getJson("/api/v1/ppk/pengajuan/{$pengadaan->id}/review");
 
         $reviewResponse->assertStatus(200)
+            ->assertJsonPath('status', 200)
+            ->assertJsonMissingPath('detail')
             ->assertJsonStructure([
-                'detail' => [
+                'message',
+                'data' => [
                     'pengadaan',
                     'dokumen_permohonan',
                     'dokumen_pengadaan',
+                    'memo_permohonan',
                     'mak_list',
+                    'tracking',
+                    'recent_notifications',
+                    'unread_notifications_count',
                 ],
+                'status',
+            ]);
+    }
+
+    public function test_ppk_can_view_profil_with_snake_case_user(): void
+    {
+        $response = $this->actingAs($this->ppkUser, 'sanctum')
+            ->getJson('/api/v1/ppk/profil');
+
+        $response->assertOk()
+            ->assertJsonPath('status', 200)
+            ->assertJsonStructure([
+                'message',
+                'data' => [
+                    'user' => ['id', 'nama', 'email', 'role', 'unit', 'is_active'],
+                    'recent_notifications',
+                    'unread_notifications_count',
+                ],
+                'status',
             ]);
     }
 

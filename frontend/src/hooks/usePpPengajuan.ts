@@ -93,9 +93,9 @@ export function usePpPengajuan(basePath = '/pp'): UsePpPengajuanResult {
     };
   }, [submittedSearch, selectedStatuses, selectedBulan, selectedTahun, currentPage, reloadToken]);
 
-  const items = data?.pengajuan?.data || [];
-  const totalCount = data?.pengajuan?.total || 0;
-  const lastPage = data?.pengajuan?.last_page || 1;
+  const items = data?.data || [];
+  const totalCount = data?.meta?.total || 0;
+  const lastPage = data?.meta?.last_page || 1;
 
   return {
     items,

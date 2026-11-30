@@ -1,3 +1,4 @@
+import type { ApiEnvelope, PaginatedApiResponse } from './api';
 import type { NotificationItem } from './notification';
 import type { CatatanPerencanaanData, Bidang2PermohonanMakItem } from './bidang2';
 import type {
@@ -91,15 +92,17 @@ export interface PpkPermohonanDetailPayload {
   mak_list?: Bidang2PermohonanMakItem[];
 }
 
-export interface PpkDashboardResponse {
+export interface PpkDashboardData {
   stats?: PpkDashboardStats;
-  pengajuanTerbaru?: PpPengadaanItem[];
-  permohonanTerbaru?: PpkPermohonanItem[];
-  statistikBulanan?: { bulan: number; disetujui: number; ditolak: number }[];
-  statistikTahunan?: { tahun: number; disetujui: number; ditolak: number }[];
-  recentNotifications?: NotificationItem[];
-  unreadNotificationsCount?: number;
+  pengajuan_terbaru?: PpPengadaanItem[];
+  permohonan_terbaru?: PpkPermohonanItem[];
+  statistik_bulanan?: { bulan: number; disetujui: number; ditolak: number }[];
+  statistik_tahunan?: { tahun: number; disetujui: number; ditolak: number }[];
+  recent_notifications?: NotificationItem[];
+  unread_notifications_count?: number;
 }
+
+export type PpkDashboardResponse = ApiEnvelope<PpkDashboardData>;
 
 export interface PpkPengajuanFilters {
   q?: string;
@@ -113,43 +116,21 @@ export interface PpkPengajuanFilters {
   per_page?: number;
 }
 
-export interface PpkPengajuanListResponse {
-  pengajuan?: {
-    data?: PpPengadaanItem[];
-    current_page?: number;
-    last_page?: number;
-    per_page?: number;
-    total?: number;
-  };
-  data?: PpPengadaanItem[];
+export interface PpkPengajuanListResponse extends PaginatedApiResponse<PpPengadaanItem> {
   filters?: PpkPengajuanFilters;
-  recentNotifications?: NotificationItem[];
-  unreadNotificationsCount?: number;
+  recent_notifications?: NotificationItem[];
+  unread_notifications_count?: number;
 }
 
-export interface PpkPermohonanListResponse {
-  message?: string;
-  data?: PpkPermohonanItem[];
-  meta?: PpPaginationMeta;
+export interface PpkPermohonanListResponse extends PaginatedApiResponse<PpkPermohonanItem> {
   filters?: PpkPengajuanFilters;
 }
 
-export interface PpkPermohonanDetailResponse {
-  message?: string;
-  data?: PpkPermohonanDetailPayload;
-}
+export type PpkPermohonanDetailResponse = ApiEnvelope<PpkPermohonanDetailPayload>;
 
-export interface PpkPengajuanDetailResponse {
-  detail?: PpPengadaanDetailPayload;
-  data?: PpPengadaanDetailPayload;
-  recentNotifications?: NotificationItem[];
-  unreadNotificationsCount?: number;
-}
+export type PpkPengajuanDetailResponse = ApiEnvelope<PpPengadaanDetailPayload>;
 
-export interface PpkActionResponse {
-  message: string;
-  data?: PpPengadaanItem | PpkPermohonanItem;
-}
+export type PpkActionResponse = ApiEnvelope<PpPengadaanItem | PpkPermohonanItem | null>;
 
 export interface PpkTableRow {
   id: number;

@@ -1,4 +1,6 @@
 import api from './api';
+import type { ApiEnvelope } from '../types/api';
+import type { PpbjPembayaranContext } from '../types/ppbj';
 import type {
   PpkActionResponse,
   PpkDashboardResponse,
@@ -128,8 +130,8 @@ export const rejectPengadaan = async (
 export const getPembayaranReview = async (
   id: number | string,
   signal?: AbortSignal
-): Promise<any> => {
-  const response = await api.get<{ success: boolean; data: any }>(
+): Promise<PpbjPembayaranContext> => {
+  const response = await api.get<ApiEnvelope<PpbjPembayaranContext>>(
     `/v1/ppk/pengajuan/${id}/pembayaran-review`,
     { signal }
   );

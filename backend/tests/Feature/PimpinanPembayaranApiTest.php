@@ -57,6 +57,8 @@ class PimpinanPembayaranApiTest extends TestCase
             'created_by' => $this->ppbjUser->id,
             'nomor_surat' => 'SRT/TEST/2026/01',
             'judul' => 'Pengadaan Fasilitas Lab Komputer',
+            'ringkasan_tujuan' => 'Pengadaan fasilitas lab komputer untuk praktikum mahasiswa.',
+            'estimasi_anggaran' => 75000000,
             'status' => 'disetujui',
         ]);
 
@@ -166,7 +168,7 @@ class PimpinanPembayaranApiTest extends TestCase
         );
 
         $response->assertStatus(422)
-            ->assertJsonValidationErrors(['memo']);
+            ->assertJsonValidationErrors(['memo'], 'data.errors');
     }
 
     public function test_ppk_can_reject_pembayaran_with_mandatory_alasan(): void
@@ -197,7 +199,7 @@ class PimpinanPembayaranApiTest extends TestCase
         );
 
         $response->assertStatus(422)
-            ->assertJsonValidationErrors(['alasan']);
+            ->assertJsonValidationErrors(['alasan'], 'data.errors');
     }
 
     public function test_other_party_is_locked_when_one_party_has_rejected(): void
@@ -243,14 +245,17 @@ class PimpinanPembayaranApiTest extends TestCase
             route('api.ppk.pengajuan.pembayaran.review', ['pengadaan' => $this->pengadaan->id])
         );
         $resPpk->assertOk()
-            ->assertJsonPath('success', true)
+            ->assertJsonPath('status', 200)
+            ->assertJsonMissingPath('success')
             ->assertJsonStructure([
+                'message',
                 'data' => [
                     'pembayaran',
                     'dokumen_tagihan',
                     'approvals',
                     'dokumen_riwayat',
                 ],
+                'status',
             ]);
     }
 }

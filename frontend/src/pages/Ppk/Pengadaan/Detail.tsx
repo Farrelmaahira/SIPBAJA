@@ -67,10 +67,11 @@ export const PpkPengadaanDetail: FC<PpkPengadaanDetailProps> = ({
           return;
         }
 
-        setDetail(res.detail ?? res.data ?? {});
-        if (res.recentNotifications) setRecentNotifications(res.recentNotifications);
-        if (res.unreadNotificationsCount !== undefined) {
-          setUnreadNotificationsCount(res.unreadNotificationsCount);
+        const payload = res.data ?? {};
+        setDetail(payload);
+        if (payload.recent_notifications) setRecentNotifications(payload.recent_notifications);
+        if (payload.unread_notifications_count !== undefined) {
+          setUnreadNotificationsCount(payload.unread_notifications_count);
         }
       })
       .catch((err: unknown) => {

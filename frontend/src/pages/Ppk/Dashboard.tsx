@@ -17,7 +17,7 @@ export const PpkDashboard: FC = () => {
 
   const stats: PpkDashboardStats = data?.stats || {};
 
-  const permohonanRows: PpkTableRow[] = (data?.permohonanTerbaru || []).map((item: PpkPermohonanItem) => {
+  const permohonanRows: PpkTableRow[] = (data?.permohonan_terbaru || []).map((item: PpkPermohonanItem) => {
     const unit = item.unit || item.Unit;
     return {
       id: item.id,
@@ -31,7 +31,7 @@ export const PpkDashboard: FC = () => {
     };
   });
 
-  const pengadaanRows: PpkTableRow[] = (data?.pengajuanTerbaru || []).map((item: PpPengadaanItem) => {
+  const pengadaanRows: PpkTableRow[] = (data?.pengajuan_terbaru || []).map((item: PpPengadaanItem) => {
     const permohonan = item.permohonan || item.Permohonan;
     const unit = permohonan?.unit || permohonan?.Unit;
     return {
@@ -48,7 +48,7 @@ export const PpkDashboard: FC = () => {
 
   const chartData = useMemo<ChartDatum[] | undefined>(() => {
     if (viewMode === 'tahun') {
-      const list = data?.statistikTahunan;
+      const list = data?.statistik_tahunan;
       if (!list || list.length === 0) return undefined;
       return list.map((item) => ({
         bulan: item.tahun,
@@ -57,7 +57,7 @@ export const PpkDashboard: FC = () => {
         ditolak: item.ditolak,
       }));
     }
-    const list = data?.statistikBulanan;
+    const list = data?.statistik_bulanan;
     if (!list || list.length === 0) return undefined;
     return list.map((item) => ({
       bulan: item.bulan,
@@ -65,7 +65,7 @@ export const PpkDashboard: FC = () => {
       disetujui: item.disetujui,
       ditolak: item.ditolak,
     }));
-  }, [viewMode, data?.statistikBulanan, data?.statistikTahunan]);
+  }, [viewMode, data?.statistik_bulanan, data?.statistik_tahunan]);
 
   return (
     <PpkDashboardTemplate
@@ -78,8 +78,8 @@ export const PpkDashboard: FC = () => {
       onViewModeChange={setViewMode}
       isLoading={isLoading}
       errorMessage={error ?? undefined}
-      recentNotifications={data?.recentNotifications || []}
-      unreadNotificationsCount={data?.unreadNotificationsCount || 0}
+      recentNotifications={data?.recent_notifications || []}
+      unreadNotificationsCount={data?.unread_notifications_count || 0}
     />
   );
 };

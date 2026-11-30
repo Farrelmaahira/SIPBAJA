@@ -143,13 +143,17 @@ class PengadaanReviewPpkApiTest extends TestCase
             ->getJson("/api/v1/ppk/pengajuan/{$pengadaan->id}/review");
 
         $response->assertStatus(200)
+            ->assertJsonPath('status', 200)
+            ->assertJsonMissingPath('detail')
             ->assertJsonStructure([
-                'detail' => [
+                'message',
+                'data' => [
                     'pengadaan',
                     'dokumen_permohonan',
                     'dokumen_pengadaan',
                     'mak_list',
                 ],
+                'status',
             ]);
     }
 
@@ -162,12 +166,16 @@ class PengadaanReviewPpkApiTest extends TestCase
             ->getJson("/api/v1/ppk/pengajuan/{$pengadaan->id}/review");
 
         $response->assertStatus(200)
+            ->assertJsonPath('status', 200)
+            ->assertJsonMissingPath('detail')
             ->assertJsonStructure([
-                'detail' => [
+                'message',
+                'data' => [
                     'pengadaan',
                     'dokumen_permohonan',
                     'dokumen_pengadaan',
                 ],
+                'status',
             ]);
     }
 
@@ -204,7 +212,7 @@ class PengadaanReviewPpkApiTest extends TestCase
             ]);
 
         $response->assertStatus(422)
-            ->assertJsonValidationErrors(['alasan']);
+            ->assertJsonValidationErrors(['alasan'], 'data.errors');
     }
 
     public function test_fr51_ppk_can_reject_document_with_specific_reason(): void

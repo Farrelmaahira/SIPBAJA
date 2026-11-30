@@ -760,9 +760,41 @@ class PengadaanService
      */
     private function pasangNominalKontrak(Pengadaan $pengadaan): Pengadaan
     {
-        $pengadaan->nominal = (float) ($pengadaan->Kontrak?->nominal_kontrak ?? 0);
+        $pengadaan->nominal = (int) ($pengadaan->Kontrak?->nominal_kontrak ?? 0);
 
         return $pengadaan;
+    }
+
+    /**
+     * Normalize monetary fields recursively to integer Rupiah values.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function normalizeNominalsToInt(array $data): array
+    {
+        $monetaryKeys = [
+            'estimasi_anggaran',
+            'nominal',
+            'nominal_kontrak',
+            'nominal_rencana',
+            'min_nominal',
+            'max_nominal',
+            'total_anggaran',
+            'pagu',
+            'total_kontrak',
+            'total_dibayar',
+        ];
+
+        foreach ($data as $key => $value) {
+            if (is_array($value)) {
+                $data[$key] = self::normalizeNominalsToInt($value);
+            } elseif (in_array($key, $monetaryKeys, true) && $value !== null && is_numeric($value)) {
+                $data[$key] = (int) $value;
+            }
+        }
+
+        return $data;
     }
 
     /**
@@ -908,6 +940,36 @@ class PengadaanService
     public function getProfilPengguna(User $user): User
     {
         return $user->load(['Role', 'Unit']);
+    }
+
+    /**
+     * Format user profile payload with snake_case keys and ISO 8601 timestamps.
+     *
+     * @return array<string, mixed>
+     */
+    public function formatProfilUser(User $user): array
+    {
+        $loaded = $this->getProfilPengguna($user);
+
+        return [
+            'id' => $loaded->id,
+            'nama' => $loaded->nama,
+            'email' => $loaded->email,
+            'role_id' => $loaded->role_id,
+            'unit_id' => $loaded->unit_id,
+            'is_active' => (bool) ($loaded->isActive ?? true),
+            'role' => $loaded->Role ? [
+                'id' => $loaded->Role->id,
+                'nama' => $loaded->Role->nama,
+            ] : null,
+            'unit' => $loaded->Unit ? [
+                'id' => $loaded->Unit->id,
+                'kode' => $loaded->Unit->kode,
+                'nama' => $loaded->Unit->nama,
+            ] : null,
+            'created_at' => $loaded->created_at?->toIso8601String(),
+            'updated_at' => $loaded->updated_at?->toIso8601String(),
+        ];
     }
 
     public function paginatePengadaanPpbj(array $filters = [], int $perPage = 10): LengthAwarePaginator

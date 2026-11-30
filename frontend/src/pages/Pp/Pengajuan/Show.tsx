@@ -55,11 +55,11 @@ export const PpPengajuanShow: FC<PpShowProps> = ({
     ppService
       .getPengajuanDetail(id, basePath, controller.signal)
       .then((res) => {
-        const payload = res.detail || res.data || {};
+        const payload = res.data || {};
         setDetail(payload);
-        if (res.recentNotifications) setNotifications(res.recentNotifications);
-        if (res.unreadNotificationsCount !== undefined) {
-          setUnreadCount(res.unreadNotificationsCount);
+        if (payload.recent_notifications) setNotifications(payload.recent_notifications);
+        if (payload.unread_notifications_count !== undefined) {
+          setUnreadCount(payload.unread_notifications_count);
         }
       })
       .catch((err: unknown) => {

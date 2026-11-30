@@ -200,12 +200,17 @@ class DashboardApiTest extends TestCase
         $response = $this->actingAs($pp, 'sanctum')->getJson('/api/v1/pp/dashboard');
 
         $response->assertStatus(200)
+            ->assertJsonPath('status', 200)
             ->assertJsonStructure([
-                'stats',
-                'chart',
-                'pengadaanPerluReview',
-                'recentNotifications',
-                'unreadNotificationsCount',
+                'message',
+                'data' => [
+                    'stats',
+                    'chart',
+                    'pengadaan_perlu_review',
+                    'recent_notifications',
+                    'unread_notifications_count',
+                ],
+                'status',
             ]);
     }
 
@@ -216,11 +221,19 @@ class DashboardApiTest extends TestCase
         $response = $this->actingAs($ppk, 'sanctum')->getJson('/api/v1/ppk/dashboard');
 
         $response->assertStatus(200)
+            ->assertJsonPath('status', 200)
             ->assertJsonStructure([
-                'stats',
-                'pengajuanTerbaru',
-                'recentNotifications',
-                'unreadNotificationsCount',
+                'message',
+                'data' => [
+                    'stats',
+                    'pengajuan_terbaru',
+                    'permohonan_terbaru',
+                    'statistik_bulanan',
+                    'statistik_tahunan',
+                    'recent_notifications',
+                    'unread_notifications_count',
+                ],
+                'status',
             ]);
     }
 

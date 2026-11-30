@@ -1,16 +1,16 @@
 import { useState, useEffect, useCallback } from 'react';
 import ppkService from '../services/ppkService';
-import type { PpkDashboardResponse } from '../types/ppk';
+import type { PpkDashboardData } from '../types/ppk';
 
 export interface UsePpkDashboardResult {
-  data: PpkDashboardResponse | null;
+  data: PpkDashboardData | null;
   isLoading: boolean;
   error: string | null;
   refetch: () => void;
 }
 
 export function usePpkDashboard(): UsePpkDashboardResult {
-  const [data, setData] = useState<PpkDashboardResponse | null>(null);
+  const [data, setData] = useState<PpkDashboardData | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState<number>(0);
@@ -27,7 +27,7 @@ export function usePpkDashboard(): UsePpkDashboardResult {
     ppkService
       .getDashboard(controller.signal)
       .then((res) => {
-        setData(res);
+        setData(res.data ?? null);
       })
       .catch((err: unknown) => {
         if (!controller.signal.aborted) {

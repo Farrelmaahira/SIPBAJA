@@ -15,16 +15,15 @@ export const PpDashboard: FC = () => {
 
   const stats: PpDashboardStats = data?.stats || {};
   const chart: PpChartData | undefined = data?.chart;
-  const pengadaanPerluReview: PpPengadaanItem[] =
-    data?.pengadaanPerluReview || data?.pengadaan_perlu_review || [];
+  const pengadaanPerluReview: PpPengadaanItem[] = data?.pengadaan_perlu_review || [];
 
   return (
     <PpDashboardTemplate
       stats={stats}
       chart={chart}
       pengadaanPerluReview={pengadaanPerluReview}
-      recentNotifications={data?.recentNotifications || []}
-      unreadNotificationsCount={data?.unreadNotificationsCount || 0}
+      recentNotifications={data?.recent_notifications || []}
+      unreadNotificationsCount={data?.unread_notifications_count || 0}
       viewMode={viewMode}
       onViewModeChange={setViewMode}
       isLoading={isLoading}

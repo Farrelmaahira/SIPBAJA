@@ -1,5 +1,6 @@
 import type { DokumenItem } from '../types/dokumen';
 import type { CatatanPerencanaanData } from '../types/bidang2';
+import { formatIsoDate } from './formatDate';
 import type {
   PpkPermohonanDetailPayload,
   PpkPermohonanItem,
@@ -145,8 +146,20 @@ export function normalizePpkPermohonanDetail(
     dokumenList: detail.dokumen_permohonan ?? [],
     canDecide: decision.canDecide,
     decisionBlockedReason: decision.reason,
-    catatanPerencanaan,
-    catatanPenolakan: (detail as any).catatan_penolakan ?? null,
+    catatanPerencanaan: catatanPerencanaan
+      ? {
+          ...catatanPerencanaan,
+          tanggal: catatanPerencanaan.tanggal ? formatIsoDate(catatanPerencanaan.tanggal, true) : null,
+        }
+      : null,
+    catatanPenolakan: (detail as any).catatan_penolakan
+      ? {
+          ...(detail as any).catatan_penolakan,
+          diperiksa_at: (detail as any).catatan_penolakan.diperiksa_at
+            ? formatIsoDate((detail as any).catatan_penolakan.diperiksa_at, true)
+            : null,
+        }
+      : null,
   };
 }
 

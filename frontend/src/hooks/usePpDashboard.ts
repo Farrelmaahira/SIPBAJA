@@ -1,16 +1,16 @@
 import { useState, useEffect, useCallback } from 'react';
 import ppService from '../services/ppService';
-import type { PpDashboardResponse } from '../types/pp';
+import type { PpDashboardData } from '../types/pp';
 
 export interface UsePpDashboardResult {
-  data: PpDashboardResponse | null;
+  data: PpDashboardData | null;
   isLoading: boolean;
   error: string | null;
   refetch: () => void;
 }
 
 export function usePpDashboard(): UsePpDashboardResult {
-  const [data, setData] = useState<PpDashboardResponse | null>(null);
+  const [data, setData] = useState<PpDashboardData | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState<number>(0);
@@ -27,7 +27,7 @@ export function usePpDashboard(): UsePpDashboardResult {
     ppService
       .getDashboardData(controller.signal)
       .then((res) => {
-        setData(res);
+        setData(res.data ?? null);
       })
       .catch((err: unknown) => {
         if (!controller.signal.aborted) {
