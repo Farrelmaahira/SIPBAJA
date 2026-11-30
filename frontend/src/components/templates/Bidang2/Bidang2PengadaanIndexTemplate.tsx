@@ -1,4 +1,4 @@
-import type { FC, FormEvent } from 'react';
+import { useState, type FC, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import AppLayout from '../General/AppLayout';
 import HeroBanner from '../../organisms/HeroBanner';
@@ -6,6 +6,7 @@ import CrudTable, { type CrudColumn } from '../../organisms/CrudTable';
 import StatusPill from '../../atoms/StatusPill';
 import TableToolbar from '../../molecules/TableToolbar';
 import TableFooter from '../../molecules/TableFooter';
+import FilterPengajuanModal, { type FilterStatusOption } from '../../organisms/FilterPengajuanModal';
 import { BIDANG2_NAV_ITEMS } from '../../../constants/bidang2Nav';
 import { formatRupiah } from '../../../utils/formatters';
 import type { Bidang2TableItem } from '../../organisms/Bidang2PermohonanTable';
@@ -33,6 +34,14 @@ export interface Bidang2PengadaanIndexTemplateProps {
   onRetry?: () => void;
 }
 
+const BIDANG2_PENGADAAN_STATUS_OPTIONS: FilterStatusOption[] = [
+  { value: 'menunggu_review', label: 'Menunggu Review' },
+  { value: 'ditolak', label: 'Ditolak / Revisi' },
+  { value: 'diproses', label: 'Diproses' },
+  { value: 'pembayaran', label: 'Pembayaran' },
+  { value: 'selesai', label: 'Selesai' },
+];
+
 export const Bidang2PengadaanIndexTemplate: FC<Bidang2PengadaanIndexTemplateProps> = ({
   user,
   items,
@@ -41,10 +50,13 @@ export const Bidang2PengadaanIndexTemplate: FC<Bidang2PengadaanIndexTemplateProp
   searchQuery,
   onSearchChange,
   onSearchSubmit,
+  selectedStatuses = [],
+  onApplyFilter,
   pagination,
   onPageChange,
   onViewDetail,
 }) => {
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
   const columns: CrudColumn<Bidang2TableItem>[] = [
     {
       key: 'nomor_pengadaan',
@@ -105,7 +117,12 @@ export const Bidang2PengadaanIndexTemplate: FC<Bidang2PengadaanIndexTemplateProp
       onSearchChange={onSearchChange}
       onSearchSubmit={onSearchSubmit}
       searchPlaceholder="Cari nomor pengadaan atau judul..."
-      onResetFilters={() => onSearchChange('')}
+      onOpenFilter={onApplyFilter ? () => setIsFilterOpen(true) : undefined}
+      filterActiveCount={selectedStatuses.length}
+      onResetFilters={() => {
+        onSearchChange('');
+        onApplyFilter?.([]);
+      }}
       total={`${pagination.total} pengadaan`}
     />
   );
@@ -158,6 +175,16 @@ export const Bidang2PengadaanIndexTemplate: FC<Bidang2PengadaanIndexTemplateProp
           ]}
         />
       </div>
+
+      {onApplyFilter && (
+        <FilterPengajuanModal
+          isOpen={isFilterOpen}
+          onClose={() => setIsFilterOpen(false)}
+          selectedStatuses={selectedStatuses}
+          onApply={onApplyFilter}
+          options={BIDANG2_PENGADAAN_STATUS_OPTIONS}
+        />
+      )}
     </AppLayout>
   );
 };
