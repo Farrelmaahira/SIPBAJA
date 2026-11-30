@@ -1542,7 +1542,7 @@ Prefix Rute: `/api/v1/bidang-2`
           "versi": 3,
           "nama_asli": "RKAKL_TA_2026_Satker_Politeknik_v3.pdf",
           "updated_at": "2026-10-12T00:00:00.000000Z",
-          "download_url": "/api/v1/bidang-2/rkakl"
+          "download_url": "/api/v1/bidang-2/rkakl/dokumen"
         },
         "keputusan_bidang2": null
       },
@@ -1701,14 +1701,25 @@ Prefix Rute: `/api/v1/ppbj`
   - **Success Response (200 OK):**
     ```json
     {
-      "message": "Detail permohonan PPBJ berhasil diambil.",
+      "message": "Detail permohonan berhasil diambil.",
       "data": {
-        "id": 1,
-        "nomor_surat": "111-FFF-111",
-        "judul": "Pengadaan Komputer Lab",
-        "estimasi_anggaran": 185000000,
-        "status": "siap_pengadaan",
-        "paket_pengadaan": []
+        "permohonan": {
+          "id": 1,
+          "nomor_surat": "111-FFF-111",
+          "judul": "Pengadaan Komputer Lab",
+          "estimasi_anggaran": 185000000,
+          "status": "diproses_ppbj"
+        },
+        "bisa_dipecah": true,
+        "sudah_dikunci": false,
+        "sisa_anggaran": 185000000,
+        "total_nominal_paket": 0,
+        "available_mak": [],
+        "reference_data": {
+          "jenis": [],
+          "metode": [],
+          "level": []
+        }
       },
       "status": 200
     }
@@ -1896,15 +1907,15 @@ Prefix Rute: `/api/v1/pp`
     }
     ```
 - **Review Form:** `GET /api/v1/pp/pengajuan/{pengadaanId}/review`
-  - **Success Response (200 OK):** `{ "message": "Data form review pengadaan berhasil diambil.", "data": { "pengadaan": { "id": 1, "status": "menunggu_review_pp" } }, "status": 200 }`
+  - **Success Response (200 OK):** `{ "message": "Detail review pengadaan berhasil diambil.", "data": { "pengadaan": { "id": 1, "status": "review_pp" } }, "status": 200 }`
 
 #### 2. Persetujuan (Approve) Pengadaan oleh PP
 - **Method & URL:** `POST /api/v1/pp/pengajuan/{pengadaanId}/approve`
 - **Success Response (200 OK):**
   ```json
   {
-    "message": "Dokumen pengadaan berhasil disetujui dan diteruskan ke PPK.",
-    "data": { "id": 1, "status": "menunggu_review_ppk" },
+    "message": "Dokumen pengadaan berhasil diverifikasi dan diteruskan ke PPK.",
+    "data": { "id": 1, "status": "review_ppk" },
     "status": 200
   }
   ```
@@ -2109,7 +2120,7 @@ Prefix Rute: `/api/v1/ppk`
 
 #### 3. Approve & Reject Dokumen Pengadaan
 - **Review Form Pengadaan:** `GET /api/v1/ppk/pengajuan/{pengadaanId}/review`
-  - **Success Response (200 OK):** `{ "message": "Data form review pengadaan PPK berhasil diambil.", "data": { "pengadaan": { "id": 1, "status": "menunggu_review_ppk" } }, "status": 200 }`
+  - **Success Response (200 OK):** `{ "message": "Detail pengadaan berhasil diambil.", "data": { "pengadaan": { "id": 1, "status": "review_ppk" } }, "status": 200 }`
 - **Approve:** `POST /api/v1/ppk/pengajuan/{pengadaanId}/approve`
   - **Success Response (200 OK):** `{ "message": "Dokumen pengadaan berhasil disetujui oleh PPK dan diteruskan ke PPBJ.", "data": { "id": 1, "status": "disetujui_ppk" }, "status": 200 }`
 - **Reject:** `POST /api/v1/ppk/pengajuan/{pengadaanId}/reject`
@@ -2118,16 +2129,16 @@ Prefix Rute: `/api/v1/ppk`
 
 #### 4. Review & Persetujuan Dokumen Pembayaran
 - **Detail Form Pembayaran:** `GET /api/v1/ppk/pengajuan/{pengadaanId}/pembayaran`
-  - **Success Response (200 OK):** `{ "message": "Data form pembayaran berhasil diambil.", "data": { "pengadaan": { "id": 1, "status": "menunggu_persetujuan_pembayaran" } }, "status": 200 }`
+  - **Success Response (200 OK):** `{ "message": "Detail pengadaan berhasil diambil.", "data": { "pengadaan": { "id": 1, "status": "review_pembayaran" } }, "status": 200 }`
 - **Konteks Peninjauan Pembayaran (Read-Only):** `GET /api/v1/ppk/pengajuan/{pengadaanId}/pembayaran-review`
-  - **Success Response (200 OK):** `{ "message": "Konteks peninjauan pembayaran PPK berhasil diambil.", "data": { "pengadaan": { "id": 1 }, "dokumen_tagihan": [], "dokumen_legalitas": [] }, "status": 200 }`
+  - **Success Response (200 OK):** `{ "message": "Konteks peninjauan pembayaran berhasil diambil.", "data": { "pengadaan": { "id": 1 }, "dokumen_tagihan": [], "dokumen_legalitas": [] }, "status": 200 }`
 - **Unduh Dokumen Pengadaan (PPK):** `GET /api/v1/ppk/pengajuan/{pengadaanId}/dokumen/{dokumenId}`
   - **Success Response (200 OK):** File binary stream.
 - **Approve Pembayaran (Diperketat):** `POST /api/v1/ppk/pengajuan/{pengadaanId}/pembayaran/approve`
   - **Request Body (`multipart/form-data`):**
     - `memo`: Berkas wajib Memo Persetujuan Pembayaran (`pdf`, `jpg`, `jpeg`, `png`, maks. `10 MB`).
     - `catatan`: String opsional (maks. `1000` karakter).
-  - **Success Response (200 OK):** `{ "message": "Dokumen pembayaran beserta Memo Persetujuan berhasil disetujui.", "data": { "id": 1, "status": "siap_dibayar" }, "status": 200 }`
+  - **Success Response (200 OK):** `{ "message": "Dokumen pembayaran beserta Memo Persetujuan berhasil disetujui.", "data": { "id": 1, "status": "diteruskan" }, "status": 200 }`
   - **Error Response (`422 Unprocessable Content`):**
     ```json
     {
@@ -2461,14 +2472,13 @@ Prefix Rute: `/api/v1/notifications` (dan alias `/api/v1/notifikasi`)
   ```
 
 #### 3. Hitung Notifikasi Belum Dibaca
-- **Method & URL:** `GET /api/v1/notifications/unread-count`
+- **Method & URL:** `GET /api/v1/notifications/unread-count` (alias: `GET /api/v1/notifikasi/unread-count`)
 - **Success Response (200 OK):**
   ```json
   {
     "message": "Jumlah notifikasi belum dibaca berhasil diambil.",
     "data": {
-      "unread_count": 1,
-      "unread_notifications_count": 1
+      "unread_count": 1
     },
     "status": 200
   }

@@ -787,6 +787,12 @@ class PengadaanService
         ];
 
         foreach ($data as $key => $value) {
+            if ($key === 'isActive') {
+                $data['is_active'] = (bool) $value;
+                unset($data['isActive']);
+
+                continue;
+            }
             if (is_array($value)) {
                 $data[$key] = self::normalizeNominalsToInt($value);
             } elseif (in_array($key, $monetaryKeys, true) && $value !== null && is_numeric($value)) {
@@ -1390,7 +1396,7 @@ class PengadaanService
             $combinedEvents->push([
                 'id' => 'pgd-'.(int) $h->id,
                 'created_at' => $h->created_at,
-                'tanggal' => $h->created_at ? Carbon::parse($h->created_at)->format('d-m-Y H:i') : now()->format('d-m-Y H:i'),
+                'tanggal' => $h->created_at ? Carbon::parse($h->created_at)->toIso8601String() : now()->toIso8601String(),
                 'keterangan' => $keterangan,
                 'actor_nama' => "{$actorRole} - {$actorNama}",
                 'raw_id' => (int) $h->id,
@@ -1410,7 +1416,7 @@ class PengadaanService
             $combinedEvents->push([
                 'id' => 'prm-'.(int) $h->id,
                 'created_at' => $h->created_at,
-                'tanggal' => $h->created_at ? Carbon::parse($h->created_at)->format('d-m-Y H:i') : now()->format('d-m-Y H:i'),
+                'tanggal' => $h->created_at ? Carbon::parse($h->created_at)->toIso8601String() : now()->toIso8601String(),
                 'keterangan' => $keterangan,
                 'actor_nama' => $h->Actor?->nama ?? 'Sistem',
                 'raw_id' => (int) $h->id,
@@ -1450,7 +1456,7 @@ class PengadaanService
         if (empty($timeline)) {
             $timeline[] = [
                 'id' => 'init',
-                'tanggal' => $pengadaan->created_at ? Carbon::parse($pengadaan->created_at)->format('d-m-Y H:i') : now()->format('d-m-Y H:i'),
+                'tanggal' => $pengadaan->created_at ? Carbon::parse($pengadaan->created_at)->toIso8601String() : now()->toIso8601String(),
                 'keterangan' => 'Paket pengadaan diterbitkan dalam sistem SIPBAJA',
                 'actor_nama' => 'PPBJ',
                 'aktif' => true,

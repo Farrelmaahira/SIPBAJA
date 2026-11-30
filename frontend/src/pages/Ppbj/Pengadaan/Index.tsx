@@ -40,7 +40,9 @@ export const PpbjPengadaanIndex: FC = () => {
                 }
             })
             .finally(() => {
-                setIsLoading(false);
+                if (!signal?.aborted) {
+                    setIsLoading(false);
+                }
             });
     };
 
@@ -59,6 +61,15 @@ export const PpbjPengadaanIndex: FC = () => {
     const handleApplyFilter = (statuses: string[]) => {
         setCurrentPage(1);
         setSelectedStatuses(statuses);
+    };
+
+    const handleResetFilters = () => {
+        setSearchQuery('');
+        setSubmittedSearch('');
+        setSelectedBulan('');
+        setSelectedTahun('');
+        setSelectedStatuses([]);
+        setCurrentPage(1);
     };
 
     return (
@@ -87,6 +98,7 @@ export const PpbjPengadaanIndex: FC = () => {
             onOpenFilterModal={() => setFilterModalOpen(true)}
             onCloseFilterModal={() => setFilterModalOpen(false)}
             onApplyFilter={handleApplyFilter}
+            onResetFilters={handleResetFilters}
         />
     );
 };

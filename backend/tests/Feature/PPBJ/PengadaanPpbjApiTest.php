@@ -289,5 +289,24 @@ class PengadaanPpbjApiTest extends TestCase
             ->get("/api/v1/ppbj/pengadaan/{$pengadaan->id}/dokumen/{$dokumenPengadaan->id}?disposition=inline");
 
         $responsePengadaan->assertOk();
+
+        // Dokumen milik pengadaan/pembayaran lain harus ditolak dengan 404
+        $otherDokumen = Dokumen::create([
+            'ref_type' => 'pembayaran',
+            'ref_id' => 999999,
+            'tipe_dokumen' => 'tagihan_vendor',
+            'versi' => 1,
+            'nama_asli' => 'other_pembayaran.pdf',
+            'nama_hash' => 'dokumen/pembayaran/tagihan/other_pembayaran.pdf',
+            'mime_type' => 'application/pdf',
+            'ukuran_bytes' => 1024,
+            'uploaded_by' => $this->ppbjUser->id,
+        ]);
+
+        $this->actingAs($this->ppbjUser)
+            ->getJson("/api/v1/ppbj/pengadaan/{$pengadaan->id}/dokumen/{$otherDokumen->id}")
+            ->assertStatus(404)
+            ->assertJsonPath('status', 404)
+            ->assertJsonPath('data', null);
     }
 }

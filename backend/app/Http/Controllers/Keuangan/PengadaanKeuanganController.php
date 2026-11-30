@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Keuangan;
 
 use App\Http\Controllers\Controller;
 use App\Models\Dokumen;
+use App\Models\Pengadaan;
 use App\Services\KeuanganService;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -112,13 +113,35 @@ class PengadaanKeuanganController extends Controller
     {
         $disposition = $request->query('disposition') === 'inline' ? 'inline' : 'attachment';
 
-        if (! is_numeric($dokumenId)) {
+        if (! is_numeric($pengadaan) || ! is_numeric($dokumenId)) {
             return $this->errorResponse('Dokumen tidak ditemukan.', 404);
+        }
+
+        $pengadaanModel = Pengadaan::with(['Kontrak.RencanaPembayaran.Pembayaran', 'Penerimaan'])->find((int) $pengadaan);
+        if (! $pengadaanModel) {
+            return $this->errorResponse('Pengadaan tidak ditemukan.', 404);
         }
 
         $dokumen = Dokumen::find((int) $dokumenId);
         if (! $dokumen) {
             return $this->errorResponse('Dokumen tidak ditemukan.', 404);
+        }
+
+        $pembayaranIds = $pengadaanModel->Kontrak?->RencanaPembayaran?->pluck('Pembayaran.id')
+            ->filter()
+            ->map(fn ($id) => (int) $id)
+            ->all() ?? [];
+
+        $isPengadaanDoc = ($dokumen->ref_type === 'pengadaan' && (int) $dokumen->ref_id === (int) $pengadaanModel->id);
+        $isPermohonanDoc = ($dokumen->ref_type === 'permohonan' && (int) $dokumen->ref_id === (int) $pengadaanModel->permohonan_id);
+        $isPermohonanMemo = ($dokumen->ref_type === 'approval_permohonan' && (int) $dokumen->ref_id === (int) $pengadaanModel->permohonan_id);
+        $isKontrakDoc = ($dokumen->ref_type === 'kontrak' && (int) $dokumen->ref_id === (int) ($pengadaanModel->Kontrak?->id ?? 0));
+        $isPenerimaanDoc = ($dokumen->ref_type === 'penerimaan_barang' && (int) $dokumen->ref_id === (int) ($pengadaanModel->Penerimaan?->id ?? 0));
+        $isPembayaranDoc = ($dokumen->ref_type === 'pembayaran' && in_array((int) $dokumen->ref_id, $pembayaranIds, true));
+        $isApprovalMemo = ($dokumen->ref_type === 'approval_pembayaran' && ((int) $dokumen->ref_id === (int) $pengadaanModel->id || in_array((int) $dokumen->ref_id, $pembayaranIds, true)));
+
+        if (! $isPengadaanDoc && ! $isPermohonanDoc && ! $isPermohonanMemo && ! $isKontrakDoc && ! $isPenerimaanDoc && ! $isPembayaranDoc && ! $isApprovalMemo) {
+            return $this->errorResponse('Dokumen tidak berkaitan dengan pengadaan ini.', 404);
         }
 
         $possiblePaths = [

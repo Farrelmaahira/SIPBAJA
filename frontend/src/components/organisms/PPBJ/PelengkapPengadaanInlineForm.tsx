@@ -14,6 +14,7 @@ import {
 import type { PpbjSimpanKontrakPayload } from '../../../types/ppbj';
 import type { DokumenItem } from '../../../types/dokumen';
 import MoneyInput from '../../molecules/MoneyInput';
+import { toDateInputValue } from '../../../utils/formatDate';
 
 export interface PelengkapPengadaanInlineFormProps {
   initialVendorNama?: string;
@@ -101,7 +102,9 @@ export const PelengkapPengadaanInlineForm: FC<PelengkapPengadaanInlineFormProps>
 }) => {
   const [vendorNama, setVendorNama] = useState<string>(initialVendorNama);
   const [biayaRiil, setBiayaRiil] = useState<number | string>(initialBiayaRiil || '');
-  const [tanggalPengingat, setTanggalPengingat] = useState<string>(initialTanggalPengingat || '');
+  const [tanggalPengingat, setTanggalPengingat] = useState<string>(
+    toDateInputValue(initialTanggalPengingat)
+  );
 
   // Files terpilih (baru)
   const [selectedFiles, setSelectedFiles] = useState<Record<string, File | null>>({

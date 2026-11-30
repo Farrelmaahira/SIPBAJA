@@ -83,6 +83,7 @@ interface PpbjPengadaanIndexTemplateProps {
     onOpenFilterModal?: () => void;
     onCloseFilterModal?: () => void;
     onApplyFilter?: (statuses: string[]) => void;
+    onResetFilters?: () => void;
 }
 
 export const PpbjPengadaanIndexTemplate: FC<PpbjPengadaanIndexTemplateProps> = ({
@@ -106,6 +107,7 @@ export const PpbjPengadaanIndexTemplate: FC<PpbjPengadaanIndexTemplateProps> = (
     onOpenFilterModal,
     onCloseFilterModal,
     onApplyFilter,
+    onResetFilters,
 }) => {
 
     const columns: CrudColumn<PpbjPengadaanItem>[] = [
@@ -210,10 +212,14 @@ export const PpbjPengadaanIndexTemplate: FC<PpbjPengadaanIndexTemplateProps> = (
                                 selectedTahun={selectedTahun}
                                 onTahunChange={onTahunChange}
                                 onResetFilters={() => {
-                                    onSearchChange?.('');
-                                    onBulanChange?.('');
-                                    onTahunChange?.('');
-                                    onApplyFilter?.([]);
+                                    if (onResetFilters) {
+                                        onResetFilters();
+                                    } else {
+                                        onSearchChange?.('');
+                                        onBulanChange?.('');
+                                        onTahunChange?.('');
+                                        onApplyFilter?.([]);
+                                    }
                                 }}
                                 total={totalCount > 0 ? `${totalCount} permohonan` : undefined}
                             />

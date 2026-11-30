@@ -148,19 +148,24 @@ class PengadaanController extends Controller
      */
     public function downloadDokumen(Request $request, string $pengadaanId, string $dokumenId): StreamedResponse|JsonResponse
     {
-        $pengadaan = Pengadaan::with(['Kontrak', 'Penerimaan'])->findOrFail((int) $pengadaanId);
+        $pengadaan = Pengadaan::with(['Kontrak.RencanaPembayaran.Pembayaran', 'Penerimaan'])->findOrFail((int) $pengadaanId);
         $dokumen = Dokumen::findOrFail((int) $dokumenId);
+
+        $pembayaranIds = $pengadaan->Kontrak?->RencanaPembayaran?->pluck('Pembayaran.id')
+            ->filter()
+            ->map(fn ($id) => (int) $id)
+            ->all() ?? [];
 
         $isPengadaanDoc = ($dokumen->ref_type === 'pengadaan' && (int) $dokumen->ref_id === (int) $pengadaan->id);
         $isPermohonanDoc = ($dokumen->ref_type === 'permohonan' && (int) $dokumen->ref_id === (int) $pengadaan->permohonan_id);
         $isPermohonanMemo = ($dokumen->ref_type === 'approval_permohonan' && (int) $dokumen->ref_id === (int) $pengadaan->permohonan_id);
         $isKontrakDoc = ($dokumen->ref_type === 'kontrak' && (int) $dokumen->ref_id === (int) ($pengadaan->Kontrak?->id ?? 0));
         $isPenerimaanDoc = ($dokumen->ref_type === 'penerimaan_barang' && (int) $dokumen->ref_id === (int) ($pengadaan->Penerimaan?->id ?? 0));
-        $isPembayaranDoc = ($dokumen->ref_type === 'pembayaran');
-        $isApprovalMemo = ($dokumen->ref_type === 'approval_pembayaran');
+        $isPembayaranDoc = ($dokumen->ref_type === 'pembayaran' && in_array((int) $dokumen->ref_id, $pembayaranIds, true));
+        $isApprovalMemo = ($dokumen->ref_type === 'approval_pembayaran' && ((int) $dokumen->ref_id === (int) $pengadaan->id || in_array((int) $dokumen->ref_id, $pembayaranIds, true)));
 
         if (! $isPengadaanDoc && ! $isPermohonanDoc && ! $isPermohonanMemo && ! $isKontrakDoc && ! $isPenerimaanDoc && ! $isPembayaranDoc && ! $isApprovalMemo) {
-            abort(404, 'Dokumen tidak berkaitan dengan pengadaan ini.');
+            return $this->errorResponse('Dokumen tidak berkaitan dengan pengadaan ini.', 404);
         }
 
         $namaHash = basename($dokumen->nama_hash);
@@ -195,7 +200,7 @@ class PengadaanController extends Controller
         }
 
         if (! $path) {
-            return response()->json(['message' => 'Berkas fisik dokumen tidak ditemukan di server.'], 404);
+            return $this->errorResponse('Berkas fisik dokumen tidak ditemukan di server.', 404);
         }
 
         $disposition = $request->query('disposition') === 'inline' ? 'inline' : 'attachment';

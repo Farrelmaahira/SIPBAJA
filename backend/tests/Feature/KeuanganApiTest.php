@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Dokumen;
 use App\Models\JenisPengadaan;
 use App\Models\Kontrak;
 use App\Models\LevelPengadaan;
@@ -347,6 +348,30 @@ class KeuanganApiTest extends TestCase
         $response->assertStatus(404)
             ->assertJsonPath('status', 404)
             ->assertJsonPath('message', 'Dokumen tidak ditemukan.')
+            ->assertJsonPath('data', null);
+    }
+
+    public function test_download_dokumen_returns_404_when_dokumen_belongs_to_other_pengadaan(): void
+    {
+        $pengadaan = $this->createPengadaanWithKontrak();
+
+        $otherDokumen = Dokumen::create([
+            'ref_type' => 'pengadaan',
+            'ref_id' => 999999,
+            'tipe_dokumen' => 'dokumen_pengadaan',
+            'versi' => 1,
+            'nama_asli' => 'other.pdf',
+            'nama_hash' => 'dokumen/pengadaan/other.pdf',
+            'mime_type' => 'application/pdf',
+            'ukuran_bytes' => 1024,
+            'uploaded_by' => $this->keuanganUser()->id,
+        ]);
+
+        $response = $this->actingAs($this->keuanganUser(), 'sanctum')
+            ->getJson("/api/v1/keuangan/pengadaan/{$pengadaan->id}/dokumen/{$otherDokumen->id}");
+
+        $response->assertStatus(404)
+            ->assertJsonPath('status', 404)
             ->assertJsonPath('data', null);
     }
 

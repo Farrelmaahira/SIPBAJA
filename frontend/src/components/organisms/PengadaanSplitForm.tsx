@@ -5,6 +5,7 @@ import PengadaanSplitRow, {
   type AvailableMak,
   type ReferenceData,
 } from '../molecules/PengadaanSplitRow';
+import { extractServerErrors } from '../../utils/fileValidation';
 
 export interface PengadaanSplitFormProps {
   permohonanId?: number | string;
@@ -83,11 +84,15 @@ export const PengadaanSplitForm: FC<PengadaanSplitFormProps> = ({
 
     if (onSubmit) {
       setProcessing(true);
+      setErrors({});
       try {
         await onSubmit({ items });
         setItems([defaultItem()]);
       } catch (err: unknown) {
-        if (err && typeof err === 'object' && 'errors' in err) {
+        const { fieldErrors } = extractServerErrors(err);
+        if (Object.keys(fieldErrors).length > 0) {
+          setErrors(fieldErrors);
+        } else if (err && typeof err === 'object' && 'errors' in err) {
           setErrors(err.errors as Record<string, string>);
         }
       } finally {

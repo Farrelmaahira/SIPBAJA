@@ -239,7 +239,7 @@ export const PerencanaanPengajuanShowTemplate: FC<PerencanaanPengajuanShowTempla
       : trackingData?.timeline && trackingData.timeline.length > 0
       ? trackingData.timeline.map((t, idx) => ({
           id: t.id ?? idx,
-          waktu: t.tanggal || null,
+          waktu: t.tanggal ? formatIsoDate(t.tanggal, true) : null,
           deskripsi: t.keterangan,
           actor_nama: t.actor_nama || null,
           aktif: idx === 0,

@@ -212,7 +212,7 @@ class PengajuanBidang2Controller extends Controller
         );
 
         return $this->successResponse(
-            $updated,
+            PengadaanService::normalizeNominalsToInt($updated->toArray()),
             'Dokumen pembayaran beserta Memo Persetujuan Bidang 2 berhasil disetujui.'
         );
     }
@@ -236,7 +236,7 @@ class PengajuanBidang2Controller extends Controller
         );
 
         return $this->successResponse(
-            $updated,
+            PengadaanService::normalizeNominalsToInt($updated->toArray()),
             'Dokumen pembayaran telah ditolak oleh Bidang 2 beserta catatan revisi.'
         );
     }

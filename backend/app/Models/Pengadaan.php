@@ -32,6 +32,7 @@ class Pengadaan extends Model
     {
         return [
             'revisi_ke' => 'integer',
+            'created_at' => 'datetime',
         ];
     }
 
