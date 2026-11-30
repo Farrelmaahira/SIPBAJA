@@ -141,7 +141,7 @@ export const JenisMakFormModal: FC<JenisMakFormModalProps> = ({
             disabled={isSubmitDisabled}
             className="px-5 py-2 rounded-xl bg-[#0E7C5A] hover:bg-[#0A5C43] text-xs font-bold text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-2xs cursor-pointer"
           >
-            {processing ? 'Menyimpan...' : 'Simpan'}
+            {processing ? 'Menyimpan...' : 'Simpan Perubahan'}
           </button>
         </div>
       </form>
