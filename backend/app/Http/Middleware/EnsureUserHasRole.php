@@ -36,7 +36,7 @@ class EnsureUserHasRole
         }
 
         if (! $user->hasRole($parsedRoles)) {
-            abort(403, 'Akses ditolak untuk peran Anda.');
+            abort(403, 'Anda tidak memiliki izin untuk melakukan tindakan ini.');
         }
 
         return $next($request);
