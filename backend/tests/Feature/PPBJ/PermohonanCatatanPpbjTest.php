@@ -45,7 +45,7 @@ class PermohonanCatatanPpbjTest extends TestCase
         $response = $this->actingAs($userPpbj, 'sanctum')->getJson("/api/v1/ppbj/permohonan/{$permohonan->id}");
 
         $response->assertStatus(200);
-        $response->assertJsonPath('permohonan.catatanPerencanaan', 'Gunakan MAK Elektro untuk alat ukur osiloskop.');
+        $response->assertJsonPath('data.catatan_perencanaan', 'Gunakan MAK Elektro untuk alat ukur osiloskop.');
     }
 
     public function test_ppbj_detail_shows_fallback_when_perencanaan_notes_is_null(): void
@@ -68,6 +68,6 @@ class PermohonanCatatanPpbjTest extends TestCase
         $response = $this->actingAs($userPpbj, 'sanctum')->getJson("/api/v1/ppbj/permohonan/{$permohonan->id}");
 
         $response->assertStatus(200);
-        $response->assertJsonPath('permohonan.catatanPerencanaan', 'Tidak ada catatan dari pihak perencanaan');
+        $response->assertJsonPath('data.catatan_perencanaan', 'Tidak ada catatan dari pihak perencanaan');
     }
 }

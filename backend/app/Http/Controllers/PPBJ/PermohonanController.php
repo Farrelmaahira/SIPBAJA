@@ -9,14 +9,16 @@ use App\Http\Requests\PPBJ\SubmitPengadaanReviewerRequest;
 use App\Models\Permohonan;
 use App\Services\PengadaanService;
 use App\Services\PermohonanService;
+use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PermohonanController extends Controller
 {
+    use ApiResponse;
+
     public function __construct(
         protected PermohonanService $permohonanService,
         protected PengadaanService $pengadaanService
@@ -25,11 +27,25 @@ class PermohonanController extends Controller
     /**
      * Menampilkan daftar permohonan pengadaan untuk peran PPBJ.
      */
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        return response()->json([
-            'permohonanList' => $this->permohonanService->getPermohonanPpbjList(),
-        ]);
+        $filters = [
+            'q' => $request->query('q', $request->query('search', '')),
+            'status' => $request->query('status'),
+            'statuses' => $request->query('statuses', []),
+            'bulan' => $request->query('bulan'),
+            'tahun' => $request->query('tahun'),
+        ];
+
+        $perPage = $this->resolvePerPage($request);
+        $paginated = $this->permohonanService->paginatePermohonanPpbj($filters, $perPage);
+
+        return $this->paginatedResponse(
+            $paginated,
+            'Daftar permohonan berhasil diambil.',
+            null,
+            ['filters' => $filters]
+        );
     }
 
     /**
@@ -40,9 +56,10 @@ class PermohonanController extends Controller
         $detail = $this->permohonanService->getPermohonanDetail((int) $id);
         $splitContext = $this->pengadaanService->getSplitContext((int) $id);
 
-        return response()->json([
-            'permohonan' => array_merge($detail, $splitContext),
-        ]);
+        return $this->successResponse(
+            array_merge($detail, $splitContext),
+            'Detail permohonan berhasil diambil.'
+        );
     }
 
     /**
@@ -67,25 +84,23 @@ class PermohonanController extends Controller
      */
     public function storeDraft(StoreDraftPengadaanRequest $request, string $id): JsonResponse
     {
-        $this->pengadaanService->simpanDraftPengadaan(
+        $created = $this->pengadaanService->simpanDraftPengadaan(
             (int) $id,
             $request->validated('items'),
             $request->user()
         );
 
-        return response()->json([
-            'message' => 'Paket pengadaan berhasil dibuat dan dikirim ke reviewer.',
-        ], 201);
+        return $this->createdResponse($created, 'Paket pengadaan berhasil dibuat dan dikirim ke reviewer.');
     }
 
     /**
      * Menghapus paket pengadaan berstatus draft.
      */
-    public function destroyDraft(HapusDraftPengadaanRequest $request, string $id): Response
+    public function destroyDraft(HapusDraftPengadaanRequest $request, string $id): JsonResponse
     {
         $this->pengadaanService->hapusDraftPengadaan((int) $id, $request->user());
 
-        return response()->noContent();
+        return $this->deletedResponse('Draft pengadaan berhasil dihapus.');
     }
 
     /**
@@ -95,8 +110,12 @@ class PermohonanController extends Controller
     {
         $this->pengadaanService->submitKeReviewer((int) $id, $request->user());
 
-        return response()->json([
-            'message' => 'Seluruh paket pengadaan berhasil dikirim ke reviewer dan permohonan telah dikunci.',
-        ]);
+        return $this->successResponse(
+            [
+                'permohonan_id' => (int) $id,
+                'status' => 'diproses_ppbj',
+            ],
+            'Seluruh paket pengadaan berhasil dikirim ke reviewer dan permohonan telah dikunci.'
+        );
     }
 }

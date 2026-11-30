@@ -23,7 +23,7 @@ export const PpbjPermohonanShow: FC = () => {
   const [isDownloadingDocId, setIsDownloadingDocId] = useState<number | string | null>(null);
 
   const dokumenList: DokumenItem[] = useMemo(() => {
-    return (permohonan?.dokumenList || []).map((d) => ({
+    return (permohonan?.dokumen_list || []).map((d) => ({
       id: d.id,
       nama_asli: d.nama_asli || 'Surat_Permohonan.pdf',
       tipe_dokumen: d.tipe_dokumen || 'surat_permohonan',
@@ -31,7 +31,7 @@ export const PpbjPermohonanShow: FC = () => {
       mime_type: d.mime_type || 'application/pdf',
       download_url: d.download_url,
     }));
-  }, [permohonan?.dokumenList]);
+  }, [permohonan?.dokumen_list]);
 
   // Preload preview blob for the surat_permohonan document so iframe previews it directly
   useEffect(() => {

@@ -195,10 +195,10 @@ class PermohonanApiTest extends TestCase
         $permohonan = Permohonan::where('nomor_surat', 'PRM-PPBJ-001')->firstOrFail();
 
         $listRes = $this->actingAs($ppbj, 'sanctum')->getJson('/api/v1/ppbj/permohonan');
-        $listRes->assertStatus(200)->assertJsonStructure(['permohonanList']);
+        $listRes->assertStatus(200)->assertJsonPath('status', 200)->assertJsonStructure(['message', 'data', 'meta', 'links', 'status']);
 
         $showRes = $this->actingAs($ppbj, 'sanctum')->getJson("/api/v1/ppbj/permohonan/{$permohonan->id}");
-        $showRes->assertStatus(200)->assertJsonStructure(['permohonan']);
+        $showRes->assertStatus(200)->assertJsonPath('status', 200)->assertJsonStructure(['message', 'data', 'status']);
 
         $pmak = PermohonanMak::where('permohonan_id', $permohonan->id)->firstOrFail();
         $jenis = JenisPengadaan::firstOrFail();
@@ -215,12 +215,16 @@ class PermohonanApiTest extends TestCase
                 ],
             ],
         ]);
-        $draftRes->assertStatus(201)->assertJsonStructure(['message']);
+        $draftRes->assertStatus(201)->assertJsonPath('status', 201)->assertJsonStructure(['message', 'data', 'status']);
 
         $createdPengadaan = Pengadaan::where('permohonan_id', $permohonan->id)->where('status', 'menunggu_review')->latest()->firstOrFail();
 
         $deleteRes = $this->actingAs($ppbj, 'sanctum')->deleteJson("/api/v1/ppbj/pengadaan/{$createdPengadaan->id}");
-        $deleteRes->assertStatus(204);
+        $deleteRes->assertStatus(200)->assertJson([
+            'message' => 'Draft pengadaan berhasil dihapus.',
+            'data' => null,
+            'status' => 200,
+        ]);
     }
 
     public function test_pp_can_list_pengajuan_and_notifikasi(): void

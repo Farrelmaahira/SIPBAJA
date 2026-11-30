@@ -28,27 +28,27 @@ class PermohonanServiceTest extends TestCase
     public function test_get_permohonan_ppbj_list_mengembalikan_daftar_permohonan_dengan_relasi_lengkap(): void
     {
         $service = app(PermohonanService::class);
-        $result = $service->getPermohonanPpbjList();
+        $paginator = $service->paginatePermohonanPpbj();
+        $result = $paginator->items();
 
-        $this->assertIsArray($result);
         $this->assertNotEmpty($result);
 
         $first = $result[0];
         $this->assertArrayHasKey('id', $first);
-        $this->assertArrayHasKey('nomorSurat', $first);
+        $this->assertArrayHasKey('nomor_surat', $first);
         $this->assertArrayHasKey('judul', $first);
-        $this->assertArrayHasKey('ringkasanTujuan', $first);
-        $this->assertArrayHasKey('unitNama', $first);
-        $this->assertArrayHasKey('estimasiAnggaran', $first);
-        $this->assertArrayHasKey('revisiKe', $first);
+        $this->assertArrayHasKey('ringkasan_tujuan', $first);
+        $this->assertArrayHasKey('unit_nama', $first);
+        $this->assertArrayHasKey('estimasi_anggaran', $first);
+        $this->assertArrayHasKey('revisi_ke', $first);
         $this->assertArrayHasKey('status', $first);
-        $this->assertArrayHasKey('tanggalPengajuan', $first);
-        $this->assertArrayHasKey('makList', $first);
-        $this->assertArrayHasKey('jumlahPaket', $first);
+        $this->assertArrayHasKey('created_at', $first);
+        $this->assertArrayHasKey('mak_list', $first);
+        $this->assertArrayHasKey('jumlah_paket', $first);
 
-        $this->assertIsFloat($first['estimasiAnggaran']);
-        $this->assertIsInt($first['revisiKe']);
-        $this->assertIsArray($first['makList']);
+        $this->assertIsInt($first['estimasi_anggaran']);
+        $this->assertIsInt($first['revisi_ke']);
+        $this->assertIsArray($first['mak_list']);
     }
 
     public function test_get_permohonan_ppbj_list_menangani_permohonan_tanpa_mak_dengan_aman(): void
@@ -57,10 +57,10 @@ class PermohonanServiceTest extends TestCase
         $this->assertNotNull($permohonan);
 
         $service = app(PermohonanService::class);
-        $result = $service->getPermohonanPpbjList();
+        $paginator = $service->paginatePermohonanPpbj();
 
-        foreach ($result as $item) {
-            $this->assertIsArray($item['makList']);
+        foreach ($paginator->items() as $item) {
+            $this->assertIsArray($item['mak_list']);
         }
     }
 }

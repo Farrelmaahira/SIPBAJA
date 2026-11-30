@@ -13,6 +13,8 @@ export const PpbjPengadaanIndex: FC = () => {
     const [submittedSearch, setSubmittedSearch] = useState<string>('');
     const [selectedBulan, setSelectedBulan] = useState<string>('');
     const [selectedTahun, setSelectedTahun] = useState<string>('');
+    const [selectedStatuses, setSelectedStatuses] = useState<string[]>([]);
+    const [filterModalOpen, setFilterModalOpen] = useState<boolean>(false);
 
     const fetchData = (page = 1, signal?: AbortSignal) => {
         setIsLoading(true);
@@ -20,16 +22,17 @@ export const PpbjPengadaanIndex: FC = () => {
             {
                 page,
                 q: submittedSearch,
+                statuses: selectedStatuses,
                 bulan: selectedBulan,
                 tahun: selectedTahun,
             },
             signal
         )
             .then(res => {
-                setItems(res.pengadaan.data || []);
-                setCurrentPage(res.pengadaan.current_page || 1);
-                setLastPage(res.pengadaan.last_page || 1);
-                setTotalCount(res.pengadaan.total || 0);
+                setItems(res.data || []);
+                setCurrentPage(res.meta?.current_page || 1);
+                setLastPage(res.meta?.last_page || 1);
+                setTotalCount(res.meta?.total || 0);
             })
             .catch(err => {
                 if (err instanceof Error && err.name !== 'CanceledError') {
@@ -45,12 +48,17 @@ export const PpbjPengadaanIndex: FC = () => {
         const controller = new AbortController();
         fetchData(currentPage, controller.signal);
         return () => controller.abort();
-    }, [currentPage, submittedSearch, selectedBulan, selectedTahun]);
+    }, [currentPage, submittedSearch, selectedStatuses, selectedBulan, selectedTahun]);
 
     const handleSearchSubmit = (e: FormEvent) => {
         e.preventDefault();
         setCurrentPage(1);
         setSubmittedSearch(searchQuery);
+    };
+
+    const handleApplyFilter = (statuses: string[]) => {
+        setCurrentPage(1);
+        setSelectedStatuses(statuses);
     };
 
     return (
@@ -61,6 +69,8 @@ export const PpbjPengadaanIndex: FC = () => {
             lastPage={lastPage}
             isLoading={isLoading}
             searchQuery={searchQuery}
+            selectedStatuses={selectedStatuses}
+            filterModalOpen={filterModalOpen}
             onSearchChange={setSearchQuery}
             onSearchSubmit={handleSearchSubmit}
             selectedBulan={selectedBulan}
@@ -74,6 +84,9 @@ export const PpbjPengadaanIndex: FC = () => {
                 setCurrentPage(1);
             }}
             onPageChange={(page) => setCurrentPage(page)}
+            onOpenFilterModal={() => setFilterModalOpen(true)}
+            onCloseFilterModal={() => setFilterModalOpen(false)}
+            onApplyFilter={handleApplyFilter}
         />
     );
 };

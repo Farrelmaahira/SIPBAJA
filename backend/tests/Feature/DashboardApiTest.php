@@ -134,11 +134,18 @@ class DashboardApiTest extends TestCase
         $response = $this->actingAs($ppbj, 'sanctum')->getJson('/api/v1/ppbj/dashboard');
 
         $response->assertStatus(200)
+            ->assertJsonPath('status', 200)
             ->assertJsonStructure([
-                'stats',
-                'permohonanMasuk',
-                'pengadaanBerjalan',
-                'terminKontrak',
+                'message',
+                'data' => [
+                    'stats',
+                    'permohonan_masuk',
+                    'pengadaan_berjalan',
+                    'termin_kontrak',
+                    'statistik_bulanan',
+                    'statistik_tahunan',
+                ],
+                'status',
             ]);
     }
 

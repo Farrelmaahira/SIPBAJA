@@ -8,6 +8,58 @@ import { PPBJ_NAV_ITEMS } from "@/constants/ppbjNav";
 import HeroBanner from "@/components/organisms/HeroBanner";
 import TableToolbar from "@/components/molecules/TableToolbar";
 import TableFooter from "@/components/molecules/TableFooter";
+import FilterPengajuanModal, { type FilterStatusOption } from "@/components/organisms/FilterPengajuanModal";
+
+const PPBJ_PENGADAAN_STATUS_OPTIONS: FilterStatusOption[] = [
+    {
+        key: 'menunggu_pp',
+        label: 'Menunggu PP',
+        pillClass: 'bg-[#EFF4FE] text-[#2F68D6] border border-[#D0E1FD]',
+        dotClass: 'bg-[#2F68D6]',
+    },
+    {
+        key: 'menunggu_ppk',
+        label: 'Menunggu PPK',
+        pillClass: 'bg-[#FEF6EE] text-[#B54708] border border-[#F9DBAF]',
+        dotClass: 'bg-[#B54708]',
+    },
+    {
+        key: 'sedang_diproses',
+        label: 'Sedang Diproses',
+        pillClass: 'bg-[#EEF5F2] text-[#0E7C5A] border border-[#C8E6C9]',
+        dotClass: 'bg-[#0E7C5A]',
+    },
+    {
+        key: 'menunggu_dokumentasi',
+        label: 'Menunggu Dokumentasi',
+        pillClass: 'bg-[#FEF6EE] text-[#B54708] border border-[#F9DBAF]',
+        dotClass: 'bg-[#B54708]',
+    },
+    {
+        key: 'menunggu_approval_pembayaran',
+        label: 'Menunggu Approval Pembayaran',
+        pillClass: 'bg-[#EFF4FE] text-[#2F68D6] border border-[#D0E1FD]',
+        dotClass: 'bg-[#2F68D6]',
+    },
+    {
+        key: 'revisi_pembayaran',
+        label: 'Revisi Pembayaran',
+        pillClass: 'bg-[#FDECEC] text-[#E5484D] border border-[#FECDCA]',
+        dotClass: 'bg-[#E5484D]',
+    },
+    {
+        key: 'proses_pembayaran',
+        label: 'Proses Pembayaran',
+        pillClass: 'bg-[#E6F4F1] text-[#0E7090] border border-[#BAE6FD]',
+        dotClass: 'bg-[#0E7090]',
+    },
+    {
+        key: 'selesai',
+        label: 'Selesai',
+        pillClass: 'bg-[#E8F5E9] text-[#0E7C5A] border border-[#C8E6C9]',
+        dotClass: 'bg-[#0E7C5A]',
+    },
+];
 
 
 interface PpbjPengadaanIndexTemplateProps {
@@ -45,13 +97,15 @@ export const PpbjPengadaanIndexTemplate: FC<PpbjPengadaanIndexTemplateProps> = (
     lastPage = 1,
     isLoading = false,
     errorMessage: _errorMessage = '',
+    filterModalOpen = false,
     onSearchChange,
     onSearchSubmit,
     onBulanChange,
     onTahunChange,
     onPageChange,
     onOpenFilterModal,
-
+    onCloseFilterModal,
+    onApplyFilter,
 }) => {
 
     const columns: CrudColumn<PpbjPengadaanItem>[] = [
@@ -65,11 +119,11 @@ export const PpbjPengadaanIndexTemplate: FC<PpbjPengadaanIndexTemplateProps> = (
             )
         },
         {
-            key: 'nomorSurat',
+            key: 'nomor_surat',
             header: 'No Permohonan',
             render: (item) => (
                 <span className="font-semibold text-xs text-[#14201C]">
-                    {item.permohonan?.nomorSurat || item.permohonan?.nomor_surat || '-'}
+                    {item.permohonan?.nomor_surat || '-'}
                 </span>
             )
         },
@@ -83,11 +137,11 @@ export const PpbjPengadaanIndexTemplate: FC<PpbjPengadaanIndexTemplateProps> = (
             )
         },
         {
-            key: 'makNama',
+            key: 'mak_nama',
             header: 'MAK',
             render: (item) => (
                 <span className="text-xs text-[#5F6F6A]">
-                    {item.makNama || item.permohonanMak?.mak?.nama || item.permohonan?.makList?.join(', ') || '-'}
+                    {item.mak_nama || item.permohonan_mak?.mak?.nama || item.permohonan?.mak_list?.join(', ') || '-'}
                 </span>
             )
         },
@@ -95,7 +149,7 @@ export const PpbjPengadaanIndexTemplate: FC<PpbjPengadaanIndexTemplateProps> = (
             key: 'nilaiPengadaan',
             header: 'Nilai Pengadaan',
             render: (item) => {
-                const nominal = item.nominal ?? (item as any)?.kontrak?.nominal_kontrak ?? null;
+                const nominal = item.nominal ?? item.kontrak?.nominal_kontrak ?? null;
                 return (
                     <span className="font-bold text-xs text-[#0E7C5A] tabular-nums">
                         {nominal !== null ? formatRupiah(Number(nominal)) : '-'}
@@ -109,7 +163,7 @@ export const PpbjPengadaanIndexTemplate: FC<PpbjPengadaanIndexTemplateProps> = (
             render: (item) => (
                 <StatusPill
                     status={item.status}
-                    label={item.status === 'disetujui' ? 'Review PPBJ' : undefined}
+                    label={item.status_label || (item.status === 'disetujui' ? 'Review PPBJ' : undefined)}
                 />
             ),
         },
@@ -156,9 +210,10 @@ export const PpbjPengadaanIndexTemplate: FC<PpbjPengadaanIndexTemplateProps> = (
                                 selectedTahun={selectedTahun}
                                 onTahunChange={onTahunChange}
                                 onResetFilters={() => {
-                                    onSearchChange('');
-                                    onBulanChange('');
-                                    onTahunChange('');
+                                    onSearchChange?.('');
+                                    onBulanChange?.('');
+                                    onTahunChange?.('');
+                                    onApplyFilter?.([]);
                                 }}
                                 total={totalCount > 0 ? `${totalCount} permohonan` : undefined}
                             />
@@ -183,6 +238,14 @@ export const PpbjPengadaanIndexTemplate: FC<PpbjPengadaanIndexTemplateProps> = (
                 </div>
 
             </AppLayout>
+
+            <FilterPengajuanModal
+                isOpen={filterModalOpen}
+                onClose={() => onCloseFilterModal?.()}
+                selectedStatuses={selectedStatuses}
+                onApply={(statuses) => onApplyFilter?.(statuses)}
+                options={PPBJ_PENGADAAN_STATUS_OPTIONS}
+            />
         </>
     )
 }

@@ -12,20 +12,22 @@ class PpbjDashboardService
     /**
      * @return array{
      *     stats: array<int, array{label: string, value: int, unit: string, variant: string}>,
-     *     permohonanMasuk: array<int, mixed>,
-     *     pengadaanBerjalan: array<int, mixed>,
-     *     terminKontrak: array<int, mixed>
+     *     permohonan_masuk: array<int, mixed>,
+     *     pengadaan_berjalan: array<int, mixed>,
+     *     termin_kontrak: array<int, mixed>,
+     *     statistik_bulanan: array<int, array{bulan: int, disetujui: int, ditolak: int}>,
+     *     statistik_tahunan: array<int, array{tahun: int, disetujui: int, ditolak: int}>
      * }
      */
     public function getDashboardData(): array
     {
         return [
             'stats' => $this->hitungStats(),
-            'permohonanMasuk' => $this->ambilPermohonanMasuk(),
-            'pengadaanBerjalan' => $this->ambilPengadaanBerjalan(),
-            'terminKontrak' => $this->ambilTerminKontrak(),
-            'statistikBulanan' => $this->hitungStatistikBulanan(),
-            'statistikTahunan' => $this->hitungStatistikTahunan(),
+            'permohonan_masuk' => $this->ambilPermohonanMasuk(),
+            'pengadaan_berjalan' => $this->ambilPengadaanBerjalan(),
+            'termin_kontrak' => $this->ambilTerminKontrak(),
+            'statistik_bulanan' => $this->hitungStatistikBulanan(),
+            'statistik_tahunan' => $this->hitungStatistikTahunan(),
         ];
     }
 
@@ -129,17 +131,18 @@ class PpbjDashboardService
             ->orderByDesc('created_at')
             ->get()
             ->map(fn (Permohonan $p) => [
-                'id' => $p->id,
-                'nomorSurat' => $p->nomor_surat,
+                'id' => (int) $p->id,
+                'nomor_surat' => $p->nomor_surat,
                 'judul' => $p->judul,
-                'ringkasanTujuan' => $p->ringkasan_tujuan,
-                'unitNama' => $p->Unit?->nama ?? '-',
-                'estimasiAnggaran' => (float) $p->estimasi_anggaran,
-                'revisiKe' => $p->revisi_ke,
+                'ringkasan_tujuan' => $p->ringkasan_tujuan,
+                'unit_nama' => $p->Unit?->nama ?? '-',
+                'estimasi_anggaran' => (int) $p->estimasi_anggaran,
+                'revisi_ke' => (int) $p->revisi_ke,
                 'status' => $p->status,
-                'tanggalPengajuan' => $p->created_at ? Carbon::parse($p->created_at)->format('Y-m-d') : '-',
-                'makList' => $p->permohonanMak->map(fn ($pm) => $pm->Mak?->nama)->filter()->values()->all(),
-                'jumlahPaket' => $p->Pengadaan()->count(),
+                'tanggal_pengajuan' => $p->created_at?->toIso8601String(),
+                'created_at' => $p->created_at?->toIso8601String(),
+                'mak_list' => $p->permohonanMak->map(fn ($pm) => $pm->Mak?->nama)->filter()->values()->all(),
+                'jumlah_paket' => (int) $p->Pengadaan()->count(),
             ])
             ->all();
     }
@@ -156,24 +159,26 @@ class PpbjDashboardService
             'Metode',
             'Level',
             'Ppk',
+            'Kontrak',
         ])
             ->whereNotIn('status', ['selesai', 'batal'])
             ->orderByDesc('id')
             ->get()
             ->map(fn (Pengadaan $p) => [
-                'id' => $p->id,
-                'nomorSurat' => $p->Permohonan?->nomor_surat ?? '-',
+                'id' => (int) $p->id,
+                'nomor_surat' => $p->Permohonan?->nomor_surat ?? '-',
                 'judul' => $p->Permohonan?->judul ?? ('Paket Pengadaan #'.$p->id),
-                'unitNama' => $p->Permohonan?->Unit?->nama ?? '-',
-                'makNama' => $p->PermohonanMak?->Mak?->nama ?? '-',
-                'jenisNama' => $p->Jenis?->nama ?? '-',
-                'metodeNama' => $p->Metode?->nama ?? '-',
-                'levelNama' => $p->Level?->nama ?? '-',
-                'ppkNama' => $p->Ppk?->nama ?? '-',
-                'nominal' => $p->Kontrak?->nominal_kontrak ? (float) $p->Kontrak->nominal_kontrak : null,
-                'revisiKe' => $p->revisi_ke,
+                'unit_nama' => $p->Permohonan?->Unit?->nama ?? '-',
+                'mak_nama' => $p->PermohonanMak?->Mak?->nama ?? '-',
+                'jenis_nama' => $p->Jenis?->nama ?? '-',
+                'metode_nama' => $p->Metode?->nama ?? '-',
+                'level_nama' => $p->Level?->nama ?? '-',
+                'ppk_nama' => $p->Ppk?->nama ?? '-',
+                'nominal' => $p->Kontrak?->nominal_kontrak !== null ? (int) $p->Kontrak->nominal_kontrak : null,
+                'revisi_ke' => (int) $p->revisi_ke,
                 'status' => $p->status,
-                'tanggalDibuat' => $p->created_at ? (string) $p->created_at : '-',
+                'tanggal_dibuat' => $p->created_at?->toIso8601String(),
+                'created_at' => $p->created_at?->toIso8601String(),
             ])
             ->all();
     }
@@ -191,17 +196,17 @@ class PpbjDashboardService
             ->orderByDesc('id')
             ->get()
             ->map(fn (RencanaPembayaran $r) => [
-                'id' => $r->id,
-                'kontrakNomor' => $r->Kontrak?->nomor ?? '-',
-                'kontrakTipe' => $r->Kontrak?->tipe ?? '-',
+                'id' => (int) $r->id,
+                'kontrak_nomor' => $r->Kontrak?->nomor ?? '-',
+                'kontrak_tipe' => $r->Kontrak?->tipe ?? '-',
                 'judul' => $r->Kontrak?->Pengadaan?->Permohonan?->judul ?? '-',
-                'unitNama' => $r->Kontrak?->Pengadaan?->Permohonan?->Unit?->nama ?? '-',
-                'nominalRencana' => (float) $r->nominal_rencana,
-                'tanggalJatuhTempo' => $r->tanggal_jatuh_tempo ? Carbon::parse($r->tanggal_jatuh_tempo)->format('Y-m-d') : '-',
+                'unit_nama' => $r->Kontrak?->Pengadaan?->Permohonan?->Unit?->nama ?? '-',
+                'nominal_rencana' => (int) $r->nominal_rencana,
+                'tanggal_jatuh_tempo' => $r->tanggal_jatuh_tempo ? Carbon::parse($r->tanggal_jatuh_tempo)->toIso8601String() : null,
                 'status' => $r->status,
-                'pembayaranStatus' => $r->Pembayaran?->status ?? 'belum_diajukan',
-                'pembayaranNominal' => $r->Pembayaran ? (float) $r->Pembayaran->nominal : null,
-                'reminderTanggal' => $r->Reminders->first()?->tanggal_reminder ? Carbon::parse($r->Reminders->first()?->tanggal_reminder)->format('Y-m-d') : null,
+                'pembayaran_status' => $r->Pembayaran?->status ?? 'belum_diajukan',
+                'pembayaran_nominal' => $r->Pembayaran ? (int) $r->Pembayaran->nominal : null,
+                'reminder_tanggal' => $r->Reminders->first()?->tanggal_reminder ? Carbon::parse($r->Reminders->first()->tanggal_reminder)->toIso8601String() : null,
             ])
             ->all();
     }

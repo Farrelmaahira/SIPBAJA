@@ -54,11 +54,11 @@ export const PpbjPermohonanIndexTemplate: FC<PpbjPermohonanIndexTemplateProps> =
 }) => {
   const columns: CrudColumn<PpbjPermohonanItem>[] = [
     {
-      key: 'nomorSurat',
+      key: 'nomor_surat',
       header: 'No Permohonan',
       render: (item) => (
         <span className="font-semibold text-xs text-[#14201C]">
-          {item.nomorSurat || '-'}
+          {item.nomor_surat || '-'}
         </span>
       ),
     },
@@ -72,28 +72,28 @@ export const PpbjPermohonanIndexTemplate: FC<PpbjPermohonanIndexTemplateProps> =
       ),
     },
     {
-      key: 'unitNama',
+      key: 'unit_nama',
       header: 'Diajukan Oleh',
       render: (item) => (
         <span className="text-xs text-[#5F6F6A]">
-          {item.unitNama || '-'}
+          {item.unit_nama || '-'}
         </span>
       ),
     },
     {
-      key: 'tanggalPengajuan',
+      key: 'tanggal_pengajuan',
       header: 'Tanggal',
       render: (item) => (
         <span className="text-xs text-[#5F6F6A] whitespace-nowrap">
-          {formatTanggalIndo(item.tanggalPengajuan)}
+          {formatTanggalIndo(item.tanggal_pengajuan || item.created_at)}
         </span>
       ),
     },
     {
-      key: 'estimasiAnggaran',
+      key: 'estimasi_anggaran',
       header: 'Nilai Permohonan',
       render: (item) => {
-        const nominal = Number(item.estimasiAnggaran ?? item.estimasi_anggaran ?? 0);
+        const nominal = Number(item.estimasi_anggaran ?? 0);
         return (
           <span className="text-xs font-bold text-[#0E7C5A] whitespace-nowrap">
             {formatRupiah(nominal)}

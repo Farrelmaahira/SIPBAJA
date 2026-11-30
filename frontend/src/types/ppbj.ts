@@ -12,76 +12,82 @@ export interface PpbjStatItem {
 
 export interface PpbjPermohonanItem {
   id: number;
-  nomorSurat?: string;
-  nomor_surat?: string;
+  nomor_surat: string;
   judul: string;
-  ringkasanTujuan?: string;
-  unitNama?: string;
-  unit_nama?: string;
-  estimasiAnggaran?: number;
-  estimasi_anggaran?: number;
-  nilaiPengadaan?: number;
+  ringkasan_tujuan?: string;
+  unit_nama: string;
+  estimasi_anggaran: number;
+  nilai_pengadaan?: number;
   nominal?: number;
-  revisiKe?: number;
-  revisi_ke?: number;
+  revisi_ke: number;
   status: string;
-  tanggalPengajuan?: string;
-  tanggal_pengajuan?: string;
-  makList?: string[];
-  jumlahPaket?: number;
+  status_label?: string;
+  tanggal_pengajuan?: string | null;
+  created_at?: string | null;
+  mak_list?: string[];
+  jumlah_paket?: number;
 }
 
-interface permohonanMak {
-  id: number,
-  mak_id: number,
-  ditentukan_oleh: number,
-  mak: AdminMakItem
+interface PermohonanMakRelation {
+  id: number;
+  mak_id: number;
+  ditentukan_oleh: number;
+  mak?: AdminMakItem;
 }
 
 export interface PpbjPengadaanItem {
   id: number;
-  nomorSurat?: string;
+  nomor_surat?: string;
   judul?: string;
-  unitNama?: string;
-  makNama?: string;
-  jenisNama?: string;
-  metodeNama?: string;
-  levelNama?: string;
-  ppkNama?: string;
-  jenis?: string;
-  metode?: string;
-  level?: string;
+  unit_nama?: string;
+  mak_nama?: string | null;
+  jenis_nama?: string;
+  metode_nama?: string;
+  level_nama?: string;
+  ppk_nama?: string;
+  jenis?: { id: number; nama: string } | string;
+  metode?: { id: number; nama: string } | string;
+  level?: { id: number; nama: string } | string;
   permohonan?: PpbjPermohonanItem;
   nominal?: number | null;
-  revisiKe?: number;
-  permohonanMak?: permohonanMak;
-  reviewPp?: boolean;
+  revisi_ke?: number;
+  permohonan_mak?: PermohonanMakRelation;
+  kontrak?: {
+    id: number;
+    nominal_kontrak?: number | null;
+    vendor_nama?: string;
+    nomor?: string;
+  } | null;
+  review_pp?: boolean;
   status: string;
-  tanggalDibuat?: string;
-  dokumenList?: DokumenItem[];
+  status_label?: string;
+  tanggal_dibuat?: string | null;
+  created_at?: string | null;
+  dokumen_list?: DokumenItem[];
 }
 
 export interface PpbjTerminItem {
   id: number;
-  kontrakNomor: string;
-  kontrakTipe: string;
+  kontrak_nomor: string;
+  kontrak_tipe: string;
   judul: string;
-  unitNama: string;
-  nominalRencana: number;
-  tanggalJatuhTempo: string;
+  unit_nama: string;
+  nominal_rencana: number;
+  tanggal_jatuh_tempo: string | null;
   status: string;
-  pembayaranStatus: string;
-  pembayaranNominal?: number | null;
-  reminderTanggal?: string | null;
+  pembayaran_status: string;
+  pembayaran_nominal?: number | null;
+  reminder_tanggal?: string | null;
+  termin_ke?: number;
 }
 
 export interface PpbjDashboardData {
   stats: PpbjStatItem[];
-  permohonanMasuk: PpbjPermohonanItem[];
-  pengadaanBerjalan: PpbjPengadaanItem[];
-  terminKontrak: PpbjTerminItem[];
-  statistikBulanan?: { bulan: number; disetujui: number; ditolak: number }[];
-  statistikTahunan?: { tahun: number; disetujui: number; ditolak: number }[];
+  permohonan_masuk: PpbjPermohonanItem[];
+  pengadaan_berjalan: PpbjPengadaanItem[];
+  termin_kontrak: PpbjTerminItem[];
+  statistik_bulanan?: { bulan: number; disetujui: number; ditolak: number }[];
+  statistik_tahunan?: { tahun: number; disetujui: number; ditolak: number }[];
 }
 
 export type PpbjDashboardItem =
@@ -114,37 +120,46 @@ export interface PpbjReferenceData {
 
 export interface PpbjPaketDraftItem {
   id: number;
-  makKode: string;
+  mak_nama?: string;
+  mak_kode: string;
+  ppk_nama?: string;
+  jenis_nama?: string;
+  metode_nama?: string;
+  level_nama?: string;
   nominal?: number | null;
   status: string;
-  dokumenList?: Array<{
+  revisi_ke?: number;
+  dokumen_list?: Array<{
     id: number | string;
     nama_asli?: string;
+    tipe_dokumen?: string;
     ukuran_bytes?: number;
+    download_url?: string;
   }>;
 }
 
 export interface PpbjPermohonanDetail {
   id: number;
-  nomorSurat: string;
+  nomor_surat: string;
   judul: string;
-  ringkasanTujuan: string;
-  unitNama: string;
-  estimasiAnggaran: number;
-  revisiKe: number;
+  ringkasan_tujuan: string;
+  unit_nama: string;
+  estimasi_anggaran: number;
+  revisi_ke: number;
   status: string;
-  tanggalPengajuan: string;
-  pembuatNama: string;
-  makList: Array<{ kode: string; nama: string; ppk_nama?: string | null }>;
-  paketList: PpbjPaketDraftItem[];
-  bisaDipecah: boolean;
-  sudahDikunci: boolean;
-  sisaAnggaran: number;
-  totalNominalPaket: number;
-  availableMak: PpbjAvailableMak[];
-  referenceData: PpbjReferenceData;
-  catatanPerencanaan?: string;
-  dokumenList?: Array<{
+  tanggal_pengajuan: string | null;
+  created_at?: string | null;
+  pembuat_nama: string;
+  mak_list: Array<{ kode: string; nama: string; ppk_nama?: string | null }>;
+  paket_list: PpbjPaketDraftItem[];
+  bisa_dipecah: boolean;
+  sudah_dikunci: boolean;
+  sisa_anggaran: number;
+  total_nominal_paket: number;
+  available_mak: PpbjAvailableMak[];
+  reference_data: PpbjReferenceData;
+  catatan_perencanaan?: string;
+  dokumen_list?: Array<{
     id: number | string;
     nama_asli?: string;
     nama_hash?: string;
