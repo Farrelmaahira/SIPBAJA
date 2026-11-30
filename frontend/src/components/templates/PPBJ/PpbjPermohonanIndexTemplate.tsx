@@ -160,9 +160,9 @@ export const PpbjPermohonanIndexTemplate: FC<PpbjPermohonanIndexTemplateProps> =
               selectedTahun={selectedTahun}
               onTahunChange={onTahunChange}
               onResetFilters={() => {
-                onSearchChange('');
-                onBulanChange('');
-                onTahunChange('');
+                onSearchChange?.('');
+                onBulanChange?.('');
+                onTahunChange?.('');
               }}
               total={totalCount > 0 ? `${totalCount} permohonan` : undefined}
             />

@@ -19,8 +19,8 @@ export interface UserRowItem {
   id: number;
   nama: string;
   email: string;
-  role?: { nama?: string };
-  unit?: { nama?: string };
+  role?: { id?: number; nama?: string } | null;
+  unit?: { id?: number; nama?: string } | null;
   is_active?: boolean;
   status?: 'aktif' | 'nonaktif' | string;
   [key: string]: unknown;

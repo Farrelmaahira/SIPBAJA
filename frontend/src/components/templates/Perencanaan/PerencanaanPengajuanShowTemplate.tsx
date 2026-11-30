@@ -410,8 +410,7 @@ export const PerencanaanPengajuanShowTemplate: FC<PerencanaanPengajuanShowTempla
                   id: mak.id,
                   kode: mak.kode ?? '',
                   nama: mak.nama,
-                  ppk_nama:
-                    mak.ppk_user?.nama || mak.ppk?.nama || mak.Ppk?.nama || null,
+                  ppk_nama: mak.ppk?.nama || null,
                 }))}
               />
 

@@ -14,6 +14,7 @@ export interface PpbjDashboardTableRow {
   nominal: number | null;
   status: string;
   detailHref: string;
+  [key: string]: unknown;
 }
 
 export interface PpbjDashboardTableCardProps {

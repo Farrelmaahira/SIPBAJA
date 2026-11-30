@@ -7,7 +7,6 @@ import type {
   StatistikBulananItem,
   StatistikTahunanItem,
 } from '../../types/perencanaan';
-import type { NotificationItem } from '../../types/notification';
 import type { ChartDatum } from '../../components/organisms/StatistikChart';
 import { namaBulan } from '../../utils/formatPermohonan';
 
@@ -16,8 +15,6 @@ export type { PerencanaanDashboardStats, PermohonanTerbaruItem };
 export const PerencanaanDashboard: FC = () => {
   const [stats, setStats] = useState<PerencanaanDashboardStats | undefined>(undefined);
   const [permohonanTerbaru, setPermohonanTerbaru] = useState<PermohonanTerbaruItem[]>([]);
-  const [recentNotifications, setRecentNotifications] = useState<NotificationItem[] | undefined>(undefined);
-  const [unreadNotificationsCount, setUnreadNotificationsCount] = useState<number | undefined>(undefined);
   const [statistikBulanan, setStatistikBulanan] = useState<StatistikBulananItem[]>([]);
   const [statistikTahunan, setStatistikTahunan] = useState<StatistikTahunanItem[]>([]);
   const [viewMode, setViewMode] = useState<'bulan' | 'tahun'>('tahun');
@@ -84,8 +81,6 @@ export const PerencanaanDashboard: FC = () => {
       errorMessage={errorMessage}
       viewMode={viewMode}
       onViewModeChange={setViewMode}
-      recentNotifications={recentNotifications}
-      unreadNotificationsCount={unreadNotificationsCount}
     />
   );
 };

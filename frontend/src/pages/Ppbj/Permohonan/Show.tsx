@@ -191,7 +191,7 @@ export const PpbjPermohonanShow: FC = () => {
       link.href = blobUrl;
       link.download =
         doc.nama_asli ||
-        `Dokumen_Permohonan_${permohonan?.nomorSurat || 'SIPBAJA'}.pdf`;
+        `Dokumen_Permohonan_${permohonan?.nomor_surat || 'SIPBAJA'}.pdf`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
