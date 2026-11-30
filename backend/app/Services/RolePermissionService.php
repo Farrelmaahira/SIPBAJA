@@ -29,9 +29,9 @@ class RolePermissionService
 
         return [
             'roles' => $roles->toArray(),
-            'groupedPermissions' => $grouped->toArray(),
+            'grouped_permissions' => $grouped->toArray(),
             'assignments' => $assignments->toArray(),
-            'selectedRoleId' => $selectedRoleId ?? 0,
+            'selected_role_id' => $selectedRoleId ?? 0,
         ];
     }
 

@@ -1,5 +1,5 @@
 import api from './api';
-import type { ApiMessageResponse, PaginatedResponse } from '../types/api';
+import type { ApiEnvelope, ApiMessageResponse, PaginatedApiResponse } from '../types/api';
 import type {
   PpbjDashboardData,
   PpbjPermohonanItem,
@@ -11,12 +11,8 @@ import type {
   PpbjPembayaranContext,
 } from '../types/ppbj';
 
-/**
- * Bentuk respons GET /v1/ppbj/pengadaan — paginator di bawah kunci `pengadaan`.
- */
-export interface PengadaanListResponse {
-  message?: string;
-  pengadaan: PaginatedResponse<PpbjPengadaanItem>;
+export interface PengadaanListResponse extends PaginatedApiResponse<PpbjPengadaanItem> {
+  filters?: Record<string, unknown>;
 }
 
 export const ppbjService = {
@@ -24,30 +20,30 @@ export const ppbjService = {
    * Mengambil data dashboard PPBJ (statistik, permohonan masuk, pengadaan berjalan, termin).
    */
   async getDashboard(signal?: AbortSignal): Promise<PpbjDashboardData> {
-    const response = await api.get<PpbjDashboardData>('/v1/ppbj/dashboard', { signal });
-    return response.data;
+    const response = await api.get<ApiEnvelope<PpbjDashboardData>>('/v1/ppbj/dashboard', { signal });
+    return response.data.data;
   },
 
   /**
-   * Mengambil daftar permohonan yang siap dipaketkan oleh PPBJ.
+   * Mengambil daftar permohonan yang siap dipaketkan oleh PPBJ (terpaginasi).
    */
-  async getPermohonanList(signal?: AbortSignal): Promise<PpbjPermohonanItem[]> {
-    const response = await api.get<{
-      permohonanList?: PpbjPermohonanItem[];
-      data?: PpbjPermohonanItem[];
-    }>('/v1/ppbj/permohonan', { signal });
-
-    const data = response.data;
-    if (Array.isArray(data.permohonanList)) {
-      return data.permohonanList;
-    }
-    if (Array.isArray(data.data)) {
-      return data.data;
-    }
-    if (Array.isArray(data)) {
-      return data;
-    }
-    return [];
+  async getPermohonanList(
+    params: {
+      page?: number;
+      per_page?: number;
+      q?: string;
+      status?: string;
+      statuses?: string[];
+      bulan?: string;
+      tahun?: string;
+    } = {},
+    signal?: AbortSignal
+  ): Promise<PaginatedApiResponse<PpbjPermohonanItem>> {
+    const response = await api.get<PaginatedApiResponse<PpbjPermohonanItem>>('/v1/ppbj/permohonan', {
+      params,
+      signal,
+    });
+    return response.data;
   },
 
   /**
@@ -57,11 +53,11 @@ export const ppbjService = {
     id: number | string,
     signal?: AbortSignal
   ): Promise<PpbjPermohonanDetail> {
-    const response = await api.get<{
-      permohonan: PpbjPermohonanDetail;
-    }>(`/v1/ppbj/permohonan/${id}`, { signal });
+    const response = await api.get<ApiEnvelope<PpbjPermohonanDetail>>(`/v1/ppbj/permohonan/${id}`, {
+      signal,
+    });
 
-    return response.data.permohonan;
+    return response.data.data;
   },
 
   /**
@@ -125,6 +121,7 @@ export const ppbjService = {
       per_page?: number;
       q?: string;
       status?: string;
+      statuses?: string[];
       bulan?: string;
       tahun?: string;
     } = {},
@@ -144,11 +141,11 @@ export const ppbjService = {
     id: number | string,
     signal?: AbortSignal
   ): Promise<PpbjPengadaanDetail> {
-    const response = await api.get<{
-      message?: string;
-      pengadaan: PpbjPengadaanDetail;
-    }>(`/v1/ppbj/pengadaan/${id}`, { signal });
-    return response.data.pengadaan;
+    const response = await api.get<ApiEnvelope<PpbjPengadaanDetail>>(
+      `/v1/ppbj/pengadaan/${id}`,
+      { signal }
+    );
+    return response.data.data;
   },
 
   /**
@@ -240,7 +237,7 @@ export const ppbjService = {
     id: number | string,
     signal?: AbortSignal
   ): Promise<PpbjPembayaranContext> {
-    const response = await api.get<{ success: boolean; data: PpbjPembayaranContext }>(
+    const response = await api.get<ApiEnvelope<PpbjPembayaranContext>>(
       `/v1/ppbj/pengadaan/${id}/pembayaran-context`,
       { signal }
     );
@@ -255,7 +252,7 @@ export const ppbjService = {
     file: File,
     nominal?: number,
     catatan?: string
-  ): Promise<{ success: boolean; message: string; data: any }> {
+  ): Promise<ApiEnvelope<unknown>> {
     const formData = new FormData();
     formData.append('dokumen_tagihan', file);
     if (nominal !== undefined && nominal !== null) {
@@ -265,7 +262,7 @@ export const ppbjService = {
       formData.append('catatan', catatan);
     }
 
-    const response = await api.post<{ success: boolean; message: string; data: any }>(
+    const response = await api.post<ApiEnvelope<unknown>>(
       `/v1/ppbj/pengadaan/${id}/dokumen-tagihan`,
       formData,
       { headers: { 'Content-Type': 'multipart/form-data' } }
@@ -279,11 +276,11 @@ export const ppbjService = {
   async uploadLegalitasVendor(
     id: number | string,
     file: File
-  ): Promise<{ success: boolean; message: string; data: any }> {
+  ): Promise<ApiEnvelope<unknown>> {
     const formData = new FormData();
     formData.append('dokumen_legalitas', file);
 
-    const response = await api.post<{ success: boolean; message: string; data: any }>(
+    const response = await api.post<ApiEnvelope<unknown>>(
       `/v1/ppbj/pengadaan/${id}/legalitas-vendor`,
       formData,
       { headers: { 'Content-Type': 'multipart/form-data' } }

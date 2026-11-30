@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Models\Permohonan;
 use App\Models\User;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class DashboardPemohonService
@@ -47,15 +46,27 @@ class DashboardPemohonService
      * Opsi A: Berlangsung = semua tahapan aktif sebelum selesai atau ditolak.
      * Scoped ke unit_id user.
      * Limit 10, terbaru lebih dulu.
+     *
+     * @return array<int, array<string, mixed>>
      */
-    public function permohonanAktif(User $user): Collection
+    public function permohonanAktif(User $user): array
     {
         return Permohonan::where('unit_id', $user->unit_id)
             ->whereNotIn('status', ['ditolak', 'selesai'])
-            ->with('Dokumen')
             ->orderBy('created_at', 'desc')
             ->limit(10)
-            ->get(['id', 'nomor_surat', 'judul', 'estimasi_anggaran', 'status', 'created_at', 'ringkasan_tujuan']);
+            ->get(['id', 'nomor_surat', 'judul', 'estimasi_anggaran', 'status', 'created_at', 'ringkasan_tujuan'])
+            ->map(fn (Permohonan $item): array => [
+                'id' => (int) $item->id,
+                'nomor_surat' => $item->nomor_surat,
+                'judul' => $item->judul,
+                'estimasi_anggaran' => (int) $item->estimasi_anggaran,
+                'status' => $item->status,
+                'created_at' => $item->created_at?->toIso8601String(),
+                'ringkasan_tujuan' => $item->ringkasan_tujuan,
+            ])
+            ->values()
+            ->all();
     }
 
     /**

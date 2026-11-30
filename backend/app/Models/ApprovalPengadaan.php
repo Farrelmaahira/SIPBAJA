@@ -21,6 +21,13 @@ class ApprovalPengadaan extends Model
         'actor_id',
     ];
 
+    protected function casts(): array
+    {
+        return [
+            'created_at' => 'datetime',
+        ];
+    }
+
     public function Pengadaan(): BelongsTo
     {
         return $this->belongsTo(Pengadaan::class, 'pengadaan_id');

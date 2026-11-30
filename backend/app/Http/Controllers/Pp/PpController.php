@@ -9,6 +9,7 @@ use App\Models\Pengadaan;
 use App\Services\ApprovalService;
 use App\Services\NotificationService;
 use App\Services\PengadaanService;
+use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -16,6 +17,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PpController extends Controller
 {
+    use ApiResponse;
+
     public function __construct(
         private PengadaanService $pengadaanService,
         private ApprovalService $approvalService,
@@ -36,15 +39,20 @@ class PpController extends Controller
             'unit_id' => $request->query('unit_id'),
         ];
 
-        $pengajuan = $this->pengadaanService->paginatePengadaanPp($filters, 10);
+        $perPage = $this->resolvePerPage($request);
+        $pengajuan = $this->pengadaanService->paginatePengadaanPp($filters, $perPage);
         $notifData = $this->notificationService->getRecentAndUnreadCount((int) $request->user()->id);
 
-        return response()->json([
-            'pengajuan' => $pengajuan,
-            'filters' => $filters,
-            'recentNotifications' => $notifData['recentNotifications'],
-            'unreadNotificationsCount' => $notifData['unreadNotificationsCount'],
-        ]);
+        return $this->paginatedResponse(
+            $pengajuan,
+            'Daftar pengajuan pengadaan PP berhasil diambil.',
+            fn (Pengadaan $item): array => PengadaanService::normalizeNominalsToInt($item->toArray()),
+            [
+                'filters' => $filters,
+                'recent_notifications' => $notifData['recentNotifications']->toArray(),
+                'unread_notifications_count' => $notifData['unreadNotificationsCount'],
+            ]
+        );
     }
 
     /**
@@ -55,11 +63,17 @@ class PpController extends Controller
         $detail = $this->pengadaanService->getDetailPengadaanLengkap($pengadaan, $request->user());
         $notifData = $this->notificationService->getRecentAndUnreadCount((int) $request->user()->id);
 
-        return response()->json([
-            'detail' => $detail,
-            'recentNotifications' => $notifData['recentNotifications'],
-            'unreadNotificationsCount' => $notifData['unreadNotificationsCount'],
-        ]);
+        $data = PengadaanService::normalizeNominalsToInt(
+            array_merge(
+                json_decode(json_encode($detail), true) ?? [],
+                [
+                    'recent_notifications' => $notifData['recentNotifications']->toArray(),
+                    'unread_notifications_count' => $notifData['unreadNotificationsCount'],
+                ]
+            )
+        );
+
+        return $this->successResponse($data, 'Detail review pengadaan berhasil diambil.');
     }
 
     /**
@@ -67,11 +81,12 @@ class PpController extends Controller
      */
     public function approve(Request $request, Pengadaan $pengadaan): JsonResponse
     {
-        $this->approvalService->approvePengadaanPp($pengadaan, $request->user());
+        $updated = $this->approvalService->approvePengadaanPp($pengadaan, $request->user());
 
-        return response()->json([
-            'message' => 'Dokumen pengadaan berhasil diverifikasi dan diteruskan ke PPK.',
-        ]);
+        return $this->successResponse(
+            PengadaanService::normalizeNominalsToInt($updated->toArray()),
+            'Dokumen pengadaan berhasil diverifikasi dan diteruskan ke PPK.'
+        );
     }
 
     /**
@@ -80,11 +95,12 @@ class PpController extends Controller
     public function reject(ReviewPengadaanRequest $request, Pengadaan $pengadaan): JsonResponse
     {
         $catatan = (string) ($request->validated('catatan') ?? $request->validated('alasan'));
-        $this->approvalService->rejectPengadaanPp($pengadaan, $request->user(), $catatan);
+        $updated = $this->approvalService->rejectPengadaanPp($pengadaan, $request->user(), $catatan);
 
-        return response()->json([
-            'message' => 'Dokumen pengadaan berhasil ditolak dan dikembalikan ke PPBJ untuk direvisi.',
-        ]);
+        return $this->successResponse(
+            PengadaanService::normalizeNominalsToInt($updated->toArray()),
+            'Dokumen pengadaan berhasil ditolak dan dikembalikan ke PPBJ untuk direvisi.'
+        );
     }
 
     /**
@@ -131,7 +147,7 @@ class PpController extends Controller
         }
 
         if (! $path || ! Storage::disk($disk)->exists($path)) {
-            return response()->json(['message' => 'Berkas fisik dokumen tidak ditemukan di server.'], 404);
+            return $this->errorResponse('Berkas fisik dokumen tidak ditemukan di server.', 404);
         }
 
         $disposition = $request->query('disposition') === 'inline' ? 'inline' : 'attachment';
@@ -154,11 +170,17 @@ class PpController extends Controller
         $detail = $this->pengadaanService->getDetailPengadaanLengkap($pengadaan, $request->user());
         $notifData = $this->notificationService->getRecentAndUnreadCount((int) $request->user()->id);
 
-        return response()->json([
-            'detail' => $detail,
-            'recentNotifications' => $notifData['recentNotifications'],
-            'unreadNotificationsCount' => $notifData['unreadNotificationsCount'],
-        ]);
+        $data = PengadaanService::normalizeNominalsToInt(
+            array_merge(
+                json_decode(json_encode($detail), true) ?? [],
+                [
+                    'recent_notifications' => $notifData['recentNotifications']->toArray(),
+                    'unread_notifications_count' => $notifData['unreadNotificationsCount'],
+                ]
+            )
+        );
+
+        return $this->successResponse($data, 'Detail pengadaan berhasil diambil.');
     }
 
     /**
@@ -166,14 +188,14 @@ class PpController extends Controller
      */
     public function profil(Request $request): JsonResponse
     {
-        $user = $this->pengadaanService->getProfilPengguna($request->user());
-        $notifData = $this->notificationService->getRecentAndUnreadCount((int) $user->id);
+        $user = $this->pengadaanService->formatProfilUser($request->user());
+        $notifData = $this->notificationService->getRecentAndUnreadCount((int) $request->user()->id);
 
-        return response()->json([
+        return $this->successResponse([
             'user' => $user,
-            'recentNotifications' => $notifData['recentNotifications'],
-            'unreadNotificationsCount' => $notifData['unreadNotificationsCount'],
-        ]);
+            'recent_notifications' => $notifData['recentNotifications']->toArray(),
+            'unread_notifications_count' => $notifData['unreadNotificationsCount'],
+        ], 'Profil PP berhasil diambil.');
     }
 
     /**

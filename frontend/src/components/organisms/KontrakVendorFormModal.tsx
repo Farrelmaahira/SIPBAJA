@@ -4,6 +4,7 @@ import Modal from './Modal';
 import FormField from '../molecules/FormField';
 import MoneyInput from '../molecules/MoneyInput';
 import type { PpbjSimpanKontrakPayload } from '../../types/ppbj';
+import { toDateInputValue } from '../../utils/formatDate';
 
 export interface KontrakVendorFormModalProps {
   isOpen: boolean;
@@ -26,16 +27,16 @@ export const KontrakVendorFormModal: FC<KontrakVendorFormModalProps> = ({
     (initialData?.tipe as any) || 'SPK'
   );
   const [nomor, setNomor] = useState<string>(initialData?.nomor || '');
-  const [tanggal, setTanggal] = useState<string>(initialData?.tanggal || '');
+  const [tanggal, setTanggal] = useState<string>(toDateInputValue(initialData?.tanggal));
   const [vendorNama, setVendorNama] = useState<string>(initialData?.vendor_nama || '');
   const [nominalKontrak, setNominalKontrak] = useState<number>(
     Number(initialData?.nominal_kontrak) || 0
   );
   const [tanggalJatuhTempo, setTanggalJatuhTempo] = useState<string>(
-    initialData?.tanggal_jatuh_tempo || ''
+    toDateInputValue(initialData?.tanggal_jatuh_tempo)
   );
   const [tanggalReminder, setTanggalReminder] = useState<string>(
-    initialData?.tanggal_reminder || ''
+    toDateInputValue(initialData?.tanggal_reminder)
   );
   const [fileDokumen, setFileDokumen] = useState<File | null>(null);
   const [errorLocal, setErrorLocal] = useState<string | null>(null);

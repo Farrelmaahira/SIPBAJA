@@ -72,8 +72,10 @@ class PermohonanDetailTest extends TestCase
         $response = $this->actingAs($pemohon, 'sanctum')->getJson("/api/v1/pemohon/permohonan/{$permohonan->id}");
 
         $response->assertStatus(200)
+            ->assertJsonPath('status', 200)
             ->assertJsonStructure([
-                'permohonan' => [
+                'message',
+                'data' => [
                     'id',
                     'nomor_surat',
                     'judul',
@@ -91,10 +93,27 @@ class PermohonanDetailTest extends TestCase
                         'download_url',
                     ],
                     'timeline_stages',
-                    'history',
+                    'history' => [
+                        '*' => [
+                            'id',
+                            'status_lama',
+                            'status_baru',
+                            'deskripsi',
+                            'actor_nama',
+                            'actor_role',
+                            'created_at',
+                        ],
+                    ],
                 ],
+                'status',
             ])
             ->assertJsonFragment(['nomor_surat' => '111-FFF-111']);
+
+        $detail = $response->json('data');
+        $this->assertIsInt($detail['estimasi_anggaran']);
+        $this->assertSame(185000000, $detail['estimasi_anggaran']);
+        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T/', (string) $detail['created_at']);
+        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T/', (string) $detail['history'][0]['created_at']);
     }
 
     public function test_pemohon_cannot_view_other_unit_permohonan_detail(): void
@@ -116,7 +135,9 @@ class PermohonanDetailTest extends TestCase
 
         $response = $this->actingAs($pemohon, 'sanctum')->getJson("/api/v1/pemohon/permohonan/{$permohonan->id}");
 
-        $response->assertStatus(403);
+        $response->assertStatus(403)
+            ->assertJsonPath('data', null)
+            ->assertJsonPath('status', 403);
     }
 
     public function test_rejected_permohonan_includes_rejection_notes(): void
@@ -156,8 +177,14 @@ class PermohonanDetailTest extends TestCase
         $response = $this->actingAs($pemohon, 'sanctum')->getJson("/api/v1/pemohon/permohonan/{$permohonan->id}");
 
         $response->assertStatus(200)
-            ->assertJsonPath('permohonan.status', 'ditolak')
-            ->assertJsonPath('permohonan.catatan_penolakan.alasan', 'Spesifikasi komputer yang diajukan belum dijelaskan secara rinci dan RAB tidak sesuai.')
-            ->assertJsonPath('permohonan.timeline_stages.0.status', 'rejected');
+            ->assertJsonPath('status', 200)
+            ->assertJsonPath('data.status', 'ditolak')
+            ->assertJsonPath('data.catatan_penolakan.alasan', 'Spesifikasi komputer yang diajukan belum dijelaskan secara rinci dan RAB tidak sesuai.')
+            ->assertJsonPath('data.timeline_stages.0.status', 'rejected');
+
+        $this->assertMatchesRegularExpression(
+            '/^\d{4}-\d{2}-\d{2}T/',
+            (string) $response->json('data.catatan_penolakan.diperiksa_at')
+        );
     }
 }

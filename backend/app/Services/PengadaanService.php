@@ -81,7 +81,7 @@ class PengadaanService
         // Permohonan langsung dikunci setelah paket pengadaan dibuat karena langsung disubmit ke reviewer
         $sudahDikunci = $permohonan->Pengadaan->isNotEmpty();
 
-        $estimasi = (float) ($permohonan->estimasi_anggaran ?? 0);
+        $estimasi = (int) ($permohonan->estimasi_anggaran ?? 0);
         $sisaAnggaran = $estimasi;
 
         $availableMak = $permohonan->PermohonanMak
@@ -103,16 +103,23 @@ class PengadaanService
             'level' => LevelPengadaan::select(['id', 'nama', 'min_nominal', 'max_nominal', 'perlu_review_pp'])
                 ->orderBy('min_nominal')
                 ->get()
-                ->toArray(),
+                ->map(fn ($lvl) => [
+                    'id' => (int) $lvl->id,
+                    'nama' => (string) $lvl->nama,
+                    'min_nominal' => (int) $lvl->min_nominal,
+                    'max_nominal' => $lvl->max_nominal !== null ? (int) $lvl->max_nominal : null,
+                    'perlu_review_pp' => (bool) $lvl->perlu_review_pp,
+                ])
+                ->all(),
         ];
 
         return [
-            'bisaDipecah' => $bisaDipecah,
-            'sudahDikunci' => $sudahDikunci,
-            'sisaAnggaran' => $sisaAnggaran,
-            'totalNominalPaket' => 0.0,
-            'availableMak' => $availableMak,
-            'referenceData' => $referenceData,
+            'bisa_dipecah' => $bisaDipecah,
+            'sudah_dikunci' => $sudahDikunci,
+            'sisa_anggaran' => $sisaAnggaran,
+            'total_nominal_paket' => 0,
+            'available_mak' => $availableMak,
+            'reference_data' => $referenceData,
         ];
     }
 
@@ -135,13 +142,13 @@ class PengadaanService
     {
         $context = $this->getSplitContext($permohonanId);
 
-        if (! $context['bisaDipecah']) {
+        if (! $context['bisa_dipecah']) {
             throw ValidationException::withMessages([
                 'permohonan' => 'Permohonan belum dapat dipecah menjadi pengadaan karena belum disetujui oleh Perencanaan dan Bidang 2.',
             ]);
         }
 
-        if ($context['sudahDikunci']) {
+        if ($context['sudah_dikunci']) {
             throw ValidationException::withMessages([
                 'permohonan' => 'Permohonan telah dikunci karena seluruh paket telah disubmit ke reviewer.',
             ]);
@@ -753,9 +760,47 @@ class PengadaanService
      */
     private function pasangNominalKontrak(Pengadaan $pengadaan): Pengadaan
     {
-        $pengadaan->nominal = (float) ($pengadaan->Kontrak?->nominal_kontrak ?? 0);
+        $pengadaan->nominal = (int) ($pengadaan->Kontrak?->nominal_kontrak ?? 0);
 
         return $pengadaan;
+    }
+
+    /**
+     * Normalize monetary fields recursively to integer Rupiah values.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function normalizeNominalsToInt(array $data): array
+    {
+        $monetaryKeys = [
+            'estimasi_anggaran',
+            'nominal',
+            'nominal_kontrak',
+            'nominal_rencana',
+            'min_nominal',
+            'max_nominal',
+            'total_anggaran',
+            'pagu',
+            'total_kontrak',
+            'total_dibayar',
+        ];
+
+        foreach ($data as $key => $value) {
+            if ($key === 'isActive') {
+                $data['is_active'] = (bool) $value;
+                unset($data['isActive']);
+
+                continue;
+            }
+            if (is_array($value)) {
+                $data[$key] = self::normalizeNominalsToInt($value);
+            } elseif (in_array($key, $monetaryKeys, true) && $value !== null && is_numeric($value)) {
+                $data[$key] = (int) $value;
+            }
+        }
+
+        return $data;
     }
 
     /**
@@ -903,6 +948,36 @@ class PengadaanService
         return $user->load(['Role', 'Unit']);
     }
 
+    /**
+     * Format user profile payload with snake_case keys and ISO 8601 timestamps.
+     *
+     * @return array<string, mixed>
+     */
+    public function formatProfilUser(User $user): array
+    {
+        $loaded = $this->getProfilPengguna($user);
+
+        return [
+            'id' => $loaded->id,
+            'nama' => $loaded->nama,
+            'email' => $loaded->email,
+            'role_id' => $loaded->role_id,
+            'unit_id' => $loaded->unit_id,
+            'is_active' => (bool) ($loaded->isActive ?? true),
+            'role' => $loaded->Role ? [
+                'id' => $loaded->Role->id,
+                'nama' => $loaded->Role->nama,
+            ] : null,
+            'unit' => $loaded->Unit ? [
+                'id' => $loaded->Unit->id,
+                'kode' => $loaded->Unit->kode,
+                'nama' => $loaded->Unit->nama,
+            ] : null,
+            'created_at' => $loaded->created_at?->toIso8601String(),
+            'updated_at' => $loaded->updated_at?->toIso8601String(),
+        ];
+    }
+
     public function paginatePengadaanPpbj(array $filters = [], int $perPage = 10): LengthAwarePaginator
     {
         $query = Pengadaan::query()->with([
@@ -956,11 +1031,9 @@ class PengadaanService
             ->paginate($perPage)
             ->withQueryString()
             ->through(function (Pengadaan $item): Pengadaan {
-                $this->pasangNominalKontrak($item);
-                if ($item->nominal === 0.0) {
-                    $item->nominal = null;
-                }
-                $item->makNama = $item->PermohonanMak?->Mak?->nama;
+                $nominal = $item->Kontrak?->nominal_kontrak !== null ? (int) $item->Kontrak->nominal_kontrak : null;
+                $item->setAttribute('nominal', $nominal === 0 ? null : $nominal);
+                $item->setAttribute('mak_nama', $item->PermohonanMak?->Mak?->nama);
                 $mapped = RoleStatusMapper::mapPengadaan('PPBJ', $item);
                 $item->setAttribute('status', $mapped['status']);
                 $item->setAttribute('status_label', $mapped['status_label']);
@@ -992,7 +1065,7 @@ class PengadaanService
         $pengadaan->bisa_edit_kontrak = in_array($pengadaan->status, ['disetujui', 'siap_spk', 'kontrak_terbit', 'berjalan'], true) && ! $isBarangDiterima;
 
         $kontrak = $pengadaan->Kontrak;
-        $pengadaan->nominal = $kontrak?->nominal_kontrak ? (float) $kontrak->nominal_kontrak : null;
+        $pengadaan->nominal = $kontrak?->nominal_kontrak !== null ? (int) $kontrak->nominal_kontrak : null;
 
         // Pasang download_url untuk dokumen pengadaan
         $pengadaan->Dokumen->each(function (Dokumen $d) use ($pengadaan) {
@@ -1002,8 +1075,8 @@ class PengadaanService
         if ($kontrak) {
             $rencana = $kontrak->RencanaPembayaran?->first();
             $reminder = $rencana?->Reminders?->first();
-            $kontrak->tanggal_jatuh_tempo = $rencana?->tanggal_jatuh_tempo ? Carbon::parse($rencana->tanggal_jatuh_tempo)->format('Y-m-d') : null;
-            $kontrak->tanggal_reminder = $reminder?->tanggal_reminder ? Carbon::parse($reminder->tanggal_reminder)->format('Y-m-d') : null;
+            $kontrak->tanggal_jatuh_tempo = $rencana?->tanggal_jatuh_tempo ? Carbon::parse($rencana->tanggal_jatuh_tempo)->toIso8601String() : null;
+            $kontrak->tanggal_reminder = $reminder?->tanggal_reminder ? Carbon::parse($reminder->tanggal_reminder)->toIso8601String() : null;
 
             if ($kontrak->Dokumen) {
                 $kontrak->Dokumen->each(function (Dokumen $d) use ($pengadaan) {
@@ -1323,7 +1396,7 @@ class PengadaanService
             $combinedEvents->push([
                 'id' => 'pgd-'.(int) $h->id,
                 'created_at' => $h->created_at,
-                'tanggal' => $h->created_at ? Carbon::parse($h->created_at)->format('d-m-Y H:i') : now()->format('d-m-Y H:i'),
+                'tanggal' => $h->created_at ? Carbon::parse($h->created_at)->toIso8601String() : now()->toIso8601String(),
                 'keterangan' => $keterangan,
                 'actor_nama' => "{$actorRole} - {$actorNama}",
                 'raw_id' => (int) $h->id,
@@ -1343,7 +1416,7 @@ class PengadaanService
             $combinedEvents->push([
                 'id' => 'prm-'.(int) $h->id,
                 'created_at' => $h->created_at,
-                'tanggal' => $h->created_at ? Carbon::parse($h->created_at)->format('d-m-Y H:i') : now()->format('d-m-Y H:i'),
+                'tanggal' => $h->created_at ? Carbon::parse($h->created_at)->toIso8601String() : now()->toIso8601String(),
                 'keterangan' => $keterangan,
                 'actor_nama' => $h->Actor?->nama ?? 'Sistem',
                 'raw_id' => (int) $h->id,
@@ -1383,7 +1456,7 @@ class PengadaanService
         if (empty($timeline)) {
             $timeline[] = [
                 'id' => 'init',
-                'tanggal' => $pengadaan->created_at ? Carbon::parse($pengadaan->created_at)->format('d-m-Y H:i') : now()->format('d-m-Y H:i'),
+                'tanggal' => $pengadaan->created_at ? Carbon::parse($pengadaan->created_at)->toIso8601String() : now()->toIso8601String(),
                 'keterangan' => 'Paket pengadaan diterbitkan dalam sistem SIPBAJA',
                 'actor_nama' => 'PPBJ',
                 'aktif' => true,
@@ -1512,7 +1585,7 @@ class PengadaanService
         return [
             'penerimaan' => $penerimaan ? [
                 'id' => (int) $penerimaan->id,
-                'tanggal_terima' => $penerimaan->tanggal_terima,
+                'tanggal_terima' => $penerimaan->tanggal_terima ? Carbon::parse($penerimaan->tanggal_terima)->toIso8601String() : null,
                 'catatan' => $penerimaan->catatan,
                 'status_kondisi' => 'lengkap_sesuai',
                 'bast_dokumen' => $bastDoc,
@@ -1521,8 +1594,8 @@ class PengadaanService
             'pembayaran' => $pembayaran ? [
                 'id' => (int) $pembayaran->id,
                 'status' => $pembayaran->status,
-                'nominal' => (float) $pembayaran->nominal,
-                'tanggal_bayar' => $pembayaran->tanggal_bayar,
+                'nominal' => (int) $pembayaran->nominal,
+                'tanggal_bayar' => $pembayaran->tanggal_bayar ? Carbon::parse($pembayaran->tanggal_bayar)->toIso8601String() : null,
                 'revisi_ke' => (int) ($pembayaran->revisi_ke ?? 0),
             ] : null,
             'dokumen_tagihan' => $dokumenTagihan,
@@ -1556,7 +1629,7 @@ class PengadaanService
                     'tipe' => $pengadaan->Kontrak->tipe,
                     'nomor' => $pengadaan->Kontrak->nomor,
                     'vendor_nama' => $pengadaan->Kontrak->vendor_nama,
-                    'nominal_kontrak' => (float) $pengadaan->Kontrak->nominal_kontrak,
+                    'nominal_kontrak' => (int) $pengadaan->Kontrak->nominal_kontrak,
                     'dokumen' => $pengadaan->Kontrak->Dokumen->map(fn ($d) => [
                         'id' => (int) $d->id,
                         'nama_asli' => $d->nama_asli,
@@ -1581,13 +1654,9 @@ class PengadaanService
         $context = $this->getPembayaranContext($pengadaan);
 
         if (! $context['can_upload_tagihan']) {
-            throw new ValidationException(
-                validator([], []),
-                response()->json([
-                    'success' => false,
-                    'message' => 'Dokumen tagihan tidak dapat diunggah ulang karena telah mendapatkan persetujuan final (memo) dari PPK dan Bidang 2.',
-                ], 422)
-            );
+            throw ValidationException::withMessages([
+                'dokumen_tagihan' => 'Dokumen tagihan tidak dapat diunggah ulang karena telah mendapatkan persetujuan final (memo) dari PPK dan Bidang 2.',
+            ]);
         }
 
         return DB::transaction(function () use ($pengadaan, $file, $nominal, $catatan, $actor) {
@@ -1660,13 +1729,9 @@ class PengadaanService
                 ? 'Dokumen legalitas vendor sudah dikunci karena proses pencairan dana telah diselesaikan oleh pihak Keuangan.'
                 : 'Dokumen legalitas vendor hanya dapat diunggah setelah memo persetujuan pembayaran dari PPK dan Bidang 2 disetujui secara lengkap.';
 
-            throw new ValidationException(
-                validator([], []),
-                response()->json([
-                    'success' => false,
-                    'message' => $msg,
-                ], 422)
-            );
+            throw ValidationException::withMessages([
+                'dokumen_legalitas' => $msg,
+            ]);
         }
 
         return DB::transaction(function () use ($pengadaan, $file, $actor) {

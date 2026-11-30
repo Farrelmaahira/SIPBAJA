@@ -42,16 +42,8 @@ export const AdminMetodePengadaanIndex: FC = () => {
     try {
       const res = await adminService.getMetodePengadaan({ q: searchQuery, page, statuses }, signal);
 
-      if (res.metode_pengadaan?.data) {
-        setItems(res.metode_pengadaan.data);
-        setPaginationMeta({
-          current_page: res.metode_pengadaan.current_page,
-          last_page: res.metode_pengadaan.last_page,
-          total: res.metode_pengadaan.total,
-          from: res.metode_pengadaan.from,
-          to: res.metode_pengadaan.to,
-        });
-      }
+      setItems(res.data || []);
+      setPaginationMeta(res.meta);
     } catch (err: unknown) {
       if (axios.isCancel(err)) return;
       console.error('Failed to fetch metode pengadaan list:', err);
@@ -108,9 +100,10 @@ export const AdminMetodePengadaanIndex: FC = () => {
       closeModal();
       void fetchMetode();
     } catch (err: any) {
-      if (err.response?.data?.errors) {
+      const validationErrors = err.response?.data?.data?.errors ?? err.response?.data?.errors;
+      if (validationErrors) {
         const flat: Record<string, string> = {};
-        for (const [k, v] of Object.entries(err.response.data.errors)) {
+        for (const [k, v] of Object.entries(validationErrors)) {
           flat[k] = Array.isArray(v) ? (v[0] as string) : String(v);
         }
         setErrors(flat);

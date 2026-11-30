@@ -6,11 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Services\NotificationService;
 use App\Services\PengadaanService;
 use App\Services\PermohonanService;
+use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class DashboardPpkController extends Controller
 {
+    use ApiResponse;
+
     public function __construct(
         private PengadaanService $pengadaanService,
         private PermohonanService $permohonanService,
@@ -19,19 +22,21 @@ class DashboardPpkController extends Controller
 
     public function __invoke(Request $request): JsonResponse
     {
-        $user = auth()->user();
+        $user = $request->user();
         $data = $this->pengadaanService->getDashboardPpk($user);
         $permohonanPaginator = $this->permohonanService->paginatePermohonanUntukPpk($user, [], 4);
-        $notifData = $this->notificationService->getRecentAndUnreadCount((int) auth()->id());
+        $notifData = $this->notificationService->getRecentAndUnreadCount((int) $user->id);
 
-        return response()->json([
+        $payload = PengadaanService::normalizeNominalsToInt([
             'stats' => $data['stats'],
-            'pengajuanTerbaru' => $data['pengajuan_terbaru'],
-            'permohonanTerbaru' => $permohonanPaginator->items(),
-            'statistikBulanan' => $data['statistik_bulanan'] ?? [],
-            'statistikTahunan' => $data['statistik_tahunan'] ?? [],
-            'recentNotifications' => $notifData['recentNotifications'],
-            'unreadNotificationsCount' => $notifData['unreadNotificationsCount'],
+            'pengajuan_terbaru' => $data['pengajuan_terbaru']->toArray(),
+            'permohonan_terbaru' => collect($permohonanPaginator->items())->map->toArray()->values()->all(),
+            'statistik_bulanan' => $data['statistik_bulanan'] ?? [],
+            'statistik_tahunan' => $data['statistik_tahunan'] ?? [],
+            'recent_notifications' => $notifData['recentNotifications']->toArray(),
+            'unread_notifications_count' => $notifData['unreadNotificationsCount'],
         ]);
+
+        return $this->successResponse($payload, 'Dashboard PPK berhasil diambil.');
     }
 }

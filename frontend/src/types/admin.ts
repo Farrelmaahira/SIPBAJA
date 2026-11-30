@@ -1,3 +1,5 @@
+import type { PaginatedApiResponse } from './api';
+
 export interface AdminStatItem {
   label: string;
   value: number;
@@ -11,14 +13,15 @@ export interface AdminRecentUser {
   email: string;
   role: string;
   unit: string;
+  is_active: boolean;
   status: 'aktif' | 'nonaktif';
-  tanggal: string;
+  created_at?: string | null;
   [key: string]: unknown;
 }
 
 export interface AdminDashboardData {
   stats: AdminStatItem[];
-  recentUsers: AdminRecentUser[];
+  recent_users: AdminRecentUser[];
 }
 
 export interface AdminUserItem {
@@ -26,18 +29,21 @@ export interface AdminUserItem {
   nama: string;
   email: string;
   role_id: number;
+  role_nama?: string | null;
   role?: {
     id: number;
     nama: string;
-  };
-  unit_id: number;
+  } | null;
+  unit_id: number | null;
+  unit_nama?: string | null;
   unit?: {
     id: number;
     nama: string;
-  };
+  } | null;
+  is_active: boolean;
   status: 'aktif' | 'nonaktif';
-  created_at?: string;
-  updated_at?: string;
+  created_at?: string | null;
+  updated_at?: string | null;
   [key: string]: unknown;
 }
 
@@ -46,10 +52,10 @@ export interface AdminUnitItem {
   nama: string;
   kode?: string;
   users_count?: number;
-  isActive?: boolean;
+  is_active: boolean;
   status?: 'aktif' | 'nonaktif' | string;
-  created_at?: string;
-  updated_at?: string;
+  created_at?: string | null;
+  updated_at?: string | null;
   [key: string]: unknown;
 }
 
@@ -57,13 +63,14 @@ export interface AdminMakItem {
   id: number;
   kode: string;
   nama: string;
-  ppk_id?: number | null;
+  ppk_user_id?: number | null;
   ppk?: {
     id: number;
     nama: string;
     email: string;
   } | null;
-  isActive?: boolean;
+  permohonan_mak_count?: number;
+  is_active: boolean;
   status?: string;
   [key: string]: unknown;
 }
@@ -72,9 +79,12 @@ export interface AdminRoleItem {
   id: number;
   nama: string;
   deskripsi?: string;
+  users_count?: number;
   permissions_count?: number;
-  isActive?: boolean;
+  is_active: boolean;
   status?: 'aktif' | 'nonaktif' | string;
+  created_at?: string | null;
+  updated_at?: string | null;
   [key: string]: unknown;
 }
 
@@ -86,9 +96,9 @@ export interface AdminPermissionItem {
 
 export interface RolePermissionMatrixData {
   roles: Array<{ id: number; nama: string }>;
-  groupedPermissions: Record<string, AdminPermissionItem[]>;
+  grouped_permissions: Record<string, AdminPermissionItem[]>;
   assignments: Record<number, number[]>;
-  selectedRoleId: number;
+  selected_role_id: number;
 }
 
 export interface AdminPaginationMeta {
@@ -100,37 +110,23 @@ export interface AdminPaginationMeta {
   total: number;
 }
 
-export interface PaginatedResponse<T> {
-  data: T[];
-  current_page: number;
-  last_page: number;
-  per_page: number;
-  total: number;
-  from: number | null;
-  to: number | null;
-}
-
-export interface AdminPenggunaResponse {
-  users: PaginatedResponse<AdminUserItem>;
+export interface AdminPenggunaResponse extends PaginatedApiResponse<AdminUserItem> {
   roles: Array<{ id: number; nama: string }>;
   units: Array<{ id: number; nama: string }>;
-  filters: { q: string };
+  filters: { q: string; statuses?: string[] };
 }
 
-export interface AdminUnitKerjaResponse {
-  units: PaginatedResponse<AdminUnitItem>;
-  filters: { q: string };
+export interface AdminUnitKerjaResponse extends PaginatedApiResponse<AdminUnitItem> {
+  filters: { q: string; statuses?: string[] };
 }
 
-export interface AdminMakResponse {
-  maks: PaginatedResponse<AdminMakItem>;
-  ppkOptions: Array<{ id: number; nama: string; email: string }>;
-  filters: { q: string };
+export interface AdminMakResponse extends PaginatedApiResponse<AdminMakItem> {
+  ppk_options: PpkOptionUser[];
+  filters: { q: string; statuses?: string[] };
 }
 
-export interface AdminRoleResponse {
-  roles: PaginatedResponse<AdminRoleItem>;
-  filters: { q: string };
+export interface AdminRoleResponse extends PaginatedApiResponse<AdminRoleItem> {
+  filters: { q: string; statuses?: string[] };
 }
 
 export interface PenggunaFormData {
@@ -146,13 +142,14 @@ export interface MakRowItem {
   id: number;
   nama: string;
   kode?: string;
+  ppk_user_id?: number | null;
   ppk?: {
     id?: number;
     nama?: string;
     email?: string;
-  };
+  } | null;
   permohonan_mak_count?: number;
-  isActive?: boolean;
+  is_active?: boolean;
   status?: string;
   [key: string]: unknown;
 }
@@ -168,7 +165,7 @@ export interface UnitKerjaItem {
   id?: number | string;
   nama: string;
   users_count?: number;
-  isActive?: boolean;
+  is_active?: boolean;
   status?: 'aktif' | 'nonaktif' | string;
   [key: string]: unknown;
 }
@@ -190,7 +187,7 @@ export interface RoleRowItem {
   nama: string;
   permissions_count?: number;
   users_count?: number;
-  isActive?: boolean;
+  is_active?: boolean;
   status?: 'aktif' | 'nonaktif' | string;
   [key: string]: unknown;
 }
@@ -198,19 +195,19 @@ export interface RoleRowItem {
 export interface AdminMetodePengadaanItem {
   id: number;
   nama: string;
-  isActive: boolean;
+  is_active: boolean;
+  status?: 'aktif' | 'nonaktif' | string;
   pengadaan_count?: number;
   [key: string]: unknown;
 }
 
-export interface AdminMetodePengadaanResponse {
-  metode_pengadaan: PaginatedResponse<AdminMetodePengadaanItem>;
-  filters: { q: string };
+export interface AdminMetodePengadaanResponse extends PaginatedApiResponse<AdminMetodePengadaanItem> {
+  filters: { q: string; statuses?: string[] };
 }
 
 export interface MetodePengadaanFormData {
   nama: string;
-  isActive?: boolean;
+  is_active?: boolean;
   [key: string]: unknown;
 }
 

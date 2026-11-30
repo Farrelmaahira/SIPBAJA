@@ -44,18 +44,10 @@ export const UnitKerjaIndex: FC = () => {
   ) => {
     setIsLoading(true);
     try {
-      const data = await adminService.getUnits({ q: searchQuery, page, statuses }, signal);
+      const res = await adminService.getUnits({ q: searchQuery, page, statuses }, signal);
 
-      if (data.units?.data) {
-        setUnits(data.units.data);
-        setPaginationMeta({
-          current_page: data.units.current_page,
-          last_page: data.units.last_page,
-          total: data.units.total,
-          from: data.units.from,
-          to: data.units.to,
-        });
-      }
+      setUnits(res.data || []);
+      setPaginationMeta(res.meta);
     } catch (err) {
       if (axios.isCancel(err)) return;
       console.error('Failed to fetch unit kerja list:', err);
@@ -110,9 +102,10 @@ export const UnitKerjaIndex: FC = () => {
       closeModal();
       fetchUnits();
     } catch (err: any) {
-      if (err.response?.data?.errors) {
+      const validationErrors = err.response?.data?.data?.errors ?? err.response?.data?.errors;
+      if (validationErrors) {
         const flat: Record<string, string> = {};
-        for (const [k, v] of Object.entries(err.response.data.errors)) {
+        for (const [k, v] of Object.entries(validationErrors)) {
           flat[k] = Array.isArray(v) ? (v[0] as string) : String(v);
         }
         setErrors(flat);

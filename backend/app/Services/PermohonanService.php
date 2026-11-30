@@ -268,7 +268,8 @@ class PermohonanService
         string|array|null $status = null,
         ?string $search = null,
         ?int $tahun = null,
-        ?int $bulan = null
+        ?int $bulan = null,
+        int $perPage = 10
     ) {
         $query = Permohonan::where('unit_id', $user->unit_id)->with(['Dokumen', 'Pengadaan']);
 
@@ -295,7 +296,7 @@ class PermohonanService
             $query->whereMonth('created_at', $bulan);
         }
 
-        $paginator = $query->orderBy('created_at', 'desc')->paginate(10)->withQueryString();
+        $paginator = $query->orderBy('created_at', 'desc')->paginate($perPage)->withQueryString();
         $paginator->through(function (Permohonan $item) {
             $mapped = RoleStatusMapper::mapPermohonan('Pemohon', $item);
             $item->setAttribute('status', $mapped['status']);
@@ -403,7 +404,7 @@ class PermohonanService
                 $pemeriksaRole = $approvalDitolak->Actor?->Role?->nama ?? $approvalDitolak->tahap ?? 'Pemeriksa';
                 $pemeriksaLabel = 'Tim '.$pemeriksaRole;
                 $diperiksaAt = $approvalDitolak->created_at
-                    ? Carbon::parse($approvalDitolak->created_at)->translatedFormat('d F Y, H:i')
+                    ? Carbon::parse($approvalDitolak->created_at)->toIso8601String()
                     : null;
 
                 $catatanPenolakan = [
@@ -439,7 +440,7 @@ class PermohonanService
                 'deskripsi' => $deskripsi,
                 'actor_nama' => $h->Actor?->nama ?? $h->Actor?->name,
                 'actor_role' => $h->Actor?->Role?->nama,
-                'waktu' => $h->created_at ? Carbon::parse($h->created_at)->format('d-m-Y H:i') : null,
+                'created_at' => $h->created_at ? Carbon::parse($h->created_at)->toIso8601String() : null,
             ];
         })->values()->all();
 
@@ -452,7 +453,7 @@ class PermohonanService
                     'deskripsi' => 'Permohonan diajukan oleh '.($permohonan->Unit?->nama ?? 'Pemohon'),
                     'actor_nama' => $permohonan->Creator?->nama ?? 'Pemohon',
                     'actor_role' => 'Pemohon',
-                    'waktu' => $permohonan->created_at ? Carbon::parse($permohonan->created_at)->format('d-m-Y H:i') : Carbon::now()->format('d-m-Y H:i'),
+                    'created_at' => $permohonan->created_at ? Carbon::parse($permohonan->created_at)->toIso8601String() : Carbon::now()->toIso8601String(),
                 ],
             ];
         }
@@ -512,8 +513,8 @@ class PermohonanService
             $statusLabel = $isSelesai ? 'Selesai' : 'Sedang Berlangsung';
 
             $nominal = $pgd->Kontrak?->nominal_kontrak
-                ? (float) $pgd->Kontrak->nominal_kontrak
-                : (float) ($permohonan->estimasi_anggaran ?? 0);
+                ? (int) $pgd->Kontrak->nominal_kontrak
+                : (int) ($permohonan->estimasi_anggaran ?? 0);
 
             $judul = $permohonan->judul ?: 'Pengadaan Barang & Jasa';
 
@@ -536,7 +537,7 @@ class PermohonanService
             'nomor_surat' => (string) ($permohonan->nomor_surat ?? '-'),
             'judul' => (string) ($permohonan->judul ?? '-'),
             'ringkasan_tujuan' => (string) ($permohonan->ringkasan_tujuan ?? ''),
-            'estimasi_anggaran' => (float) ($permohonan->estimasi_anggaran ?? 0),
+            'estimasi_anggaran' => (int) ($permohonan->estimasi_anggaran ?? 0),
             'revisi_ke' => (int) ($permohonan->revisi_ke ?? 0),
             'status' => (string) $permohonan->status,
             'created_at' => $permohonan->created_at ? Carbon::parse($permohonan->created_at)->toIso8601String() : null,
@@ -613,62 +614,68 @@ class PermohonanService
     }
 
     /**
-     * Mengambil daftar permohonan pengadaan untuk peran PPBJ.
+     * Mengambil daftar permohonan pengadaan terpaginasi untuk peran PPBJ.
      *
-     * @return array<int, array{
-     *     id: int,
-     *     nomorSurat: string,
-     *     judul: string,
-     *     ringkasanTujuan: string,
-     *     unitNama: string,
-     *     estimasiAnggaran: float,
-     *     revisiKe: int,
-     *     status: string,
-     *     tanggalPengajuan: string,
-     *     makList: array<int, string>,
-     *     jumlahPaket: int
-     * }>
+     * @param  array<string, mixed>  $filters
      */
-    public function getPermohonanPpbjList(): array
+    public function paginatePermohonanPpbj(array $filters = [], int $perPage = 10): LengthAwarePaginator
     {
-        $permohonanItems = Permohonan::with(['Unit', 'PermohonanMak.Mak', 'Pengadaan.Kontrak'])
-            ->orderByDesc('created_at')
-            ->get();
+        $query = Permohonan::query()->with(['Unit', 'PermohonanMak.Mak', 'Pengadaan.Kontrak']);
 
-        return $permohonanItems->map(function (Permohonan $item): array {
-            $makList = $item->PermohonanMak
-                ->map(fn ($pm) => $pm->Mak?->nama ?? $pm->Mak?->kode)
-                ->filter()
-                ->values()
-                ->all();
-
-            $tanggalPengajuan = $item->created_at
-                ? Carbon::parse($item->created_at)->format('Y-m-d')
-                : '';
-
-            $nilaiPengadaan = (float) $item->Pengadaan->sum(function ($pg) {
-                return (float) ($pg->Kontrak?->nominal_kontrak ?? 0);
+        $keyword = trim((string) ($filters['q'] ?? $filters['search'] ?? ''));
+        if ($keyword !== '') {
+            $query->where(function ($q) use ($keyword) {
+                $q->whereLike('nomor_surat', "%{$keyword}%", caseSensitive: false)
+                    ->orWhereLike('judul', "%{$keyword}%", caseSensitive: false);
             });
+        }
 
-            $mapped = RoleStatusMapper::mapPermohonan('PPBJ', $item);
+        if (! empty($filters['statuses']) && is_array($filters['statuses'])) {
+            $query->whereIn('status', $filters['statuses']);
+        } elseif (! empty($filters['status']) && $filters['status'] !== 'semua') {
+            $query->where('status', (string) $filters['status']);
+        }
 
-            return [
-                'id' => (int) $item->id,
-                'nomorSurat' => (string) ($item->nomor_surat ?? '-'),
-                'judul' => (string) ($item->judul ?? '-'),
-                'ringkasanTujuan' => (string) ($item->ringkasan_tujuan ?? ''),
-                'unitNama' => (string) ($item->Unit?->nama ?? '-'),
-                'estimasiAnggaran' => (float) ($item->estimasi_anggaran ?? 0),
-                'nilaiPengadaan' => (float) ($item->estimasi_anggaran ?? 0),
-                'nominal' => (float) ($item->estimasi_anggaran ?? 0),
-                'revisiKe' => (int) ($item->revisi_ke ?? 0),
-                'status' => $mapped['status'],
-                'status_label' => $mapped['status_label'],
-                'tanggalPengajuan' => $tanggalPengajuan,
-                'makList' => $makList,
-                'jumlahPaket' => (int) $item->Pengadaan->count(),
-            ];
-        })->all();
+        if (! empty($filters['bulan']) && is_numeric($filters['bulan'])) {
+            $query->whereMonth('created_at', (int) $filters['bulan']);
+        }
+
+        if (! empty($filters['tahun']) && is_numeric($filters['tahun'])) {
+            $query->whereYear('created_at', (int) $filters['tahun']);
+        }
+
+        return $query
+            ->orderByDesc('created_at')
+            ->paginate($perPage)
+            ->withQueryString()
+            ->through(function (Permohonan $item): array {
+                $makList = $item->PermohonanMak
+                    ->map(fn ($pm) => $pm->Mak?->nama ?? $pm->Mak?->kode)
+                    ->filter()
+                    ->values()
+                    ->all();
+
+                $mapped = RoleStatusMapper::mapPermohonan('PPBJ', $item);
+                $estimasi = (int) ($item->estimasi_anggaran ?? 0);
+
+                return [
+                    'id' => (int) $item->id,
+                    'nomor_surat' => (string) ($item->nomor_surat ?? '-'),
+                    'judul' => (string) ($item->judul ?? '-'),
+                    'ringkasan_tujuan' => (string) ($item->ringkasan_tujuan ?? ''),
+                    'unit_nama' => (string) ($item->Unit?->nama ?? '-'),
+                    'estimasi_anggaran' => $estimasi,
+                    'nilai_pengadaan' => $estimasi,
+                    'nominal' => $estimasi,
+                    'revisi_ke' => (int) ($item->revisi_ke ?? 0),
+                    'status' => $mapped['status'],
+                    'status_label' => $mapped['status_label'],
+                    'tanggal_pengajuan' => $item->created_at?->toIso8601String(),
+                    'created_at' => $item->created_at?->toIso8601String(),
+                    'mak_list' => $makList,
+                    'jumlah_paket' => (int) $item->Pengadaan->count(),
+                ];
+            });
     }
 
     /**
@@ -717,18 +724,17 @@ class PermohonanService
         $paketList = $permohonan->Pengadaan
             ->map(fn ($p) => [
                 'id' => (int) $p->id,
-                'makNama' => (string) ($p->PermohonanMak?->Mak?->nama ?? '-'),
-                'makKode' => (string) ($p->PermohonanMak?->Mak?->kode ?? $p->PermohonanMak?->Mak?->nama ?? '-'),
-                'ppkNama' => (string) ($p->PermohonanMak?->Mak?->Ppk?->nama ?? $p->Ppk?->nama ?? '-'),
-                'jenisNama' => (string) ($p->Jenis?->nama ?? '-'),
-                'metodeNama' => (string) ($p->Metode?->nama ?? '-'),
-                'levelNama' => (string) ($p->Level?->nama ?? '-'),
-                'nominal' => $p->Kontrak?->nominal_kontrak ? (float) $p->Kontrak->nominal_kontrak : null,
+                'mak_nama' => (string) ($p->PermohonanMak?->Mak?->nama ?? '-'),
+                'mak_kode' => (string) ($p->PermohonanMak?->Mak?->kode ?? $p->PermohonanMak?->Mak?->nama ?? '-'),
+                'ppk_nama' => (string) ($p->PermohonanMak?->Mak?->Ppk?->nama ?? $p->Ppk?->nama ?? '-'),
+                'jenis_nama' => (string) ($p->Jenis?->nama ?? '-'),
+                'metode_nama' => (string) ($p->Metode?->nama ?? '-'),
+                'level_nama' => (string) ($p->Level?->nama ?? '-'),
+                'nominal' => $p->Kontrak?->nominal_kontrak !== null ? (int) $p->Kontrak->nominal_kontrak : null,
                 'status' => (string) ($p->status ?? 'draft'),
-                'revisiKe' => (int) ($p->revisi_ke ?? 0),
-                'dokumenList' => $p->Dokumen->map(fn ($d) => [
+                'revisi_ke' => (int) ($p->revisi_ke ?? 0),
+                'dokumen_list' => $p->Dokumen->map(fn ($d) => [
                     'id' => (int) $d->id,
-                    'namaAsli' => (string) $d->nama_asli,
                     'nama_asli' => (string) $d->nama_asli,
                     'tipe_dokumen' => (string) ($d->tipe_dokumen ?? 'dokumen_pengadaan'),
                     'download_url' => "/api/v1/ppbj/pengadaan/{$p->id}/dokumen/{$d->id}",
@@ -737,9 +743,7 @@ class PermohonanService
             ->values()
             ->all();
 
-        $tanggalPengajuan = $permohonan->created_at
-            ? Carbon::parse($permohonan->created_at)->format('Y-m-d')
-            : '';
+        $tanggalPengajuan = $permohonan->created_at?->toIso8601String();
 
         $approvalPerencanaan = $permohonan->Approvals
             ->first(function ($app) use ($permohonan) {
@@ -755,19 +759,20 @@ class PermohonanService
 
         return [
             'id' => (int) $permohonan->id,
-            'nomorSurat' => (string) ($permohonan->nomor_surat ?? '-'),
+            'nomor_surat' => (string) ($permohonan->nomor_surat ?? '-'),
             'judul' => (string) ($permohonan->judul ?? '-'),
-            'ringkasanTujuan' => (string) ($permohonan->ringkasan_tujuan ?? ''),
-            'unitNama' => (string) ($permohonan->Unit?->nama ?? '-'),
-            'estimasiAnggaran' => (float) ($permohonan->estimasi_anggaran ?? 0),
-            'revisiKe' => (int) ($permohonan->revisi_ke ?? 0),
+            'ringkasan_tujuan' => (string) ($permohonan->ringkasan_tujuan ?? ''),
+            'unit_nama' => (string) ($permohonan->Unit?->nama ?? '-'),
+            'estimasi_anggaran' => (int) ($permohonan->estimasi_anggaran ?? 0),
+            'revisi_ke' => (int) ($permohonan->revisi_ke ?? 0),
             'status' => (string) ($permohonan->status ?? 'menunggu_persetujuan'),
-            'tanggalPengajuan' => $tanggalPengajuan,
-            'pembuatNama' => (string) ($permohonan->Creator?->nama ?? $permohonan->Creator?->name ?? '-'),
-            'makList' => $makList,
-            'paketList' => $paketList,
-            'dokumenList' => $dokumenList,
-            'catatanPerencanaan' => $catatanPerencanaan,
+            'tanggal_pengajuan' => $tanggalPengajuan,
+            'created_at' => $tanggalPengajuan,
+            'pembuat_nama' => (string) ($permohonan->Creator?->nama ?? $permohonan->Creator?->name ?? '-'),
+            'mak_list' => $makList,
+            'paket_list' => $paketList,
+            'dokumen_list' => $dokumenList,
+            'catatan_perencanaan' => $catatanPerencanaan,
         ];
     }
 
@@ -798,7 +803,30 @@ class PermohonanService
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->limit(10)
-            ->get();
+            ->get()
+            ->map(fn (Permohonan $item): array => [
+                'id' => (int) $item->id,
+                'unit_id' => (int) $item->unit_id,
+                'unit_nama' => (string) ($item->Unit?->nama ?? '-'),
+                'unit' => $item->Unit ? [
+                    'id' => (int) $item->Unit->id,
+                    'nama' => (string) $item->Unit->nama,
+                ] : null,
+                'created_by' => (int) $item->created_by,
+                'creator' => $item->Creator ? [
+                    'id' => (int) $item->Creator->id,
+                    'nama' => (string) $item->Creator->nama,
+                ] : null,
+                'nomor_surat' => (string) ($item->nomor_surat ?? '-'),
+                'judul' => (string) ($item->judul ?? '-'),
+                'ringkasan_tujuan' => (string) ($item->ringkasan_tujuan ?? ''),
+                'estimasi_anggaran' => (int) ($item->estimasi_anggaran ?? 0),
+                'revisi_ke' => (int) ($item->revisi_ke ?? 0),
+                'status' => (string) $item->status,
+                'created_at' => $item->created_at?->toIso8601String(),
+            ])
+            ->values()
+            ->all();
 
         // Statistik bulanan (Jan - Des tahun ini)
         $rowsBulan = Permohonan::whereYear('created_at', $tahunIni)
@@ -921,19 +949,35 @@ class PermohonanService
     public function getDetailPermohonanPerencanaan(Permohonan $permohonan): array
     {
         $permohonan->load([
-            'Creator:id,nama,email',
+            'Unit:id,nama',
+            'Creator:id,nama,email,unit_id',
             'Creator.Unit:id,nama',
-            'PermohonanMak.Mak.Ppk:id,nama',
+            'PermohonanMak.Mak.Ppk:id,nama,email',
         ]);
 
-        $selectedMakIds = $permohonan->PermohonanMak->pluck('mak_id')->toArray();
-        $maks = Mak::with('Ppk')
+        $selectedMakIds = $permohonan->PermohonanMak->pluck('mak_id')->map(fn ($id) => (int) $id)->values()->all();
+        $maks = Mak::with('Ppk:id,nama,email')
             ->where(function ($q) use ($selectedMakIds) {
                 $q->where('isActive', true)
                     ->when(! empty($selectedMakIds), fn ($sub) => $sub->orWhereIn('id', $selectedMakIds));
             })
             ->orderBy('id')
-            ->get();
+            ->get()
+            ->map(fn (Mak $mak): array => [
+                'id' => (int) $mak->id,
+                'kode' => $mak->kode,
+                'nama' => $mak->nama,
+                'ppk_user_id' => $mak->ppk_user_id ? (int) $mak->ppk_user_id : null,
+                'is_active' => (bool) ($mak->isActive ?? true),
+                'ppk' => $mak->Ppk ? [
+                    'id' => (int) $mak->Ppk->id,
+                    'nama' => $mak->Ppk->nama,
+                    'email' => $mak->Ppk->email,
+                ] : null,
+            ])
+            ->values()
+            ->all();
+
         $approvalPerencanaan = $permohonan->Approvals()
             ->where('tahap', 'PERENCANAAN')
             ->latest('id')
@@ -944,21 +988,23 @@ class PermohonanService
             ->get()
             ->map(function ($doc) use ($permohonan) {
                 return [
-                    'id' => $doc->id,
+                    'id' => (int) $doc->id,
                     'nama_asli' => $doc->nama_asli,
                     'tipe_dokumen' => $doc->tipe_dokumen,
                     'ukuran_bytes' => (int) ($doc->ukuran_bytes ?? 0),
                     'mime_type' => $doc->mime_type ?? 'application/pdf',
-                    'versi' => $doc->versi,
-                    'created_at' => is_string($doc->created_at) ? $doc->created_at : $doc->created_at?->toISOString(),
+                    'versi' => (int) ($doc->versi ?? 1),
+                    'created_at' => $doc->created_at?->toIso8601String(),
                     'download_url' => "/api/v1/perencanaan/pengajuan/{$permohonan->id}/dokumen?dokumen_id={$doc->id}",
                 ];
-            });
+            })
+            ->values()
+            ->all();
 
         $dokumen = $permohonan->Dokumen()->where('tipe_dokumen', 'surat_permohonan')->latest('versi')->first();
 
         $dokumenInfo = $dokumen ? [
-            'id' => $dokumen->id,
+            'id' => (int) $dokumen->id,
             'nama_asli' => $dokumen->nama_asli,
             'ukuran_bytes' => (int) ($dokumen->ukuran_bytes ?? 0),
             'mime_type' => $dokumen->mime_type ?? 'application/pdf',
@@ -967,9 +1013,9 @@ class PermohonanService
 
         $rkaklDoc = Dokumen::where('ref_type', 'rkakl')->orderByDesc('versi')->orderByDesc('id')->first();
         $rkaklInfo = $rkaklDoc ? [
-            'id' => $rkaklDoc->id,
+            'id' => (int) $rkaklDoc->id,
             'nama_asli' => $rkaklDoc->nama_asli,
-            'versi' => $rkaklDoc->versi,
+            'versi' => (int) ($rkaklDoc->versi ?? 1),
             'ukuran_bytes' => (int) ($rkaklDoc->ukuran_bytes ?? 0),
             'mime_type' => $rkaklDoc->mime_type ?? 'application/pdf',
             'download_url' => "/api/v1/perencanaan/rkakl/dokumen/{$rkaklDoc->id}",
@@ -978,12 +1024,60 @@ class PermohonanService
         $actor = request()->user() ?? User::whereHas('Role', fn ($q) => $q->where('nama', 'Perencanaan'))->first() ?? $permohonan->Creator;
         $detailUtama = $this->detailPermohonan($actor, $permohonan);
 
+        $permohonanPayload = [
+            'id' => (int) $permohonan->id,
+            'unit_id' => (int) $permohonan->unit_id,
+            'unit_nama' => (string) ($permohonan->Unit?->nama ?? $permohonan->Creator?->Unit?->nama ?? '-'),
+            'unit' => $permohonan->Unit ? [
+                'id' => (int) $permohonan->Unit->id,
+                'nama' => (string) $permohonan->Unit->nama,
+            ] : null,
+            'created_by' => (int) $permohonan->created_by,
+            'creator' => $permohonan->Creator ? [
+                'id' => (int) $permohonan->Creator->id,
+                'nama' => (string) $permohonan->Creator->nama,
+                'email' => (string) $permohonan->Creator->email,
+                'unit' => $permohonan->Creator->Unit ? [
+                    'id' => (int) $permohonan->Creator->Unit->id,
+                    'nama' => (string) $permohonan->Creator->Unit->nama,
+                ] : null,
+            ] : null,
+            'nomor_surat' => (string) ($permohonan->nomor_surat ?? '-'),
+            'judul' => (string) ($permohonan->judul ?? '-'),
+            'ringkasan_tujuan' => (string) ($permohonan->ringkasan_tujuan ?? ''),
+            'estimasi_anggaran' => (int) ($permohonan->estimasi_anggaran ?? 0),
+            'revisi_ke' => (int) ($permohonan->revisi_ke ?? 0),
+            'status' => (string) $permohonan->status,
+            'created_at' => $permohonan->created_at?->toIso8601String(),
+            'updated_at' => $permohonan->updated_at?->toIso8601String(),
+            'permohonan_mak' => $permohonan->PermohonanMak->map(fn ($pm): array => [
+                'id' => (int) $pm->id,
+                'permohonan_id' => (int) $pm->permohonan_id,
+                'mak_id' => (int) $pm->mak_id,
+                'mak' => $pm->Mak ? [
+                    'id' => (int) $pm->Mak->id,
+                    'kode' => $pm->Mak->kode,
+                    'nama' => $pm->Mak->nama,
+                    'ppk_user_id' => $pm->Mak->ppk_user_id ? (int) $pm->Mak->ppk_user_id : null,
+                    'is_active' => (bool) ($pm->Mak->isActive ?? true),
+                    'ppk' => $pm->Mak->Ppk ? [
+                        'id' => (int) $pm->Mak->Ppk->id,
+                        'nama' => $pm->Mak->Ppk->nama,
+                        'email' => $pm->Mak->Ppk->email,
+                    ] : null,
+                ] : null,
+            ])->values()->all(),
+        ];
+
         return [
-            'permohonan' => $permohonan,
+            'permohonan' => $permohonanPayload,
             'maks' => $maks,
             'selected_mak_ids' => $selectedMakIds,
             'approval_perencanaan' => $approvalPerencanaan ? [
                 'alasan' => $approvalPerencanaan->alasan,
+                'created_at' => $approvalPerencanaan->created_at
+                    ? Carbon::parse($approvalPerencanaan->created_at)->toIso8601String()
+                    : null,
             ] : null,
             'catatan_penolakan' => $detailUtama['catatan_penolakan'] ?? null,
             'dokumen_permohonan' => $dokumenPermohonan,
@@ -994,8 +1088,6 @@ class PermohonanService
             'pengadaan' => $detailUtama['pengadaan'] ?? [],
             'tracking' => ! empty($detailUtama['pengadaan']) ? $detailUtama['pengadaan'][0] : null,
         ];
-
-        return $data;
     }
 
     // [BARU - Perencanaan: kompatibilitas endpoint deprecated kirim-pengadaan] ditambahkan untuk menjaga kompatibilitas endpoint lama.
@@ -1116,7 +1208,7 @@ class PermohonanService
             'pemeriksa_nama' => $approvalPerencanaan?->Actor?->nama ?? $approvalPerencanaan?->Actor?->name ?? null,
             'pemeriksa_peran' => $approvalPerencanaan ? 'Tim Perencanaan' : null,
             'tanggal' => $approvalPerencanaan?->created_at
-                ? Carbon::parse($approvalPerencanaan->created_at)->translatedFormat('d F Y, H:i')
+                ? Carbon::parse($approvalPerencanaan->created_at)->toIso8601String()
                 : null,
             'catatan' => $approvalPerencanaan?->alasan ?? null,
         ];
@@ -1150,7 +1242,7 @@ class PermohonanService
                 $catatanPenolakan = [
                     'pemeriksa_peran' => $peranMap[(string) $penolakan->tahap] ?? (string) $penolakan->tahap,
                     'diperiksa_at' => $penolakan->created_at
-                        ? Carbon::parse($penolakan->created_at)->translatedFormat('d M Y, H:i')
+                        ? Carbon::parse($penolakan->created_at)->toIso8601String()
                         : null,
                     'alasan' => $penolakan->alasan,
                 ];

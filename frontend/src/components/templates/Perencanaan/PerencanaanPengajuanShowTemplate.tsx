@@ -21,7 +21,8 @@ import RiwayatStatusTimeline, {
   type TimelineStepItem,
   type TimelineLogItem,
 } from '../../organisms/RiwayatStatusTimeline';
-import { formatRupiah, formatTanggalIndo } from '../../../utils/formatters';
+import { formatRupiah } from '../../../utils/formatters';
+import { formatIsoDate } from '../../../utils/formatDate';
 import { PERENCANAAN_NAV_ITEMS } from '@/constants/perencanaanNav';
 import type {
   PerencanaanPengajuanDetail,
@@ -146,7 +147,8 @@ export const PerencanaanPengajuanShowTemplate: FC<PerencanaanPengajuanShowTempla
   const isDitolak = rawStatus === 'ditolak';
   const isDiteruskan = rawStatus === 'diteruskan';
   const isDisetujui = ['disetujui', 'proses_pengadaan', 'sedang_diproses', 'selesai', 'barang_diterima'].includes(rawStatus);
-  const pengadaanChildren: PerencanaanPengadaanChildItem[] = permohonan?.pengadaan || [];
+  const pengadaanChildren: PerencanaanPengadaanChildItem[] =
+    detail?.pengadaan || permohonan?.pengadaan || [];
 
   const permohonanMakOptions: PerencanaanMakItem[] =
     permohonan?.permohonan_mak && permohonan.permohonan_mak.length > 0
@@ -156,9 +158,11 @@ export const PerencanaanPengajuanShowTemplate: FC<PerencanaanPengajuanShowTempla
       : (detail?.maks ?? maksList).filter((m) => (detail?.selected_mak_ids ?? selectedMakIds).includes(m.id));
 
   const unitNama =
+    permohonan?.unit_nama ||
+    permohonan?.unit?.nama ||
+    permohonan?.creator?.unit?.nama ||
     permohonan?.unit_kerja?.nama ||
     (permohonan as any)?.Unit?.nama ||
-    (permohonan as any)?.unit?.nama ||
     (permohonan as any)?.pemohon_user?.unit_kerja?.nama ||
     (permohonan as any)?.pemohon?.nama ||
     'Jurusan Teknik Informatika & Komputer';
@@ -226,7 +230,7 @@ export const PerencanaanPengajuanShowTemplate: FC<PerencanaanPengajuanShowTempla
     detail?.history && detail.history.length > 0
       ? detail.history.map((h, idx) => ({
           id: h.id,
-          waktu: h.waktu || null,
+          waktu: h.created_at ? formatIsoDate(h.created_at, true) : null,
           deskripsi: h.deskripsi,
           actor_nama: h.actor_nama || null,
           actor_role: h.actor_role || null,
@@ -235,7 +239,7 @@ export const PerencanaanPengajuanShowTemplate: FC<PerencanaanPengajuanShowTempla
       : trackingData?.timeline && trackingData.timeline.length > 0
       ? trackingData.timeline.map((t, idx) => ({
           id: t.id ?? idx,
-          waktu: t.tanggal || null,
+          waktu: t.tanggal ? formatIsoDate(t.tanggal, true) : null,
           deskripsi: t.keterangan,
           actor_nama: t.actor_nama || null,
           aktif: idx === 0,
@@ -243,12 +247,13 @@ export const PerencanaanPengajuanShowTemplate: FC<PerencanaanPengajuanShowTempla
       : [
           {
             id: 1,
-            waktu: formatTanggalIndo(
+            waktu: formatIsoDate(
               permohonan?.created_at ? String(permohonan.created_at) : undefined
             ),
             deskripsi: `Permohonan diajukan oleh ${unitNama}`,
             actor_nama:
               (permohonan as any)?.pembuat_nama ||
+              permohonan?.creator?.nama ||
               (permohonan as any)?.pemohon?.nama ||
               'Pemohon',
             actor_role: 'Pemohon',
@@ -256,7 +261,7 @@ export const PerencanaanPengajuanShowTemplate: FC<PerencanaanPengajuanShowTempla
           },
         ];
 
-  const tanggalSelesai = formatTanggalIndo(
+  const tanggalSelesai = formatIsoDate(
     (permohonan as any)?.updated_at || (permohonan as any)?.created_at ? String((permohonan as any)?.updated_at || permohonan?.created_at) : undefined
   );
 
@@ -322,7 +327,7 @@ export const PerencanaanPengajuanShowTemplate: FC<PerencanaanPengajuanShowTempla
               <StatusPill status={rawStatus} />
             </div>
           }
-          description={`Nomor ${permohonan?.nomor_surat || '111-FFF-111'} · Diajukan ${formatTanggalIndo(permohonan?.created_at ? String(permohonan.created_at) : undefined)}`}
+          description={`Nomor ${permohonan?.nomor_surat || '111-FFF-111'} · Diajukan ${formatIsoDate(permohonan?.created_at ? String(permohonan.created_at) : undefined)}`}
           ctaLabel="Kembali"
           ctaIcon={ArrowLeft}
           ctaVariant="translucent"
@@ -405,8 +410,7 @@ export const PerencanaanPengajuanShowTemplate: FC<PerencanaanPengajuanShowTempla
                   id: mak.id,
                   kode: mak.kode ?? '',
                   nama: mak.nama,
-                  ppk_nama:
-                    mak.ppk_user?.nama || mak.ppk?.nama || mak.Ppk?.nama || null,
+                  ppk_nama: mak.ppk?.nama || null,
                 }))}
               />
 

@@ -69,17 +69,18 @@ export const PermohonanShowPaketList: FC<PermohonanShowPaketListProps> = ({
         <tbody className="divide-y divide-[#F0F4F2] bg-white">
           {paketList.map((paket, index) => {
             const raw = paket as Record<string, any>;
-            const hasDokumen = Boolean(paket.dokumenList && paket.dokumenList.length > 0);
-            const firstDoc = paket.dokumenList?.[0] as Record<string, any> | undefined;
+            const docs = (paket as any).dokumen_list || (paket as any).dokumenList;
+            const hasDokumen = Boolean(docs && docs.length > 0);
+            const firstDoc = docs?.[0] as Record<string, any> | undefined;
             const docName = firstDoc?.namaAsli || firstDoc?.nama_asli || 'Dokumen Pengadaan';
             const isDraft = paket.status === 'draft';
             const isDitolak = paket.status === 'ditolak';
-            const revisiKe = raw.revisiKe || raw.revisi_ke || 0;
-            const makText = raw.makNama || raw.makKode || '-';
-            const ppkText = raw.ppkNama || '-';
-            const jenisText = raw.jenisNama || '-';
-            const metodeText = raw.metodeNama || '-';
-            const levelText = raw.levelNama || '-';
+            const revisiKe = raw.revisi_ke ?? raw.revisiKe ?? 0;
+            const makText = raw.mak_nama || raw.makNama || raw.mak_kode || raw.makKode || '-';
+            const ppkText = raw.ppk_nama || raw.ppkNama || '-';
+            const jenisText = raw.jenis_nama || raw.jenisNama || '-';
+            const metodeText = raw.metode_nama || raw.metodeNama || '-';
+            const levelText = raw.level_nama || raw.levelNama || '-';
 
             return (
               <tr key={paket.id} className="hover:bg-[#F8FAF9] transition-colors">

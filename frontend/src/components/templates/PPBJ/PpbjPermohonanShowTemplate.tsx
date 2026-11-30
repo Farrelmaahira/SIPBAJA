@@ -60,11 +60,11 @@ export const PpbjPermohonanShowTemplate: FC<PpbjPermohonanShowTemplateProps> = (
   isDownloadingId = null,
 }) => {
   const navigate = useNavigate();
-  const isRevised = (permohonan?.revisiKe ?? 0) > 0;
-  const canSplit = Boolean(permohonan?.bisaDipecah);
-  const isLocked = Boolean(permohonan?.sudahDikunci);
-  const hasPaket = Boolean(permohonan?.paketList && permohonan.paketList.length > 0);
-  const hasDitolak = Boolean(permohonan?.paketList?.some((p) => p.status === 'ditolak'));
+  const isRevised = (permohonan?.revisi_ke ?? 0) > 0;
+  const canSplit = Boolean(permohonan?.bisa_dipecah);
+  const isLocked = Boolean(permohonan?.sudah_dikunci);
+  const hasPaket = Boolean(permohonan?.paket_list && permohonan.paket_list.length > 0);
+  const hasDitolak = Boolean(permohonan?.paket_list?.some((p) => p.status === 'ditolak'));
 
   return (
     <AppLayout
@@ -78,7 +78,7 @@ export const PpbjPermohonanShowTemplate: FC<PpbjPermohonanShowTemplateProps> = (
       breadcrumb={[
         { label: 'PPBJ', href: '/ppbj/dashboard' },
         { label: 'DAFTAR PERMOHONAN', href: '/ppbj/permohonan' },
-        { label: permohonan?.nomorSurat || 'DETAIL PERMOHONAN' },
+        { label: permohonan?.nomor_surat || 'DETAIL PERMOHONAN' },
       ]}
     >
       <div className="space-y-6">
@@ -103,12 +103,12 @@ export const PpbjPermohonanShowTemplate: FC<PpbjPermohonanShowTemplateProps> = (
                   />
                   {isRevised && (
                     <span className="inline-flex items-center text-xs font-semibold text-[#B54708] bg-[#FEF6EE] border border-[#FECDCA] px-2 py-0.5 rounded-full">
-                      Revisi ke-{permohonan.revisiKe}
+                      Revisi ke-{permohonan.revisi_ke}
                     </span>
                   )}
                 </div>
               }
-              description={`Nomor ${permohonan.nomorSurat || '-'} · Diajukan ${formatTanggalIndo(permohonan.tanggalPengajuan, true)}`}
+              description={`Nomor ${permohonan.nomor_surat || '-'} · Diajukan ${formatTanggalIndo(permohonan.tanggal_pengajuan || permohonan.created_at, true)}`}
               ctaLabel="Kembali"
               ctaIcon={ArrowLeft}
               ctaVariant="translucent"
@@ -118,12 +118,12 @@ export const PpbjPermohonanShowTemplate: FC<PpbjPermohonanShowTemplateProps> = (
             {/* Card 1: Informasi Permohonan */}
             <PermohonanInfoSection
               permohonan={{
-                nomor_surat: permohonan.nomorSurat,
-                created_at: permohonan.tanggalPengajuan,
+                nomor_surat: permohonan.nomor_surat,
+                created_at: permohonan.tanggal_pengajuan || permohonan.created_at,
                 judul: permohonan.judul,
-                unit_nama: permohonan.unitNama,
-                pembuat_nama: permohonan.pembuatNama,
-                estimasi_anggaran: permohonan.estimasiAnggaran,
+                unit_nama: permohonan.unit_nama,
+                pembuat_nama: permohonan.pembuat_nama,
+                estimasi_anggaran: permohonan.estimasi_anggaran,
                 status: permohonan.status,
               }}
             />
@@ -133,10 +133,10 @@ export const PpbjPermohonanShowTemplate: FC<PpbjPermohonanShowTemplateProps> = (
               <DokumenListCard
                 title="Dokumen Proses Sebelumnya"
                 dokumenList={dokumenList}
-                nomorSurat={permohonan.nomorSurat}
+                nomorSurat={permohonan.nomor_surat}
                 judul={permohonan.judul}
-                unitNama={permohonan.unitNama}
-                tanggal={permohonan.tanggalPengajuan}
+                unitNama={permohonan.unit_nama}
+                tanggal={permohonan.tanggal_pengajuan || permohonan.created_at}
                 onViewNewTab={onViewDokumen}
                 onDownload={onDownloadDokumen}
                 isViewingId={isViewingId}
@@ -148,10 +148,10 @@ export const PpbjPermohonanShowTemplate: FC<PpbjPermohonanShowTemplateProps> = (
 
               <CatatanPerencanaanCard
                 catatan={{
-                  catatan: permohonan.catatanPerencanaan ?? null,
+                  catatan: permohonan.catatan_perencanaan ?? null,
                   pemeriksa_peran: 'Tim Perencanaan',
                 }}
-                makList={permohonan.makList.map((mak, index) => ({
+                makList={permohonan.mak_list.map((mak, index) => ({
                   id: `${mak.kode}-${index}`,
                   kode: mak.kode,
                   nama: mak.nama,
@@ -210,11 +210,11 @@ export const PpbjPermohonanShowTemplate: FC<PpbjPermohonanShowTemplateProps> = (
                     <div className="space-y-3">
                       <div className="flex items-center justify-between">
                         <h3 className="text-sm font-bold text-[#14201C]">
-                          Daftar Paket Pengadaan ({permohonan.paketList?.length || 0})
+                          Daftar Paket Pengadaan ({permohonan.paket_list?.length || 0})
                         </h3>
                       </div>
                       <PermohonanShowPaketList
-                        paketList={permohonan.paketList || []}
+                        paketList={permohonan.paket_list || []}
                         sudahDikunci={isLocked}
                         onDelete={onDeleteDraft}
                       />
@@ -236,10 +236,10 @@ export const PpbjPermohonanShowTemplate: FC<PpbjPermohonanShowTemplateProps> = (
                     <div>
                       <PengadaanSplitForm
                         permohonanId={permohonan.id}
-                        estimasiAnggaran={Number(permohonan.estimasiAnggaran) || 0}
-                        sisaAnggaran={permohonan.sisaAnggaran}
-                        availableMak={permohonan.availableMak || []}
-                        referenceData={permohonan.referenceData || { jenis: [], metode: [], level: [] }}
+                        estimasiAnggaran={Number(permohonan.estimasi_anggaran) || 0}
+                        sisaAnggaran={permohonan.sisa_anggaran}
+                        availableMak={permohonan.available_mak || []}
+                        referenceData={permohonan.reference_data || { jenis: [], metode: [], level: [] }}
                         onSubmit={onSaveDraft}
                       />
                     </div>

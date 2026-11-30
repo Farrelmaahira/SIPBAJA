@@ -1,3 +1,4 @@
+import type { ApiEnvelope, PaginatedApiResponse } from './api';
 import type { DokumenItem } from './dokumen';
 import type { NotificationItem } from './notification';
 
@@ -135,14 +136,15 @@ export interface PpPengadaanItem {
   [key: string]: unknown;
 }
 
-export interface PpDashboardResponse {
+export interface PpDashboardData {
   stats?: PpDashboardStats;
   chart?: PpChartData;
-  pengadaanPerluReview?: PpPengadaanItem[];
   pengadaan_perlu_review?: PpPengadaanItem[];
-  recentNotifications?: NotificationItem[];
-  unreadNotificationsCount?: number;
+  recent_notifications?: NotificationItem[];
+  unread_notifications_count?: number;
 }
+
+export type PpDashboardResponse = ApiEnvelope<PpDashboardData>;
 
 export interface PpPengajuanFilterParams {
   q?: string;
@@ -155,18 +157,10 @@ export interface PpPengajuanFilterParams {
   page?: number;
 }
 
-export interface PpPengajuanListResponse {
-  pengajuan?: {
-    data?: PpPengadaanItem[];
-    total?: number;
-    current_page?: number;
-    last_page?: number;
-    per_page?: number;
-  };
-  data?: PpPengadaanItem[];
+export interface PpPengajuanListResponse extends PaginatedApiResponse<PpPengadaanItem> {
   filters?: PpPengajuanFilterParams;
-  recentNotifications?: NotificationItem[];
-  unreadNotificationsCount?: number;
+  recent_notifications?: NotificationItem[];
+  unread_notifications_count?: number;
 }
 
 export interface PpMemoPermohonanItem extends DokumenItem {
@@ -193,14 +187,11 @@ export interface PpPengadaanDetailPayload {
       aktif?: boolean;
     }>;
   };
+  recent_notifications?: NotificationItem[];
+  unread_notifications_count?: number;
 }
 
-export interface PpPengadaanDetailResponse {
-  detail?: PpPengadaanDetailPayload;
-  data?: PpPengadaanDetailPayload;
-  recentNotifications?: NotificationItem[];
-  unreadNotificationsCount?: number;
-}
+export type PpPengadaanDetailResponse = ApiEnvelope<PpPengadaanDetailPayload>;
 
 export interface PpDocumentPreviewInfo {
   label?: string;

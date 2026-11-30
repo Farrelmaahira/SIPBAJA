@@ -2,6 +2,7 @@ import type { FC } from 'react';
 import { Hash, Calendar, Banknote, Activity } from 'lucide-react';
 import StatusPill from '../../atoms/StatusPill';
 import { formatRupiah } from '../../../utils/formatPermohonan';
+import { formatIsoDate } from '../../../utils/formatDate';
 import type { Bidang2DetailPengajuan } from '../../../types/bidang2';
 
 export interface InformasiPermohonanCardProps {
@@ -57,7 +58,7 @@ export const InformasiPermohonanCard: FC<InformasiPermohonanCardProps> = ({ data
           <div className="min-w-0">
             <p className="text-xs font-medium text-[#8A9A95]">Tanggal Pengajuan</p>
             <p className="text-sm font-bold text-[#14201C] truncate mt-0.5">
-              {data.tanggal_pengajuan || '-'}
+              {formatIsoDate(data.created_at || data.tanggal_pengajuan)}
             </p>
           </div>
         </div>

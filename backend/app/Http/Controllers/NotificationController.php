@@ -17,7 +17,7 @@ class NotificationController extends Controller
     public function index(Request $request): JsonResponse
     {
         $tab = $request->query('tab', 'semua');
-        $perPage = (int) $request->query('per_page', 10);
+        $perPage = $this->resolvePerPage($request);
 
         $notifData = $this->notificationService->getNotifications(
             $request->user(),
@@ -25,12 +25,16 @@ class NotificationController extends Controller
             $perPage
         );
 
-        return response()->json([
-            'notifications' => $notifData['notifications'],
-            'unreadCount' => $notifData['unread_count'],
-            'unreadNotificationsCount' => $notifData['unread_count'],
-            'activeTab' => $notifData['active_tab'],
-        ]);
+        return $this->paginatedResponse(
+            $notifData['notifications'],
+            'Daftar notifikasi berhasil diambil.',
+            fn (Notification $notification): array => $this->formatNotification($notification),
+            [
+                'unread_count' => $notifData['unread_count'],
+                'unread_notifications_count' => $notifData['unread_count'],
+                'active_tab' => $notifData['active_tab'],
+            ]
+        );
     }
 
     /**
@@ -38,14 +42,19 @@ class NotificationController extends Controller
      */
     public function summary(Request $request): JsonResponse
     {
-        $limit = (int) $request->query('limit', 5);
+        $limit = min(max((int) $request->query('limit', 5), 1), 100);
         $summary = $this->notificationService->getRecentAndUnreadCount($request->user(), $limit);
 
-        return response()->json([
-            'recentNotifications' => $summary['recentNotifications'],
-            'unreadNotificationsCount' => $summary['unreadNotificationsCount'],
-            'unreadCount' => $summary['unreadNotificationsCount'],
-        ]);
+        $recentNotifications = $summary['recentNotifications']
+            ->map(fn (Notification $notification): array => $this->formatNotification($notification))
+            ->values()
+            ->all();
+
+        return $this->successResponse([
+            'recent_notifications' => $recentNotifications,
+            'unread_count' => $summary['unreadNotificationsCount'],
+            'unread_notifications_count' => $summary['unreadNotificationsCount'],
+        ], 'Ringkasan notifikasi berhasil diambil.');
     }
 
     /**
@@ -55,9 +64,9 @@ class NotificationController extends Controller
     {
         $count = $this->notificationService->getUnreadCount($request->user());
 
-        return response()->json([
-            'unreadCount' => $count,
-        ]);
+        return $this->successResponse([
+            'unread_count' => $count,
+        ], 'Jumlah notifikasi belum dibaca berhasil diambil.');
     }
 
     /**
@@ -67,10 +76,9 @@ class NotificationController extends Controller
     {
         $affected = $this->notificationService->markAllAsRead($request->user());
 
-        return response()->json([
-            'message' => 'Semua notifikasi telah ditandai dibaca.',
+        return $this->successResponse([
             'affected' => $affected,
-        ]);
+        ], 'Semua notifikasi telah ditandai dibaca.');
     }
 
     /**
@@ -79,16 +87,16 @@ class NotificationController extends Controller
     public function markOneRead(Request $request, Notification $notification): JsonResponse
     {
         if ($notification->user_id !== $request->user()->id) {
-            return response()->json([
-                'message' => 'Anda tidak memiliki akses ke notifikasi ini.',
-            ], 403);
+            return $this->errorResponse('Anda tidak memiliki akses ke notifikasi ini.', 403);
         }
 
         $this->notificationService->markAsRead($notification, $request->user());
+        $notification->refresh();
 
-        return response()->json([
-            'message' => 'Notifikasi ditandai dibaca.',
-        ]);
+        return $this->successResponse([
+            'id' => $notification->id,
+            'read_at' => $notification->read_at?->toIso8601String(),
+        ], 'Notifikasi ditandai dibaca.');
     }
 
     /**
@@ -114,10 +122,10 @@ class NotificationController extends Controller
             channel: $validated['channel'] ?? 'in_app'
         );
 
-        return response()->json([
-            'message' => 'Notifikasi berhasil dikirim.',
-            'notification' => $notification,
-        ], 201);
+        return $this->createdResponse(
+            $this->formatNotification($notification),
+            'Notifikasi berhasil dikirim.'
+        );
     }
 
     /**
@@ -126,15 +134,31 @@ class NotificationController extends Controller
     public function destroy(Request $request, Notification $notification): JsonResponse
     {
         if ($notification->user_id !== $request->user()->id) {
-            return response()->json([
-                'message' => 'Anda tidak memiliki akses ke notifikasi ini.',
-            ], 403);
+            return $this->errorResponse('Anda tidak memiliki akses ke notifikasi ini.', 403);
         }
 
         $this->notificationService->delete($notification, $request->user());
 
-        return response()->json([
-            'message' => 'Notifikasi berhasil dihapus.',
-        ]);
+        return $this->deletedResponse('Notifikasi berhasil dihapus.');
+    }
+
+    /**
+     * Format a Notification model into the standardized snake_case API payload.
+     *
+     * @return array<string, mixed>
+     */
+    private function formatNotification(Notification $notification): array
+    {
+        return [
+            'id' => $notification->id,
+            'user_id' => $notification->user_id,
+            'channel' => $notification->channel,
+            'judul' => $notification->judul,
+            'pesan' => $notification->pesan,
+            'ref_type' => $notification->ref_type,
+            'ref_id' => $notification->ref_id,
+            'read_at' => $notification->read_at?->toIso8601String(),
+            'created_at' => $notification->created_at?->toIso8601String(),
+        ];
     }
 }

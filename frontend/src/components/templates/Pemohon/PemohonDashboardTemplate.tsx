@@ -18,7 +18,8 @@ import DashboardTable, {
   type DashboardTableAction,
 } from '../../organisms/DashboardTable';
 import StatusPill from '../../atoms/StatusPill';
-import { formatRupiah, formatTanggal, labelStatusPermohonan } from '../../../utils/formatPermohonan';
+import { formatIsoDate } from '../../../utils/formatDate';
+import { formatRupiah, labelStatusPermohonan } from '../../../utils/formatPermohonan';
 import type { PermohonanAktifItem } from '../../../hooks/usePemohonDashboard';
 import type { ProfilePillUser } from '../../molecules/ProfilePill';
 
@@ -180,7 +181,7 @@ export const PemohonDashboardTemplate: FC<PemohonDashboardTemplateProps> = ({
         header: 'Tanggal',
         render: (row) => (
           <span className="text-[#5F6F6A] whitespace-nowrap">
-            {formatTanggal(row.created_at)}
+            {formatIsoDate(row.created_at)}
           </span>
         ),
       },

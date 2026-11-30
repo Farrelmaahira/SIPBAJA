@@ -23,15 +23,17 @@ class RolePermissionController extends Controller
         $selectedRoleId = (int) $request->query('role_id', 0);
         $matrix = $this->assignments->getMatrixData($selectedRoleId > 0 ? $selectedRoleId : null);
 
-        return response()->json($matrix);
+        return $this->successResponse($matrix, 'Data hak akses peran berhasil diambil.');
     }
 
     public function update(SimpanRolePermissionRequest $request, Role $role): JsonResponse
     {
-        $this->assignments->sync($role, $request->validated()['permission_ids'] ?? []);
+        $permissionIds = $request->validated()['permission_ids'] ?? [];
+        $this->assignments->sync($role, $permissionIds);
 
-        return response()->json([
-            'message' => 'Hak akses berhasil disimpan.',
-        ]);
+        return $this->successResponse([
+            'role_id' => $role->id,
+            'permission_ids' => array_values(array_map('intval', $permissionIds)),
+        ], 'Hak akses berhasil disimpan.');
     }
 }

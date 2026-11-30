@@ -57,8 +57,8 @@ export const NotificationProvider: React.FC<NotificationProviderProps> = ({
   const refetchSummary = useCallback(async (signal?: AbortSignal): Promise<void> => {
     try {
       const summary = await notificationService.getSummary(5, signal);
-      setRecentNotifications(summary.recentNotifications || []);
-      const unread = summary.unreadNotificationsCount ?? summary.unreadCount ?? 0;
+      setRecentNotifications(summary.recent_notifications || []);
+      const unread = summary.unread_count ?? summary.unread_notifications_count ?? 0;
       setUnreadCount(unread);
       setError(null);
     } catch (err: unknown) {
@@ -78,12 +78,12 @@ export const NotificationProvider: React.FC<NotificationProviderProps> = ({
       setError(null);
       try {
         const response = await notificationService.getNotifications(tab, page, perPage);
-        setNotifications(response.notifications?.data || []);
-        setTotalCount(response.notifications?.total || 0);
-        setCurrentPage(response.notifications?.current_page || 1);
-        setLastPage(response.notifications?.last_page || 1);
+        setNotifications(response.data || []);
+        setTotalCount(response.meta?.total || 0);
+        setCurrentPage(response.meta?.current_page || 1);
+        setLastPage(response.meta?.last_page || 1);
 
-        const unread = response.unreadCount ?? response.unreadNotificationsCount ?? 0;
+        const unread = response.unread_count ?? response.unread_notifications_count ?? 0;
         setUnreadCount(unread);
       } catch (err: unknown) {
         if (err instanceof Error && err.name === 'CanceledError') {

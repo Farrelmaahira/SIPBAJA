@@ -71,8 +71,8 @@ const columns: CrudColumn<AdminMetodePengadaanItem>[] = [
     header: 'Status',
     render: (row) => (
       <StatusPill
-        status={row.isActive ? 'aktif' : 'nonaktif'}
-        label={row.isActive ? 'Aktif' : 'Nonaktif'}
+        status={row.is_active ? 'aktif' : 'nonaktif'}
+        label={row.is_active ? 'Aktif' : 'Nonaktif'}
       />
     ),
   },
@@ -116,9 +116,9 @@ export const AdminMetodePengadaanTemplate: FC<AdminMetodePengadaanTemplateProps>
     },
     {
       key: 'toggle-status',
-      label: row.isActive ? 'Nonaktifkan' : 'Aktifkan',
-      icon: row.isActive ? ToggleRight : ToggleLeft,
-      variant: row.isActive ? 'danger' : 'default',
+      label: row.is_active ? 'Nonaktifkan' : 'Aktifkan',
+      icon: row.is_active ? ToggleRight : ToggleLeft,
+      variant: row.is_active ? 'danger' : 'default',
       onClick: () => onAskToggle?.(row),
     },
   ];
@@ -207,7 +207,7 @@ export const AdminMetodePengadaanTemplate: FC<AdminMetodePengadaanTemplateProps>
         <Modal
           open={toggleTarget !== null}
           onClose={onCancelToggle || (() => {})}
-          title={toggleTarget?.isActive ? 'Nonaktifkan Metode Pengadaan' : 'Aktifkan Metode Pengadaan'}
+          title={toggleTarget?.is_active ? 'Nonaktifkan Metode Pengadaan' : 'Aktifkan Metode Pengadaan'}
           footer={
             <>
               <button
@@ -218,7 +218,7 @@ export const AdminMetodePengadaanTemplate: FC<AdminMetodePengadaanTemplateProps>
               >
                 Batal
               </button>
-              {toggleTarget?.isActive ? (
+              {toggleTarget?.is_active ? (
                 <button
                   type="button"
                   onClick={onConfirmToggle}
@@ -241,7 +241,7 @@ export const AdminMetodePengadaanTemplate: FC<AdminMetodePengadaanTemplateProps>
           }
         >
           <p className="text-sm text-[#5F6F6A] leading-relaxed">
-            {toggleTarget?.isActive ? (
+            {toggleTarget?.is_active ? (
               <>
                 Apakah Anda yakin ingin menonaktifkan metode pengadaan{' '}
                 <span className="font-semibold text-[#14201C]">{toggleTarget?.nama}</span>?

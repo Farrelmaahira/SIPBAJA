@@ -1,3 +1,4 @@
+import type { ApiEnvelope, PaginatedApiResponse } from './api';
 import type { CatatanPenolakanData, PermohonanItem } from './permohonan';
 import type { DokumenItem } from './dokumen';
 import type { NotificationItem } from './notification';
@@ -16,10 +17,8 @@ export interface PerencanaanMakItem {
   kode?: string | null;
   ppk_user_id?: number | null;
   permohonan_mak_count?: number;
-  isActive?: boolean;
-  Ppk?: PpkOption | null;
+  is_active?: boolean;
   ppk?: PpkOption | null;
-  ppk_user?: PpkOption | null;
 }
 
 export type PerencanaanMakRawItem = PerencanaanMakItem;
@@ -97,6 +96,20 @@ export interface PerencanaanPengajuanDetail {
     Pengadaan?: PerencanaanPengadaanChildItem[];
     pengadaan?: PerencanaanPengadaanChildItem[];
     permohonan_mak?: PerencanaanPermohonanMakPivot[];
+    unit_nama?: string;
+    unit?: {
+      id: number;
+      nama: string;
+    } | null;
+    creator?: {
+      id: number;
+      nama: string;
+      email?: string;
+      unit?: {
+        id: number;
+        nama: string;
+      } | null;
+    } | null;
     Unit?: {
       id: number;
       nama: string;
@@ -127,6 +140,7 @@ export interface PerencanaanPengajuanDetail {
   selected_mak_ids: number[];
   approval_perencanaan?: {
     alasan: string | null;
+    created_at?: string | null;
   } | null;
   catatan_penolakan?: CatatanPenolakanData | null;
   dokumen?: DokumenPermohonanDetail | null;
@@ -145,8 +159,9 @@ export interface PerencanaanPengajuanDetail {
     deskripsi: string;
     actor_nama?: string | null;
     actor_role?: string | null;
-    waktu?: string | null;
+    created_at?: string | null;
   }>;
+  pengadaan?: PerencanaanPengadaanChildItem[];
   tracking?: {
     id: number;
     nomor_pengadaan: string;
@@ -168,11 +183,7 @@ export interface PerencanaanPengajuanDetail {
   } | null;
 }
 
-export interface PerencanaanPengajuanDetailResponse {
-  detail: PerencanaanPengajuanDetail;
-  recentNotifications?: NotificationItem[];
-  unreadNotificationsCount?: number;
-}
+export type PerencanaanPengajuanDetailResponse = ApiEnvelope<PerencanaanPengajuanDetail>;
 
 export interface PerencanaanPengadaanDetail {
   pengadaan: PerencanaanPengadaanChildItem & {
@@ -185,20 +196,9 @@ export interface PerencanaanPengadaanDetail {
   opsi_permohonan_mak: OpsiPermohonanMakItem[];
 }
 
-export interface PerencanaanPengadaanDetailResponse {
-  data?: PerencanaanPengadaanDetail;
-  detail?: PerencanaanPengadaanDetail;
-}
+export type PerencanaanPengadaanDetailResponse = ApiEnvelope<PerencanaanPengadaanDetail>;
 
-export interface PerencanaanPengajuanListResponse {
-  permohonan?: {
-    data?: PermohonanTerbaruItem[];
-    total?: number;
-    current_page?: number;
-    last_page?: number;
-    per_page?: number;
-  };
-  data?: PermohonanTerbaruItem[];
+export interface PerencanaanPengajuanListResponse extends PaginatedApiResponse<PermohonanTerbaruItem> {
   filters?: {
     q?: string;
     search?: string;
@@ -221,18 +221,11 @@ export interface JenisMakRow {
   isActive?: boolean;
 }
 
-export interface JenisMakResponse {
-  maks?:
-    | {
-        data?: PerencanaanMakRawItem[];
-        current_page?: number;
-        last_page?: number;
-        total?: number;
-      }
-    | PerencanaanMakRawItem[];
-  ppkOptions?: PpkOption[];
+export interface JenisMakResponse extends PaginatedApiResponse<PerencanaanMakRawItem> {
+  ppk_options?: PpkOption[];
   filters?: {
     q?: string;
+    status?: string;
   };
 }
 
@@ -262,38 +255,35 @@ export interface RkaklHistoryItem {
   created_at?: string;
 }
 
-export interface RkaklResponse {
-  rkakl?: {
-    active_doc?: RkaklActiveDoc | null;
-    history?: RkaklHistoryItem[];
-    items?: RkaklHistoryItem[];
-    tahun?: string | number | null;
-  };
-  data?: {
-    active_doc?: RkaklActiveDoc | null;
-    history?: RkaklHistoryItem[];
-    items?: RkaklHistoryItem[];
-    tahun?: string | number | null;
-  };
+export interface RkaklData {
+  active_doc?: RkaklActiveDoc | null;
+  history?: RkaklHistoryItem[];
+  items?: RkaklHistoryItem[];
+  tahun?: string | number | null;
 }
 
-export interface PerencanaanProfilResponse {
-  user: {
+export type RkaklResponse = ApiEnvelope<RkaklData>;
+
+export interface PerencanaanProfilUser {
+  id: number;
+  nama: string;
+  email: string;
+  role_id?: number;
+  unit_id?: number | null;
+  is_active?: boolean;
+  role?: {
     id: number;
     nama: string;
-    email: string;
-    role_id?: number;
-    unit_id?: number | null;
-    Role?: {
-      id: number;
-      nama: string;
-    } | null;
-    Unit?: {
-      id: number;
-      nama: string;
-    } | null;
-  };
+  } | null;
+  unit?: {
+    id: number;
+    nama: string;
+  } | null;
+  created_at?: string | null;
+  updated_at?: string | null;
 }
+
+export type PerencanaanProfilResponse = ApiEnvelope<PerencanaanProfilUser>;
 
 export interface PerencanaanDashboardStats {
   total?: number;
@@ -309,13 +299,19 @@ export interface PermohonanTerbaruItem {
   nomor_surat?: string;
   judul?: string;
   created_at?: string;
-  estimasi_anggaran?: number | string;
+  estimasi_anggaran?: number;
   status?: string;
+  status_label?: string;
+  unit_nama?: string;
+  unit?: {
+    id: number;
+    nama: string;
+  } | null;
   Unit?: {
     id: number;
     nama: string;
   } | null;
-   [key: string]: unknown;
+  [key: string]: unknown;
 }
 
 export interface StatistikBulananItem {
@@ -330,11 +326,11 @@ export interface StatistikTahunanItem {
   ditolak: number;
 }
 
-export interface PerencanaanDashboardResponse {
+export interface PerencanaanDashboardData {
   stats?: PerencanaanDashboardStats;
-  permohonanTerbaru?: PermohonanTerbaruItem[];
-  recentNotifications?: NotificationItem[];
-  unreadNotificationsCount?: number;
-  statistikBulanan?: StatistikBulananItem[];
-  statistikTahunan?: StatistikTahunanItem[];
+  permohonan_terbaru?: PermohonanTerbaruItem[];
+  statistik_bulanan?: StatistikBulananItem[];
+  statistik_tahunan?: StatistikTahunanItem[];
 }
+
+export type PerencanaanDashboardResponse = ApiEnvelope<PerencanaanDashboardData>;

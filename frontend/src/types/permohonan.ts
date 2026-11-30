@@ -1,4 +1,4 @@
-import type { PaginatedResponse } from './api';
+import type { ApiEnvelope, PaginatedApiResponse } from './api';
 
 export type PermohonanStatusKey =
   | 'diajukan'
@@ -44,12 +44,13 @@ export interface PermohonanItem {
 export interface PermohonanListFilters {
   status: string;
   search: string;
+  tahun?: number | null;
+  bulan?: number | null;
 }
 
-export interface PermohonanListApiResponse {
-  permohonanList: PaginatedResponse<PermohonanItem>;
+export type PermohonanListApiResponse = PaginatedApiResponse<PermohonanItem> & {
   filters: PermohonanListFilters;
-}
+};
 
 export interface CatatanPenolakanData {
   alasan: string;
@@ -74,7 +75,7 @@ export interface TimelineHistoryItem {
   deskripsi: string;
   actor_nama?: string | null;
   actor_role?: string | null;
-  waktu?: string | null;
+  created_at?: string | null;
   [key: string]: unknown;
 }
 
@@ -121,9 +122,7 @@ export interface PermohonanDetailInfo extends PermohonanItem {
   [key: string]: unknown;
 }
 
-export interface PermohonanDetailApiResponse {
-  permohonan: PermohonanDetailInfo;
-}
+export type PermohonanDetailApiResponse = ApiEnvelope<PermohonanDetailInfo>;
 
 export interface PermohonanRevisiFormData {
   judul: string;

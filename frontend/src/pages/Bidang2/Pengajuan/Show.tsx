@@ -35,8 +35,8 @@ export const Bidang2PengajuanShow: FC = () => {
     setErrorMessage('');
 
     try {
-      const res = await bidang2Service.getPengajuanDetail(id, signal);
-      setPermohonan(res.permohonan);
+      const data = await bidang2Service.getPengajuanDetail(id, signal);
+      setPermohonan(data);
     } catch (err: unknown) {
       if (signal?.aborted) return;
       setHasError(true);

@@ -8,7 +8,7 @@ use App\Models\Role;
 use App\Services\RoleService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Response;
+use Illuminate\Http\Request;
 
 class RoleController extends Controller
 {
@@ -16,17 +16,25 @@ class RoleController extends Controller
 
     public function __construct(private RoleService $roles) {}
 
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
         $this->authorize('viewAny', Role::class);
 
-        return response()->json([
-            'roles' => $this->roles->paginate(request('q'), (array) request('statuses', [])),
-            'filters' => [
-                'q' => request('q', ''),
-                'statuses' => (array) request('statuses', []),
+        $q = $request->query('q');
+        $statuses = (array) $request->query('statuses', []);
+        $perPage = $this->resolvePerPage($request);
+
+        return $this->paginatedResponse(
+            $this->roles->paginate($q, $statuses, $perPage),
+            'Daftar peran berhasil diambil.',
+            fn (Role $role): array => $this->mapRole($role),
+            [
+                'filters' => [
+                    'q' => (string) ($q ?? ''),
+                    'statuses' => $statuses,
+                ],
             ],
-        ]);
+        );
     }
 
     public function store(SimpanRoleRequest $request): JsonResponse
@@ -35,10 +43,7 @@ class RoleController extends Controller
 
         $role = $this->roles->create($request->validated());
 
-        return response()->json([
-            'message' => 'Peran berhasil ditambahkan.',
-            'role' => $role,
-        ], 201);
+        return $this->createdResponse($this->mapRole($role), 'Peran berhasil ditambahkan.');
     }
 
     public function update(SimpanRoleRequest $request, Role $role): JsonResponse
@@ -47,10 +52,7 @@ class RoleController extends Controller
 
         $role = $this->roles->update($role, $request->validated());
 
-        return response()->json([
-            'message' => 'Peran berhasil diubah.',
-            'role' => $role,
-        ]);
+        return $this->successResponse($this->mapRole($role), 'Peran berhasil diubah.');
     }
 
     public function toggleStatus(Role $role): JsonResponse
@@ -60,10 +62,7 @@ class RoleController extends Controller
         $role = $this->roles->toggleStatus($role);
         $statusText = $role->isActive ? 'diaktifkan' : 'dinonaktifkan';
 
-        return response()->json([
-            'message' => "Peran berhasil {$statusText}.",
-            'role' => $role,
-        ]);
+        return $this->successResponse($this->mapRole($role), "Peran berhasil {$statusText}.");
     }
 
     public function deactivate(Role $role): JsonResponse
@@ -72,10 +71,7 @@ class RoleController extends Controller
 
         $role = $this->roles->deactivate($role);
 
-        return response()->json([
-            'message' => 'Peran berhasil dinonaktifkan.',
-            'role' => $role,
-        ]);
+        return $this->successResponse($this->mapRole($role), 'Peran berhasil dinonaktifkan.');
     }
 
     public function activate(Role $role): JsonResponse
@@ -84,20 +80,36 @@ class RoleController extends Controller
 
         $role = $this->roles->activate($role);
 
-        return response()->json([
-            'message' => 'Peran berhasil diaktifkan.',
-            'role' => $role,
-        ]);
+        return $this->successResponse($this->mapRole($role), 'Peran berhasil diaktifkan.');
     }
 
-    public function destroy(Role $role): Response|JsonResponse
+    public function destroy(Role $role): JsonResponse
     {
         $this->authorize('delete', $role);
 
         if (! $this->roles->delete($role)) {
-            return response()->json(['message' => 'Peran dipakai pengguna dan tidak bisa dihapus.'], 422);
+            return $this->errorResponse('Peran dipakai pengguna dan tidak bisa dihapus.', 422);
         }
 
-        return response()->noContent();
+        return $this->deletedResponse('Peran berhasil dihapus.');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function mapRole(Role $role): array
+    {
+        $isActive = (bool) ($role->isActive ?? true);
+
+        return [
+            'id' => $role->id,
+            'nama' => $role->nama,
+            'users_count' => (int) ($role->users_count ?? 0),
+            'permissions_count' => (int) ($role->permissions_count ?? 0),
+            'is_active' => $isActive,
+            'status' => $isActive ? 'aktif' : 'nonaktif',
+            'created_at' => $role->created_at?->toIso8601String(),
+            'updated_at' => $role->updated_at?->toIso8601String(),
+        ];
     }
 }

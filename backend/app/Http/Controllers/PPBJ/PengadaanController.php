@@ -9,14 +9,16 @@ use App\Http\Requests\PPBJ\UpdateKlasifikasiPengadaanRequest;
 use App\Models\Dokumen;
 use App\Models\Pengadaan;
 use App\Services\PengadaanService;
+use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PengadaanController extends Controller
 {
+    use ApiResponse;
+
     public function __construct(
         protected PengadaanService $pengadaanService
     ) {}
@@ -35,14 +37,15 @@ class PengadaanController extends Controller
             'review_pp' => $request->query('review_pp'),
         ];
 
-        $perPage = (int) $request->query('per_page', 10);
+        $perPage = $this->resolvePerPage($request);
         $paginated = $this->pengadaanService->paginatePengadaanPpbj($filters, $perPage);
 
-        return response()->json([
-            'message' => 'Daftar pengadaan berhasil diambil.',
-            'pengadaan' => $paginated,
-            'filters' => $filters,
-        ]);
+        return $this->paginatedResponse(
+            $paginated,
+            'Daftar pengadaan berhasil diambil.',
+            fn (Pengadaan $item): array => $this->normalizeNominalsToInt($item->toArray()),
+            ['filters' => $filters]
+        );
     }
 
     /**
@@ -51,11 +54,9 @@ class PengadaanController extends Controller
     public function show(string $id): JsonResponse
     {
         $detail = $this->pengadaanService->getDetailPengadaanPpbj((int) $id);
+        $normalized = $this->normalizeNominalsToInt($detail->toArray());
 
-        return response()->json([
-            'message' => 'Detail pengadaan berhasil diambil.',
-            'pengadaan' => $detail,
-        ]);
+        return $this->successResponse($normalized, 'Detail pengadaan berhasil diambil.');
     }
 
     /**
@@ -78,10 +79,10 @@ class PengadaanController extends Controller
             ? 'Dokumen pengadaan revisi berhasil diperbarui dan dikirim kembali ke reviewer.'
             : 'Klasifikasi pengadaan berhasil diperbarui.';
 
-        return response()->json([
-            'message' => $message,
-            'pengadaan' => $updated,
-        ]);
+        return $this->successResponse(
+            $this->normalizeNominalsToInt($updated->toArray()),
+            $message
+        );
     }
 
     /**
@@ -107,10 +108,10 @@ class PengadaanController extends Controller
             $multiDokumen
         );
 
-        return response()->json([
-            'message' => 'Data kontrak dan vendor berhasil disimpan.',
-            'kontrak' => $kontrak,
-        ]);
+        return $this->createdResponse(
+            $this->normalizeNominalsToInt($kontrak->toArray()),
+            'Data kontrak dan vendor berhasil disimpan.'
+        );
     }
 
     /**
@@ -136,10 +137,10 @@ class PengadaanController extends Controller
             $multiDokumen
         );
 
-        return response()->json([
-            'message' => 'Data kontrak dan vendor berhasil diperbarui.',
-            'kontrak' => $kontrak,
-        ]);
+        return $this->successResponse(
+            $this->normalizeNominalsToInt($kontrak->toArray()),
+            'Data kontrak dan vendor berhasil diperbarui.'
+        );
     }
 
     /**
@@ -147,19 +148,24 @@ class PengadaanController extends Controller
      */
     public function downloadDokumen(Request $request, string $pengadaanId, string $dokumenId): StreamedResponse|JsonResponse
     {
-        $pengadaan = Pengadaan::with(['Kontrak', 'Penerimaan'])->findOrFail((int) $pengadaanId);
+        $pengadaan = Pengadaan::with(['Kontrak.RencanaPembayaran.Pembayaran', 'Penerimaan'])->findOrFail((int) $pengadaanId);
         $dokumen = Dokumen::findOrFail((int) $dokumenId);
+
+        $pembayaranIds = $pengadaan->Kontrak?->RencanaPembayaran?->pluck('Pembayaran.id')
+            ->filter()
+            ->map(fn ($id) => (int) $id)
+            ->all() ?? [];
 
         $isPengadaanDoc = ($dokumen->ref_type === 'pengadaan' && (int) $dokumen->ref_id === (int) $pengadaan->id);
         $isPermohonanDoc = ($dokumen->ref_type === 'permohonan' && (int) $dokumen->ref_id === (int) $pengadaan->permohonan_id);
         $isPermohonanMemo = ($dokumen->ref_type === 'approval_permohonan' && (int) $dokumen->ref_id === (int) $pengadaan->permohonan_id);
         $isKontrakDoc = ($dokumen->ref_type === 'kontrak' && (int) $dokumen->ref_id === (int) ($pengadaan->Kontrak?->id ?? 0));
         $isPenerimaanDoc = ($dokumen->ref_type === 'penerimaan_barang' && (int) $dokumen->ref_id === (int) ($pengadaan->Penerimaan?->id ?? 0));
-        $isPembayaranDoc = ($dokumen->ref_type === 'pembayaran');
-        $isApprovalMemo = ($dokumen->ref_type === 'approval_pembayaran');
+        $isPembayaranDoc = ($dokumen->ref_type === 'pembayaran' && in_array((int) $dokumen->ref_id, $pembayaranIds, true));
+        $isApprovalMemo = ($dokumen->ref_type === 'approval_pembayaran' && ((int) $dokumen->ref_id === (int) $pengadaan->id || in_array((int) $dokumen->ref_id, $pembayaranIds, true)));
 
         if (! $isPengadaanDoc && ! $isPermohonanDoc && ! $isPermohonanMemo && ! $isKontrakDoc && ! $isPenerimaanDoc && ! $isPembayaranDoc && ! $isApprovalMemo) {
-            abort(404, 'Dokumen tidak berkaitan dengan pengadaan ini.');
+            return $this->errorResponse('Dokumen tidak berkaitan dengan pengadaan ini.', 404);
         }
 
         $namaHash = basename($dokumen->nama_hash);
@@ -194,7 +200,7 @@ class PengadaanController extends Controller
         }
 
         if (! $path) {
-            return response()->json(['message' => 'Berkas fisik dokumen tidak ditemukan di server.'], 404);
+            return $this->errorResponse('Berkas fisik dokumen tidak ditemukan di server.', 404);
         }
 
         $disposition = $request->query('disposition') === 'inline' ? 'inline' : 'attachment';
@@ -212,11 +218,11 @@ class PengadaanController extends Controller
     /**
      * Menghapus paket pengadaan berstatus draft.
      */
-    public function destroy(HapusDraftPengadaanRequest $request, string $id): Response
+    public function destroy(HapusDraftPengadaanRequest $request, string $id): JsonResponse
     {
         $this->pengadaanService->hapusDraftPengadaan((int) $id, $request->user());
 
-        return response()->noContent();
+        return $this->deletedResponse('Draft pengadaan berhasil dihapus.');
     }
 
     /**
@@ -227,11 +233,7 @@ class PengadaanController extends Controller
         $pengadaan = Pengadaan::findOrFail((int) $id);
         $context = $this->pengadaanService->getPembayaranContext($pengadaan);
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Konteks pembayaran berhasil diambil.',
-            'data' => $context,
-        ]);
+        return $this->successResponse($context, 'Konteks pembayaran berhasil diambil.');
     }
 
     /**
@@ -254,11 +256,9 @@ class PengadaanController extends Controller
             actor: $request->user()
         );
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Dokumen tagihan berhasil diunggah.',
-            'data' => $result,
-        ]);
+        $normalized = $this->normalizeNominalsToInt(json_decode(json_encode($result), true) ?? []);
+
+        return $this->successResponse($normalized, 'Dokumen tagihan berhasil diunggah.');
     }
 
     /**
@@ -277,10 +277,27 @@ class PengadaanController extends Controller
             actor: $request->user()
         );
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Dokumen legalitas vendor berhasil diunggah.',
-            'data' => $result,
-        ]);
+        $normalized = $this->normalizeNominalsToInt(json_decode(json_encode($result), true) ?? []);
+
+        return $this->successResponse($normalized, 'Dokumen legalitas vendor berhasil diunggah.');
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function normalizeNominalsToInt(array $data): array
+    {
+        $monetaryKeys = ['estimasi_anggaran', 'nominal', 'nominal_kontrak', 'nominal_rencana', 'min_nominal', 'max_nominal'];
+
+        foreach ($data as $key => $value) {
+            if (is_array($value)) {
+                $data[$key] = $this->normalizeNominalsToInt($value);
+            } elseif (in_array($key, $monetaryKeys, true) && $value !== null && is_numeric($value)) {
+                $data[$key] = (int) $value;
+            }
+        }
+
+        return $data;
     }
 }

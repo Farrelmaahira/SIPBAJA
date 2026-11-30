@@ -16,6 +16,9 @@ use App\Models\Permohonan;
 use App\Models\PermohonanMak;
 use App\Models\RencanaPembayaran;
 use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\MasterDataSeeder;
+use Database\Seeders\PermohonanPengadaanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -34,7 +37,11 @@ class PpbjPembayaranApiTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed();
+        $this->seed(DatabaseSeeder::class);
+        $this->seed([
+            MasterDataSeeder::class,
+            PermohonanPengadaanSeeder::class,
+        ]);
 
         $this->ppbjUser = User::where('email', 'ppbj@pnj.ac.id')->firstOrFail();
         $this->ppkUser = User::where('email', 'ppk.blufisik@pnj.ac.id')->firstOrFail();
@@ -118,8 +125,9 @@ class PpbjPembayaranApiTest extends TestCase
             ->getJson("/api/v1/ppbj/pengadaan/{$pengadaan->id}/pembayaran-context");
 
         $response->assertOk()
+            ->assertJsonPath('status', 200)
             ->assertJsonStructure([
-                'success',
+                'message',
                 'data' => [
                     'penerimaan' => [
                         'id',
@@ -138,6 +146,7 @@ class PpbjPembayaranApiTest extends TestCase
                     'dokumen_legalitas',
                     'is_locked',
                 ],
+                'status',
             ]);
 
         $data = $response->json('data');
@@ -163,9 +172,10 @@ class PpbjPembayaranApiTest extends TestCase
 
         $response->assertOk()
             ->assertJson([
-                'success' => true,
                 'message' => 'Dokumen tagihan berhasil diunggah.',
-            ]);
+                'status' => 200,
+            ])
+            ->assertJsonStructure(['message', 'data', 'status']);
 
         $this->assertDatabaseHas('pembayaran', [
             'nominal' => 48500000,
@@ -270,8 +280,10 @@ class PpbjPembayaranApiTest extends TestCase
 
         $response->assertStatus(422)
             ->assertJson([
-                'success' => false,
-            ]);
+                'message' => 'Validasi gagal.',
+                'status' => 422,
+            ])
+            ->assertJsonStructure(['message', 'data' => ['errors'], 'status']);
     }
 
     public function test_ppbj_cannot_upload_legalitas_vendor_before_memos_complete(): void
@@ -288,8 +300,10 @@ class PpbjPembayaranApiTest extends TestCase
 
         $response->assertStatus(422)
             ->assertJson([
-                'success' => false,
-            ]);
+                'message' => 'Validasi gagal.',
+                'status' => 422,
+            ])
+            ->assertJsonStructure(['message', 'data' => ['errors'], 'status']);
     }
 
     public function test_ppbj_can_upload_legalitas_vendor_after_both_memos_approved(): void
@@ -355,9 +369,10 @@ class PpbjPembayaranApiTest extends TestCase
 
         $response->assertOk()
             ->assertJson([
-                'success' => true,
                 'message' => 'Dokumen legalitas vendor berhasil diunggah.',
-            ]);
+                'status' => 200,
+            ])
+            ->assertJsonStructure(['message', 'data', 'status']);
 
         $this->assertDatabaseHas('dokumen', [
             'ref_type' => 'pembayaran',
@@ -470,7 +485,9 @@ class PpbjPembayaranApiTest extends TestCase
 
         $response->assertStatus(422)
             ->assertJson([
-                'success' => false,
-            ]);
+                'message' => 'Validasi gagal.',
+                'status' => 422,
+            ])
+            ->assertJsonStructure(['message', 'data' => ['errors'], 'status']);
     }
 }

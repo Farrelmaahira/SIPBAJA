@@ -1,5 +1,6 @@
 import type { FC } from 'react';
 import { Eye, XCircle, CheckCircle2, Download, Clock } from 'lucide-react';
+import { formatIsoDate } from '../../../utils/formatDate';
 import type { RkaklAktifInfo, KeputusanBidang2Data } from '../../../types/bidang2';
 
 export interface KeputusanBidang2CardProps {
@@ -49,7 +50,7 @@ export const KeputusanBidang2Card: FC<KeputusanBidang2CardProps> = ({
           <span>Buka Dokumen RKAKL</span>
         </button>
         <p className="text-[11px] text-[#8A9A95] text-left">
-          Versi terbaru: Versi {rkakl.versi} · diperbarui {rkakl.updated_at}
+          Versi terbaru: Versi {rkakl.versi} · diperbarui {formatIsoDate(rkakl.updated_at)}
         </p>
       </div>
 

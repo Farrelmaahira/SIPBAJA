@@ -8,7 +8,9 @@ use App\Http\Requests\SetujuiPermohonanPpkRequest;
 use App\Http\Requests\TolakPermohonanPpkRequest;
 use App\Models\Permohonan;
 use App\Services\ApprovalService;
+use App\Services\PengadaanService;
 use App\Services\PermohonanService;
+use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -16,6 +18,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PermohonanPpkController extends Controller
 {
+    use ApiResponse;
+
     public function __construct(
         private PermohonanService $permohonanService,
         private ApprovalService $approvalService
@@ -34,33 +38,27 @@ class PermohonanPpkController extends Controller
             'tahun' => $validated['tahun'] ?? null,
         ];
 
+        $perPage = $this->resolvePerPage($request);
         $permohonan = $this->permohonanService->paginatePermohonanUntukPpk(
             $request->user(),
             $filters,
-            (int) ($validated['per_page'] ?? 10)
+            $perPage
         );
 
-        return response()->json([
-            'message' => 'Daftar permohonan yang terikat Jenis MAK PPK berhasil diambil.',
-            'data' => $permohonan->items(),
-            'meta' => [
-                'current_page' => $permohonan->currentPage(),
-                'last_page' => $permohonan->lastPage(),
-                'per_page' => $permohonan->perPage(),
-                'total' => $permohonan->total(),
-            ],
-            'filters' => $filters,
-        ]);
+        return $this->paginatedResponse(
+            $permohonan,
+            'Daftar permohonan yang terikat Jenis MAK PPK berhasil diambil.',
+            fn (Permohonan $item): array => PengadaanService::normalizeNominalsToInt($item->toArray()),
+            ['filters' => $filters]
+        );
     }
 
     public function show(Request $request, Permohonan $permohonan): JsonResponse
     {
         $detail = $this->permohonanService->getDetailPermohonanUntukPpk($permohonan, $request->user());
+        $normalized = PengadaanService::normalizeNominalsToInt(json_decode(json_encode($detail), true) ?? []);
 
-        return response()->json([
-            'message' => 'Detail permohonan untuk PPK berhasil diambil.',
-            'data' => $detail,
-        ]);
+        return $this->successResponse($normalized, 'Detail permohonan untuk PPK berhasil diambil.');
     }
 
     public function downloadDokumen(Request $request, Permohonan $permohonan): StreamedResponse
@@ -86,10 +84,10 @@ class PermohonanPpkController extends Controller
             $request->validated('catatan')
         );
 
-        return response()->json([
-            'message' => 'Permohonan beserta Memo Persetujuan Surat Permohonan berhasil disetujui oleh PPK.',
-            'data' => $updated,
-        ]);
+        return $this->successResponse(
+            PengadaanService::normalizeNominalsToInt($updated->toArray()),
+            'Permohonan beserta Memo Persetujuan Surat Permohonan berhasil disetujui oleh PPK.'
+        );
     }
 
     public function rejectPermohonan(TolakPermohonanPpkRequest $request, Permohonan $permohonan): JsonResponse
@@ -100,9 +98,9 @@ class PermohonanPpkController extends Controller
             (string) $request->validated('alasan')
         );
 
-        return response()->json([
-            'message' => 'Permohonan telah ditolak oleh PPK beserta catatan alasan.',
-            'data' => $updated,
-        ]);
+        return $this->successResponse(
+            PengadaanService::normalizeNominalsToInt($updated->toArray()),
+            'Permohonan telah ditolak oleh PPK beserta catatan alasan.'
+        );
     }
 }

@@ -53,11 +53,11 @@ export const PpkPengajuanShow: FC<PpkShowProps> = ({
     ppkService
       .getPengajuanShow(id, signal)
       .then((res) => {
-        const payload = res.detail || res.data || {};
+        const payload = res.data || {};
         setDetail(payload);
-        if (res.recentNotifications) setRecentNotifications(res.recentNotifications);
-        if (res.unreadNotificationsCount !== undefined) {
-          setUnreadNotificationsCount(res.unreadNotificationsCount);
+        if (payload.recent_notifications) setRecentNotifications(payload.recent_notifications);
+        if (payload.unread_notifications_count !== undefined) {
+          setUnreadNotificationsCount(payload.unread_notifications_count);
         }
       })
       .catch((err: unknown) => {

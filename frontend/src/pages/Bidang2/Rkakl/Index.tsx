@@ -26,8 +26,8 @@ export const RkaklIndex: FC = () => {
       .getRkakl(controller.signal)
       .then((res) => {
         if (!isMounted) return;
-        if (res.rkakl?.active_doc) {
-          setActiveDoc(res.rkakl.active_doc);
+        if (res.data?.active_doc) {
+          setActiveDoc(res.data.active_doc);
         }
       })
       .catch((err: unknown) => {

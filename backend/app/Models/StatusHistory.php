@@ -13,6 +13,13 @@ class StatusHistory extends Model
 
     protected $fillable = ['ref_type', 'ref_id', 'status_lama', 'status_baru', 'actor_id', 'created_at'];
 
+    protected function casts(): array
+    {
+        return [
+            'created_at' => 'datetime',
+        ];
+    }
+
     public function Actor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'actor_id');

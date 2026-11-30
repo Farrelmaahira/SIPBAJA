@@ -55,12 +55,17 @@ class PpFeatureTest extends TestCase
             ->getJson('/api/v1/pp/dashboard');
 
         $response->assertStatus(200)
+            ->assertJsonPath('status', 200)
             ->assertJsonStructure([
-                'stats' => ['total', 'menunggu', 'disetujui', 'ditolak'],
-                'chart' => ['tahun', 'data'],
-                'pengadaanPerluReview',
-                'recentNotifications',
-                'unreadNotificationsCount',
+                'message',
+                'data' => [
+                    'stats' => ['total', 'menunggu', 'disetujui', 'ditolak'],
+                    'chart' => ['tahun', 'data'],
+                    'pengadaan_perlu_review',
+                    'recent_notifications',
+                    'unread_notifications_count',
+                ],
+                'status',
             ]);
     }
 
@@ -70,13 +75,16 @@ class PpFeatureTest extends TestCase
             ->getJson('/api/v1/pp/pengajuan');
 
         $response->assertStatus(200)
+            ->assertJsonPath('status', 200)
             ->assertJsonStructure([
-                'pengajuan' => [
-                    'data',
-                    'current_page',
-                    'total',
-                ],
+                'message',
+                'data',
+                'meta' => ['current_page', 'per_page', 'total', 'last_page', 'from', 'to'],
+                'links' => ['first', 'prev', 'next', 'last'],
                 'filters',
+                'recent_notifications',
+                'unread_notifications_count',
+                'status',
             ]);
     }
 
@@ -88,13 +96,21 @@ class PpFeatureTest extends TestCase
             ->getJson("/api/v1/pp/pengajuan/{$pengadaan->id}/review");
 
         $response->assertStatus(200)
+            ->assertJsonPath('status', 200)
+            ->assertJsonMissingPath('detail')
             ->assertJsonStructure([
-                'detail' => [
+                'message',
+                'data' => [
                     'pengadaan',
                     'dokumen_permohonan',
                     'dokumen_pengadaan',
+                    'memo_permohonan',
                     'mak_list',
+                    'tracking',
+                    'recent_notifications',
+                    'unread_notifications_count',
                 ],
+                'status',
             ]);
     }
 
@@ -118,9 +134,9 @@ class PpFeatureTest extends TestCase
             ->getJson("/api/v1/pp/pengajuan/{$pengadaan->id}/review");
 
         $response->assertOk()
-            ->assertJsonCount(1, 'detail.mak_list')
-            ->assertJsonPath('detail.mak_list.0.id', $assignedMak->id)
-            ->assertJsonPath('detail.mak_list.0.nama', $assignedMak->nama);
+            ->assertJsonCount(1, 'data.mak_list')
+            ->assertJsonPath('data.mak_list.0.id', $assignedMak->id)
+            ->assertJsonPath('data.mak_list.0.nama', $assignedMak->nama);
     }
 
     public function test_pp_can_approve_pengadaan(): void
@@ -132,9 +148,9 @@ class PpFeatureTest extends TestCase
             ->postJson("/api/v1/pp/pengajuan/{$pengadaan->id}/approve");
 
         $response->assertStatus(200)
-            ->assertJson([
-                'message' => 'Dokumen pengadaan berhasil diverifikasi dan diteruskan ke PPK.',
-            ]);
+            ->assertJsonPath('status', 200)
+            ->assertJsonPath('message', 'Dokumen pengadaan berhasil diverifikasi dan diteruskan ke PPK.')
+            ->assertJsonStructure(['message', 'data', 'status']);
 
         $pengadaan->refresh();
         $this->assertEquals('diteruskan', $pengadaan->status);
@@ -159,9 +175,9 @@ class PpFeatureTest extends TestCase
             ]);
 
         $response->assertStatus(200)
-            ->assertJson([
-                'message' => 'Dokumen pengadaan berhasil ditolak dan dikembalikan ke PPBJ untuk direvisi.',
-            ]);
+            ->assertJsonPath('status', 200)
+            ->assertJsonPath('message', 'Dokumen pengadaan berhasil ditolak dan dikembalikan ke PPBJ untuk direvisi.')
+            ->assertJsonStructure(['message', 'data', 'status']);
 
         $pengadaan->refresh();
         $this->assertEquals('ditolak', $pengadaan->status);
@@ -186,7 +202,7 @@ class PpFeatureTest extends TestCase
             ]);
 
         $response->assertStatus(422)
-            ->assertJsonValidationErrors(['alasan']);
+            ->assertJsonValidationErrors(['alasan'], 'data.errors');
     }
 
     public function test_pp_review_detail_includes_permohonan_approval_memos(): void
@@ -205,7 +221,7 @@ class PpFeatureTest extends TestCase
 
         $response->assertStatus(200);
 
-        $memos = collect($response->json('detail.memo_permohonan'));
+        $memos = collect($response->json('data.memo_permohonan'));
 
         $this->assertCount(2, $memos);
         $this->assertSame('BIDANG2', $memos->firstWhere('id', $bidang2Memo->id)['tahap']);
@@ -308,5 +324,23 @@ class PpFeatureTest extends TestCase
         $this->actingAs($this->ppUser, 'sanctum')
             ->getJson("/api/v1/pp/pengajuan/{$pengadaan->id}/review")
             ->assertStatus(403);
+    }
+
+    public function test_pp_can_view_profil_with_snake_case_user(): void
+    {
+        $response = $this->actingAs($this->ppUser, 'sanctum')
+            ->getJson('/api/v1/pp/profil');
+
+        $response->assertOk()
+            ->assertJsonPath('status', 200)
+            ->assertJsonStructure([
+                'message',
+                'data' => [
+                    'user' => ['id', 'nama', 'email', 'role', 'unit', 'is_active'],
+                    'recent_notifications',
+                    'unread_notifications_count',
+                ],
+                'status',
+            ]);
     }
 }

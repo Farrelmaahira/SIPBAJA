@@ -41,15 +41,18 @@ class PengadaanPpbjApiTest extends TestCase
 
     public function test_index_mengembalikan_daftar_pengadaan_terpaginasi_untuk_ppbj(): void
     {
-        $response = $this->actingAs($this->ppbjUser)->getJson('/api/v1/ppbj/pengadaan');
+        $response = $this->actingAs($this->ppbjUser)->getJson('/api/v1/ppbj/pengadaan?per_page=999');
 
         $response->assertOk()
+            ->assertJsonPath('status', 200)
+            ->assertJsonPath('meta.per_page', 100)
             ->assertJsonStructure([
-                'pengadaan' => [
-                    'data',
-                    'current_page',
-                    'total',
-                ],
+                'message',
+                'data',
+                'meta' => ['current_page', 'per_page', 'total', 'last_page', 'from', 'to'],
+                'links' => ['first', 'prev', 'next', 'last'],
+                'filters',
+                'status',
             ]);
     }
 
@@ -60,8 +63,10 @@ class PengadaanPpbjApiTest extends TestCase
         $response = $this->actingAs($this->ppbjUser)->getJson("/api/v1/ppbj/pengadaan/{$pengadaan->id}");
 
         $response->assertOk()
+            ->assertJsonPath('status', 200)
             ->assertJsonStructure([
-                'pengadaan' => [
+                'message',
+                'data' => [
                     'id',
                     'nominal',
                     'status',
@@ -73,6 +78,7 @@ class PengadaanPpbjApiTest extends TestCase
                     'metode',
                     'level',
                 ],
+                'status',
             ]);
     }
 
@@ -201,8 +207,11 @@ class PengadaanPpbjApiTest extends TestCase
             'tanggal_reminder' => '2026-12-15',
         ]);
 
-        $response->assertOk()
-            ->assertJsonPath('message', 'Data kontrak dan vendor berhasil disimpan.');
+        $response->assertCreated()
+            ->assertJsonPath('status', 201)
+            ->assertJsonPath('message', 'Data kontrak dan vendor berhasil disimpan.')
+            ->assertJsonStructure(['message', 'data', 'status']);
+        $this->assertIsInt($response->json('data.nominal_kontrak'));
 
         $pengadaan->refresh();
         $this->assertEquals('kontrak_terbit', $pengadaan->status);
@@ -280,5 +289,24 @@ class PengadaanPpbjApiTest extends TestCase
             ->get("/api/v1/ppbj/pengadaan/{$pengadaan->id}/dokumen/{$dokumenPengadaan->id}?disposition=inline");
 
         $responsePengadaan->assertOk();
+
+        // Dokumen milik pengadaan/pembayaran lain harus ditolak dengan 404
+        $otherDokumen = Dokumen::create([
+            'ref_type' => 'pembayaran',
+            'ref_id' => 999999,
+            'tipe_dokumen' => 'tagihan_vendor',
+            'versi' => 1,
+            'nama_asli' => 'other_pembayaran.pdf',
+            'nama_hash' => 'dokumen/pembayaran/tagihan/other_pembayaran.pdf',
+            'mime_type' => 'application/pdf',
+            'ukuran_bytes' => 1024,
+            'uploaded_by' => $this->ppbjUser->id,
+        ]);
+
+        $this->actingAs($this->ppbjUser)
+            ->getJson("/api/v1/ppbj/pengadaan/{$pengadaan->id}/dokumen/{$otherDokumen->id}")
+            ->assertStatus(404)
+            ->assertJsonPath('status', 404)
+            ->assertJsonPath('data', null);
     }
 }

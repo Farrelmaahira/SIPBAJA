@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Permohonan;
 use App\Models\User;
 use Database\Seeders\MasterDataSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -44,33 +45,63 @@ class DashboardApiTest extends TestCase
         $response = $this->actingAs($admin, 'sanctum')->getJson('/api/v1/admin/dashboard');
 
         $response->assertStatus(200)
+            ->assertJsonPath('status', 200)
             ->assertJsonStructure([
-                'stats',
-                'recentUsers',
+                'message',
+                'data' => [
+                    'stats',
+                    'recent_users',
+                ],
+                'status',
             ]);
 
-        $data = $response->json();
-        $this->assertCount(3, $data['stats']);
-        $this->assertEquals(User::count(), $data['stats'][0]['value']);
-        $this->assertNotEmpty($data['recentUsers']);
-        $this->assertArrayHasKey('nama', $data['recentUsers'][0]);
-        $this->assertArrayHasKey('email', $data['recentUsers'][0]);
+        $payload = $response->json('data');
+        $this->assertCount(3, $payload['stats']);
+        $this->assertEquals(User::count(), $payload['stats'][0]['value']);
+        $this->assertNotEmpty($payload['recent_users']);
+        $this->assertArrayHasKey('nama', $payload['recent_users'][0]);
+        $this->assertArrayHasKey('email', $payload['recent_users'][0]);
+        $this->assertArrayHasKey('is_active', $payload['recent_users'][0]);
+        $this->assertArrayHasKey('created_at', $payload['recent_users'][0]);
+        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T/', (string) $payload['recent_users'][0]['created_at']);
     }
 
     public function test_pemohon_can_access_pemohon_dashboard(): void
     {
         $pemohon = User::where('email', 'jurusan@pnj.ac.id')->firstOrFail();
 
+        Permohonan::create([
+            'unit_id' => $pemohon->unit_id,
+            'created_by' => $pemohon->id,
+            'nomor_surat' => 'DASH-PEM-001',
+            'judul' => 'Pengadaan Dashboard Test',
+            'ringkasan_tujuan' => 'Uji dashboard pemohon',
+            'estimasi_anggaran' => 45000000,
+            'revisi_ke' => 0,
+            'status' => 'diajukan',
+            'created_at' => now(),
+        ]);
+
         $response = $this->actingAs($pemohon, 'sanctum')->getJson('/api/v1/pemohon/dashboard');
 
         $response->assertStatus(200)
+            ->assertJsonPath('status', 200)
             ->assertJsonStructure([
-                'ringkasan',
-                'permohonanAktif',
-                'statistikBulanan',
-                'statistikTahunan',
-                'tahunAktif',
+                'message',
+                'data' => [
+                    'ringkasan',
+                    'permohonan_aktif',
+                    'statistik_bulanan',
+                    'statistik_tahunan',
+                    'tahun_aktif',
+                ],
+                'status',
             ]);
+
+        $aktif = $response->json('data.permohonan_aktif.0');
+        $this->assertIsInt($aktif['estimasi_anggaran']);
+        $this->assertSame(45000000, $aktif['estimasi_anggaran']);
+        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T/', (string) $aktif['created_at']);
     }
 
     public function test_bidang_2_can_access_bidang_2_dashboard(): void
@@ -80,13 +111,19 @@ class DashboardApiTest extends TestCase
         $response = $this->actingAs($bidang2, 'sanctum')->getJson('/api/v1/bidang-2/dashboard');
 
         $response->assertStatus(200)
+            ->assertJsonPath('status', 200)
             ->assertJsonStructure([
-                'ringkasan',
-                'riwayatTerbaru',
-                'statistikBulanan',
-                'totalDisetujui',
-                'totalDitolak',
-                'tahunAktif',
+                'message',
+                'data' => [
+                    'ringkasan',
+                    'riwayat_terbaru',
+                    'riwayat_pengadaan_terbaru',
+                    'statistik_bulanan',
+                    'total_disetujui',
+                    'total_ditolak',
+                    'tahun_aktif',
+                ],
+                'status',
             ]);
     }
 
@@ -97,11 +134,18 @@ class DashboardApiTest extends TestCase
         $response = $this->actingAs($ppbj, 'sanctum')->getJson('/api/v1/ppbj/dashboard');
 
         $response->assertStatus(200)
+            ->assertJsonPath('status', 200)
             ->assertJsonStructure([
-                'stats',
-                'permohonanMasuk',
-                'pengadaanBerjalan',
-                'terminKontrak',
+                'message',
+                'data' => [
+                    'stats',
+                    'permohonan_masuk',
+                    'pengadaan_berjalan',
+                    'termin_kontrak',
+                    'statistik_bulanan',
+                    'statistik_tahunan',
+                ],
+                'status',
             ]);
     }
 
@@ -109,13 +153,44 @@ class DashboardApiTest extends TestCase
     {
         $perencanaan = User::where('email', 'perencanaan@pnj.ac.id')->firstOrFail();
 
+        Permohonan::create([
+            'unit_id' => $perencanaan->unit_id ?? 1,
+            'created_by' => $perencanaan->id,
+            'nomor_surat' => 'DASH-PER-001',
+            'judul' => 'Pengadaan Dashboard Perencanaan',
+            'ringkasan_tujuan' => 'Uji dashboard perencanaan',
+            'estimasi_anggaran' => 75000000,
+            'revisi_ke' => 0,
+            'status' => 'diajukan',
+            'created_at' => now(),
+        ]);
+
         $response = $this->actingAs($perencanaan, 'sanctum')->getJson('/api/v1/perencanaan/dashboard');
 
         $response->assertStatus(200)
+            ->assertJsonPath('status', 200)
             ->assertJsonStructure([
-                'stats',
-                'permohonanTerbaru',
+                'message',
+                'data' => [
+                    'stats' => [
+                        'total',
+                        'diajukan',
+                        'selesai',
+                        'ditolak',
+                        'tambahan_bulan_ini',
+                        'selesai_bulan_ini',
+                    ],
+                    'permohonan_terbaru',
+                    'statistik_bulanan',
+                    'statistik_tahunan',
+                ],
+                'status',
             ]);
+
+        $terbaru = $response->json('data.permohonan_terbaru.0');
+        $this->assertIsInt($terbaru['estimasi_anggaran']);
+        $this->assertSame(75000000, $terbaru['estimasi_anggaran']);
+        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T/', (string) $terbaru['created_at']);
     }
 
     public function test_pp_can_access_pp_dashboard(): void
@@ -125,12 +200,17 @@ class DashboardApiTest extends TestCase
         $response = $this->actingAs($pp, 'sanctum')->getJson('/api/v1/pp/dashboard');
 
         $response->assertStatus(200)
+            ->assertJsonPath('status', 200)
             ->assertJsonStructure([
-                'stats',
-                'chart',
-                'pengadaanPerluReview',
-                'recentNotifications',
-                'unreadNotificationsCount',
+                'message',
+                'data' => [
+                    'stats',
+                    'chart',
+                    'pengadaan_perlu_review',
+                    'recent_notifications',
+                    'unread_notifications_count',
+                ],
+                'status',
             ]);
     }
 
@@ -141,11 +221,19 @@ class DashboardApiTest extends TestCase
         $response = $this->actingAs($ppk, 'sanctum')->getJson('/api/v1/ppk/dashboard');
 
         $response->assertStatus(200)
+            ->assertJsonPath('status', 200)
             ->assertJsonStructure([
-                'stats',
-                'pengajuanTerbaru',
-                'recentNotifications',
-                'unreadNotificationsCount',
+                'message',
+                'data' => [
+                    'stats',
+                    'pengajuan_terbaru',
+                    'permohonan_terbaru',
+                    'statistik_bulanan',
+                    'statistik_tahunan',
+                    'recent_notifications',
+                    'unread_notifications_count',
+                ],
+                'status',
             ]);
     }
 
@@ -155,7 +243,16 @@ class DashboardApiTest extends TestCase
 
         $response = $this->actingAs($keuangan, 'sanctum')->getJson('/api/v1/keuangan/dashboard');
 
-        $response->assertStatus(200);
+        $response->assertStatus(200)
+            ->assertJsonPath('status', 200)
+            ->assertJsonStructure([
+                'message',
+                'data' => [
+                    'summary' => ['total_menunggu_pembayaran'],
+                    'pengadaan_menunggu_pembayaran',
+                ],
+                'status',
+            ]);
     }
 
     public function test_perlengkapan_can_access_perlengkapan_dashboard(): void
@@ -164,7 +261,16 @@ class DashboardApiTest extends TestCase
 
         $response = $this->actingAs($perlengkapan, 'sanctum')->getJson('/api/v1/perlengkapan/dashboard');
 
-        $response->assertStatus(200);
+        $response->assertStatus(200)
+            ->assertJsonPath('status', 200)
+            ->assertJsonStructure([
+                'message',
+                'data' => [
+                    'summary' => ['total_pengadaan_masuk'],
+                    'pengadaan_masuk',
+                ],
+                'status',
+            ]);
     }
 
     public function test_pemohon_forbidden_from_admin_dashboard(): void

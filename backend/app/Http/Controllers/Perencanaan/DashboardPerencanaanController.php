@@ -16,11 +16,11 @@ class DashboardPerencanaanController extends Controller
     {
         $data = $this->permohonanService->getDashboardPerencanaan();
 
-        return response()->json([
+        return $this->successResponse([
             'stats' => $data['stats'],
-            'permohonanTerbaru' => $data['permohonan_terbaru'],
-            'statistikBulanan' => $data['statistik_bulanan'] ?? [],
-            'statistikTahunan' => $data['statistik_tahunan'] ?? [],
-        ]);
+            'permohonan_terbaru' => $data['permohonan_terbaru'],
+            'statistik_bulanan' => $data['statistik_bulanan'] ?? [],
+            'statistik_tahunan' => $data['statistik_tahunan'] ?? [],
+        ], 'Data dashboard Perencanaan berhasil dimuat.');
     }
 }

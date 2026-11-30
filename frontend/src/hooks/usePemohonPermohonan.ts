@@ -81,17 +81,15 @@ export function usePemohonPermohonan(): UsePemohonPermohonanReturn {
           signal
         );
 
-        if (res.permohonanList) {
-          const listData = res.permohonanList.data || [];
-          setItems(listData);
-          setPagination({
-            currentPage: res.permohonanList.current_page || page,
-            lastPage: res.permohonanList.last_page || 1,
-            total: res.permohonanList.total || listData.length,
-            from: res.permohonanList.from || (listData.length > 0 ? 1 : 0),
-            to: res.permohonanList.to || listData.length,
-          });
-        }
+        const listData = res.data || [];
+        setItems(listData);
+        setPagination({
+          currentPage: res.meta?.current_page ?? page,
+          lastPage: res.meta?.last_page ?? 1,
+          total: res.meta?.total ?? listData.length,
+          from: res.meta?.from ?? (listData.length > 0 ? 1 : 0),
+          to: res.meta?.to ?? listData.length,
+        });
       } catch (err: unknown) {
         if (signal?.aborted) return;
         setHasError(true);

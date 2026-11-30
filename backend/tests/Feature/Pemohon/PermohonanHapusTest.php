@@ -69,7 +69,11 @@ class PermohonanHapusTest extends TestCase
             ->deleteJson("/api/v1/pemohon/permohonan/{$permohonan->id}");
 
         $response->assertOk()
-            ->assertJsonPath('message', 'Permohonan pengadaan berhasil dihapus.');
+            ->assertJson([
+                'message' => 'Permohonan pengadaan berhasil dihapus.',
+                'data' => null,
+                'status' => 200,
+            ]);
 
         $this->assertDatabaseMissing('permohonan', ['id' => $permohonan->id]);
         $this->assertDatabaseMissing('dokumen', ['id' => $dokumen->id]);
@@ -105,7 +109,9 @@ class PermohonanHapusTest extends TestCase
         $response = $this->actingAs($pemohon, 'sanctum')
             ->deleteJson("/api/v1/pemohon/permohonan/{$permohonan->id}");
 
-        $response->assertStatus(422);
+        $response->assertStatus(422)
+            ->assertJsonPath('data', null)
+            ->assertJsonPath('status', 422);
         $this->assertDatabaseHas('permohonan', ['id' => $permohonan->id]);
     }
 
@@ -128,7 +134,9 @@ class PermohonanHapusTest extends TestCase
         $response = $this->actingAs($pemohon, 'sanctum')
             ->deleteJson("/api/v1/pemohon/permohonan/{$permohonan->id}");
 
-        $response->assertStatus(403);
+        $response->assertStatus(403)
+            ->assertJsonPath('data', null)
+            ->assertJsonPath('status', 403);
         $this->assertDatabaseHas('permohonan', ['id' => $permohonan->id]);
     }
 }

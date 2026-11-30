@@ -200,7 +200,7 @@ class PpkPengadaanVerificationTest extends TestCase
             ]);
 
         $response->assertStatus(422)
-            ->assertJsonValidationErrors(['alasan']);
+            ->assertJsonValidationErrors(['alasan'], 'data.errors');
     }
 
     public function test_ppk_cannot_access_other_ppk_pengadaan(): void

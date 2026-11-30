@@ -23,13 +23,17 @@ class MetodePengadaanController extends Controller
         $this->authorize('viewAny', MetodePengadaan::class);
 
         $q = $request->query('q', $request->query('search', ''));
-
         $statuses = (array) $request->query('statuses', []);
+        $perPage = $this->resolvePerPage($request);
 
-        return response()->json([
-            'metode_pengadaan' => $this->metodeService->paginate($q, 10, $statuses),
-            'filters' => ['q' => $q, 'statuses' => $statuses],
-        ]);
+        return $this->paginatedResponse(
+            $this->metodeService->paginate($q, $perPage, $statuses),
+            'Daftar metode pengadaan berhasil diambil.',
+            fn (MetodePengadaan $metode): array => $this->mapMetode($metode),
+            [
+                'filters' => ['q' => (string) ($q ?? ''), 'statuses' => $statuses],
+            ],
+        );
     }
 
     public function store(SimpanMetodePengadaanRequest $request): JsonResponse
@@ -38,10 +42,7 @@ class MetodePengadaanController extends Controller
 
         $metode = $this->metodeService->create($request->validated());
 
-        return response()->json([
-            'message' => 'Metode pengadaan berhasil ditambahkan.',
-            'metode_pengadaan' => $metode,
-        ], 201);
+        return $this->createdResponse($this->mapMetode($metode), 'Metode pengadaan berhasil ditambahkan.');
     }
 
     public function update(SimpanMetodePengadaanRequest $request, MetodePengadaan $metode_pengadaan): JsonResponse
@@ -50,10 +51,7 @@ class MetodePengadaanController extends Controller
 
         $metode = $this->metodeService->update($metode_pengadaan, $request->validated());
 
-        return response()->json([
-            'message' => 'Metode pengadaan berhasil diubah.',
-            'metode_pengadaan' => $metode,
-        ]);
+        return $this->successResponse($this->mapMetode($metode), 'Metode pengadaan berhasil diubah.');
     }
 
     public function toggleStatus(MetodePengadaan $metode_pengadaan): JsonResponse
@@ -64,10 +62,7 @@ class MetodePengadaanController extends Controller
 
         $statusText = $metode->isActive ? 'diaktifkan' : 'dinonaktifkan';
 
-        return response()->json([
-            'message' => "Metode pengadaan berhasil {$statusText}.",
-            'metode_pengadaan' => $metode,
-        ]);
+        return $this->successResponse($this->mapMetode($metode), "Metode pengadaan berhasil {$statusText}.");
     }
 
     public function deactivate(MetodePengadaan $metode_pengadaan): JsonResponse
@@ -76,10 +71,7 @@ class MetodePengadaanController extends Controller
 
         $metode = $this->metodeService->deactivate($metode_pengadaan);
 
-        return response()->json([
-            'message' => 'Metode pengadaan berhasil dinonaktifkan.',
-            'metode_pengadaan' => $metode,
-        ]);
+        return $this->successResponse($this->mapMetode($metode), 'Metode pengadaan berhasil dinonaktifkan.');
     }
 
     public function activate(MetodePengadaan $metode_pengadaan): JsonResponse
@@ -88,9 +80,22 @@ class MetodePengadaanController extends Controller
 
         $metode = $this->metodeService->activate($metode_pengadaan);
 
-        return response()->json([
-            'message' => 'Metode pengadaan berhasil diaktifkan.',
-            'metode_pengadaan' => $metode,
-        ]);
+        return $this->successResponse($this->mapMetode($metode), 'Metode pengadaan berhasil diaktifkan.');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function mapMetode(MetodePengadaan $metode): array
+    {
+        $isActive = (bool) ($metode->isActive ?? true);
+
+        return [
+            'id' => $metode->id,
+            'nama' => $metode->nama,
+            'pengadaan_count' => (int) ($metode->pengadaan_count ?? 0),
+            'is_active' => $isActive,
+            'status' => $isActive ? 'aktif' : 'nonaktif',
+        ];
     }
 }

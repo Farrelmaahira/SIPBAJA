@@ -58,7 +58,7 @@ const columns: CrudColumn<UnitKerjaItem>[] = [
     key: 'status',
     header: 'Status',
     render: (row: UnitKerjaItem) => {
-      const active = row.isActive ?? (row.status === 'aktif');
+      const active = row.is_active ?? (row.status === 'aktif');
       return (
         <StatusPill
           status={active ? 'aktif' : 'nonaktif'}
@@ -99,7 +99,7 @@ export const UnitKerjaTemplate: FC<UnitKerjaTemplateProps> = ({
   const isEdit = modalMode === 'edit';
 
   const tableActions = (row: UnitKerjaItem): CrudActionItem<UnitKerjaItem>[] => {
-    const active = row.isActive ?? (row.status === 'aktif');
+    const active = row.is_active ?? (row.status === 'aktif');
     return [
       {
         key: 'edit',
@@ -200,7 +200,7 @@ export const UnitKerjaTemplate: FC<UnitKerjaTemplateProps> = ({
           open={toggleTarget !== null}
           onClose={onCancelToggle || (() => {})}
           title={
-            (toggleTarget?.isActive ?? toggleTarget?.status === 'aktif')
+            (toggleTarget?.is_active ?? toggleTarget?.status === 'aktif')
               ? 'Nonaktifkan Unit Kerja'
               : 'Aktifkan Unit Kerja'
           }
@@ -214,7 +214,7 @@ export const UnitKerjaTemplate: FC<UnitKerjaTemplateProps> = ({
               >
                 Batal
               </button>
-              {(toggleTarget?.isActive ?? toggleTarget?.status === 'aktif') ? (
+              {(toggleTarget?.is_active ?? toggleTarget?.status === 'aktif') ? (
                 <button
                   type="button"
                   onClick={onConfirmToggle}
@@ -237,7 +237,7 @@ export const UnitKerjaTemplate: FC<UnitKerjaTemplateProps> = ({
           }
         >
           <p className="text-sm text-[#5F6F6A] leading-relaxed">
-            {(toggleTarget?.isActive ?? toggleTarget?.status === 'aktif') ? (
+            {(toggleTarget?.is_active ?? toggleTarget?.status === 'aktif') ? (
               <>
                 Apakah Anda yakin ingin menonaktifkan unit kerja{' '}
                 <span className="font-semibold text-[#14201C]">{toggleTarget?.nama}</span>?

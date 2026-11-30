@@ -43,9 +43,14 @@ class PermohonanApiTest extends TestCase
         $response = $this->actingAs($pemohon, 'sanctum')->getJson('/api/v1/pemohon/permohonan');
 
         $response->assertStatus(200)
+            ->assertJsonPath('status', 200)
             ->assertJsonStructure([
-                'permohonanList',
+                'message',
+                'data',
+                'meta',
+                'links',
                 'filters',
+                'status',
             ]);
     }
 
@@ -64,10 +69,23 @@ class PermohonanApiTest extends TestCase
         ]);
 
         $response->assertStatus(201)
+            ->assertJsonPath('status', 201)
             ->assertJsonStructure([
                 'message',
-                'permohonan',
+                'data' => [
+                    'id',
+                    'nomor_surat',
+                    'judul',
+                    'estimasi_anggaran',
+                    'status',
+                    'created_at',
+                ],
+                'status',
             ]);
+
+        $this->assertIsInt($response->json('data.estimasi_anggaran'));
+        $this->assertSame(45000000, $response->json('data.estimasi_anggaran'));
+        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T/', (string) $response->json('data.created_at'));
 
         $this->assertDatabaseHas('permohonan', [
             'judul' => 'Pengadaan Laptop Laboratorium Baru',
@@ -98,7 +116,7 @@ class PermohonanApiTest extends TestCase
             'file_dokumen' => $file,
         ]);
         $storeRes->assertStatus(201);
-        $permohonanId = $storeRes->json('permohonan.id');
+        $permohonanId = $storeRes->json('data.id');
 
         $downloadRes = $this->actingAs($pemohon, 'sanctum')->get("/api/v1/pemohon/permohonan/{$permohonanId}/dokumen");
         $downloadRes->assertStatus(200);
@@ -110,10 +128,14 @@ class PermohonanApiTest extends TestCase
         $permohonan = Permohonan::firstOrFail();
 
         $listRes = $this->actingAs($perencanaan, 'sanctum')->getJson('/api/v1/perencanaan/pengajuan');
-        $listRes->assertStatus(200)->assertJsonStructure(['permohonan', 'filters']);
+        $listRes->assertStatus(200)
+            ->assertJsonPath('status', 200)
+            ->assertJsonStructure(['message', 'data', 'meta', 'links', 'filters', 'status']);
 
         $showRes = $this->actingAs($perencanaan, 'sanctum')->getJson("/api/v1/perencanaan/pengajuan/{$permohonan->id}");
-        $showRes->assertStatus(200)->assertJsonStructure(['detail']);
+        $showRes->assertStatus(200)
+            ->assertJsonPath('status', 200)
+            ->assertJsonStructure(['message', 'data', 'status']);
     }
 
     public function test_perencanaan_can_approve_and_reject_pengajuan(): void
@@ -161,10 +183,14 @@ class PermohonanApiTest extends TestCase
         $bidang2 = $this->user('bidang2@pnj.ac.id');
 
         $res1 = $this->actingAs($bidang2, 'sanctum')->getJson('/api/v1/bidang-2/pengajuan');
-        $res1->assertStatus(200)->assertJsonStructure(['permohonanList', 'filters']);
+        $res1->assertStatus(200)
+            ->assertJsonPath('status', 200)
+            ->assertJsonStructure(['message', 'data', 'meta', 'links', 'filters', 'status']);
 
         $res2 = $this->actingAs($bidang2, 'sanctum')->getJson('/api/v1/bidang-2/rkakl');
-        $res2->assertStatus(200);
+        $res2->assertStatus(200)
+            ->assertJsonPath('status', 200)
+            ->assertJsonStructure(['message', 'data' => ['active_doc', 'history'], 'status']);
     }
 
     public function test_ppbj_can_list_and_view_and_manage_draft(): void
@@ -173,10 +199,10 @@ class PermohonanApiTest extends TestCase
         $permohonan = Permohonan::where('nomor_surat', 'PRM-PPBJ-001')->firstOrFail();
 
         $listRes = $this->actingAs($ppbj, 'sanctum')->getJson('/api/v1/ppbj/permohonan');
-        $listRes->assertStatus(200)->assertJsonStructure(['permohonanList']);
+        $listRes->assertStatus(200)->assertJsonPath('status', 200)->assertJsonStructure(['message', 'data', 'meta', 'links', 'status']);
 
         $showRes = $this->actingAs($ppbj, 'sanctum')->getJson("/api/v1/ppbj/permohonan/{$permohonan->id}");
-        $showRes->assertStatus(200)->assertJsonStructure(['permohonan']);
+        $showRes->assertStatus(200)->assertJsonPath('status', 200)->assertJsonStructure(['message', 'data', 'status']);
 
         $pmak = PermohonanMak::where('permohonan_id', $permohonan->id)->firstOrFail();
         $jenis = JenisPengadaan::firstOrFail();
@@ -193,12 +219,16 @@ class PermohonanApiTest extends TestCase
                 ],
             ],
         ]);
-        $draftRes->assertStatus(201)->assertJsonStructure(['message']);
+        $draftRes->assertStatus(201)->assertJsonPath('status', 201)->assertJsonStructure(['message', 'data', 'status']);
 
         $createdPengadaan = Pengadaan::where('permohonan_id', $permohonan->id)->where('status', 'menunggu_review')->latest()->firstOrFail();
 
         $deleteRes = $this->actingAs($ppbj, 'sanctum')->deleteJson("/api/v1/ppbj/pengadaan/{$createdPengadaan->id}");
-        $deleteRes->assertStatus(204);
+        $deleteRes->assertStatus(200)->assertJson([
+            'message' => 'Draft pengadaan berhasil dihapus.',
+            'data' => null,
+            'status' => 200,
+        ]);
     }
 
     public function test_pp_can_list_pengajuan_and_notifikasi(): void
@@ -206,13 +236,45 @@ class PermohonanApiTest extends TestCase
         $pp = $this->user('pp@pnj.ac.id');
 
         $res1 = $this->actingAs($pp, 'sanctum')->getJson('/api/v1/pp/pengajuan');
-        $res1->assertStatus(200)->assertJsonStructure(['pengajuan', 'filters']);
+        $res1->assertStatus(200)
+            ->assertJsonPath('status', 200)
+            ->assertJsonStructure([
+                'message',
+                'data',
+                'meta',
+                'links',
+                'filters',
+                'recent_notifications',
+                'unread_notifications_count',
+                'status',
+            ]);
 
         $res2 = $this->actingAs($pp, 'sanctum')->getJson('/api/v1/pp/notifikasi');
-        $res2->assertStatus(200)->assertJsonStructure(['notifications', 'unreadCount']);
+        $res2->assertStatus(200)
+            ->assertJsonPath('status', 200)
+            ->assertJsonStructure([
+                'message',
+                'data',
+                'meta',
+                'links',
+                'unread_count',
+                'unread_notifications_count',
+                'active_tab',
+                'status',
+            ]);
 
         $res3 = $this->actingAs($pp, 'sanctum')->getJson('/api/v1/pp/profil');
-        $res3->assertStatus(200)->assertJsonStructure(['user']);
+        $res3->assertStatus(200)
+            ->assertJsonPath('status', 200)
+            ->assertJsonStructure([
+                'message',
+                'data' => [
+                    'user',
+                    'recent_notifications',
+                    'unread_notifications_count',
+                ],
+                'status',
+            ]);
     }
 
     public function test_ppk_can_list_pengajuan_and_notifikasi(): void
@@ -220,12 +282,44 @@ class PermohonanApiTest extends TestCase
         $ppk = $this->user('ppk.blufisik@pnj.ac.id');
 
         $res1 = $this->actingAs($ppk, 'sanctum')->getJson('/api/v1/ppk/pengajuan');
-        $res1->assertStatus(200)->assertJsonStructure(['pengajuan', 'filters']);
+        $res1->assertStatus(200)
+            ->assertJsonPath('status', 200)
+            ->assertJsonStructure([
+                'message',
+                'data',
+                'meta',
+                'links',
+                'filters',
+                'recent_notifications',
+                'unread_notifications_count',
+                'status',
+            ]);
 
         $res2 = $this->actingAs($ppk, 'sanctum')->getJson('/api/v1/ppk/notifikasi');
-        $res2->assertStatus(200)->assertJsonStructure(['notifications', 'unreadCount']);
+        $res2->assertStatus(200)
+            ->assertJsonPath('status', 200)
+            ->assertJsonStructure([
+                'message',
+                'data',
+                'meta',
+                'links',
+                'unread_count',
+                'unread_notifications_count',
+                'active_tab',
+                'status',
+            ]);
 
         $res3 = $this->actingAs($ppk, 'sanctum')->getJson('/api/v1/ppk/profil');
-        $res3->assertStatus(200)->assertJsonStructure(['user']);
+        $res3->assertStatus(200)
+            ->assertJsonPath('status', 200)
+            ->assertJsonStructure([
+                'message',
+                'data' => [
+                    'user',
+                    'recent_notifications',
+                    'unread_notifications_count',
+                ],
+                'status',
+            ]);
     }
 }

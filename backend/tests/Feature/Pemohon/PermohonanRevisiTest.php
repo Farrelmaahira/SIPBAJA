@@ -87,6 +87,8 @@ class PermohonanRevisiTest extends TestCase
         $response->assertStatus(422)
             ->assertJson([
                 'message' => 'Permohonan tidak dapat diubah karena sudah diproses atau disetujui pada tahapan selanjutnya.',
+                'data' => null,
+                'status' => 422,
             ]);
     }
 
@@ -112,9 +114,23 @@ class PermohonanRevisiTest extends TestCase
         ]);
 
         $response->assertStatus(200)
-            ->assertJson([
-                'message' => 'Permohonan pengadaan berhasil diperbarui.',
+            ->assertJsonPath('status', 200)
+            ->assertJsonPath('message', 'Permohonan pengadaan berhasil diperbarui.')
+            ->assertJsonStructure([
+                'message',
+                'data' => [
+                    'id',
+                    'judul',
+                    'estimasi_anggaran',
+                    'status',
+                    'created_at',
+                ],
+                'status',
             ]);
+
+        $this->assertIsInt($response->json('data.estimasi_anggaran'));
+        $this->assertSame(25000000, $response->json('data.estimasi_anggaran'));
+        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T/', (string) $response->json('data.created_at'));
 
         $permohonan->refresh();
         $this->assertEquals('Pengadaan Printer Laboratorium Terupdate', $permohonan->judul);
@@ -158,7 +174,15 @@ class PermohonanRevisiTest extends TestCase
         ]);
 
         $response->assertStatus(422)
-            ->assertJsonValidationErrors(['judul', 'estimasi_anggaran']);
+            ->assertJsonPath('status', 422)
+            ->assertJsonPath('message', 'Validasi gagal.')
+            ->assertJsonStructure([
+                'message',
+                'data' => [
+                    'errors' => ['judul', 'estimasi_anggaran'],
+                ],
+                'status',
+            ]);
     }
 
     public function test_pemohon_can_revise_retaining_existing_file(): void
@@ -196,9 +220,9 @@ class PermohonanRevisiTest extends TestCase
         ]);
 
         $response->assertStatus(200)
-            ->assertJson([
-                'message' => 'Permohonan pengadaan berhasil diperbaiki dan diajukan ulang.',
-            ]);
+            ->assertJsonPath('status', 200)
+            ->assertJsonPath('message', 'Permohonan pengadaan berhasil diperbaiki dan diajukan ulang.')
+            ->assertJsonStructure(['message', 'data', 'status']);
 
         $permohonan->refresh();
         $this->assertEquals('Pengadaan Printer Laboratorium Perbaikan', $permohonan->judul);
@@ -253,7 +277,9 @@ class PermohonanRevisiTest extends TestCase
             'file_dokumen' => $newFile,
         ], ['Accept' => 'application/json']);
 
-        $response->assertStatus(200);
+        $response->assertStatus(200)
+            ->assertJsonPath('status', 200)
+            ->assertJsonStructure(['message', 'data', 'status']);
 
         $permohonan->refresh();
         $this->assertEquals('diajukan', $permohonan->status);

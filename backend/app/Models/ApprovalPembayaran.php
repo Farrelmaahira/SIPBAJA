@@ -21,6 +21,13 @@ class ApprovalPembayaran extends Model
         'actor_id',
     ];
 
+    protected function casts(): array
+    {
+        return [
+            'created_at' => 'datetime',
+        ];
+    }
+
     public function Pembayaran(): BelongsTo
     {
         return $this->belongsTo(Pembayaran::class, 'pembayaran_id');

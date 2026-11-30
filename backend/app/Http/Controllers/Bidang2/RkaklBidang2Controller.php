@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Bidang2;
 
 use App\Http\Controllers\Controller;
 use App\Models\Dokumen;
+use App\Support\ApiResponse;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -12,6 +13,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class RkaklBidang2Controller extends Controller
 {
+    use ApiResponse;
+
     public function index(Request $request): JsonResponse
     {
         $docs = Dokumen::where('ref_type', 'rkakl')
@@ -19,15 +22,29 @@ class RkaklBidang2Controller extends Controller
             ->get();
 
         $activeDoc = $docs->first();
-        $history = $docs->slice(1)->values()->map(function ($doc) {
-            $doc->download_url = "/api/v1/bidang-2/rkakl/dokumen/{$doc->id}";
-            $doc->view_url = "/api/v1/bidang-2/rkakl/dokumen/{$doc->id}?disposition=inline";
+        $history = $docs->slice(1)->values()->map(function (Dokumen $doc): array {
+            $createdIso = $doc->created_at ? Carbon::parse($doc->created_at)->toIso8601String() : null;
+            $updatedIso = $doc->updated_at ? Carbon::parse($doc->updated_at)->toIso8601String() : $createdIso;
 
-            return $doc;
+            return [
+                'id' => $doc->id,
+                'nama_asli' => $doc->nama_asli,
+                'ukuran_bytes' => (int) ($doc->ukuran_bytes ?? 0),
+                'versi' => (int) ($doc->versi ?? 1),
+                'tahun_anggaran' => (int) ($doc->tahun_anggaran ?? Carbon::now()->year),
+                'nomor_dokumen' => $doc->nomor_dokumen ?? 'RKAKL-'.Carbon::now()->year,
+                'created_at' => $createdIso,
+                'updated_at' => $updatedIso,
+                'download_url' => "/api/v1/bidang-2/rkakl/dokumen/{$doc->id}",
+                'view_url' => "/api/v1/bidang-2/rkakl/dokumen/{$doc->id}?disposition=inline",
+            ];
         });
 
         $docPayload = null;
         if ($activeDoc) {
+            $createdIso = $activeDoc->created_at ? Carbon::parse($activeDoc->created_at)->toIso8601String() : null;
+            $updatedIso = $activeDoc->updated_at ? Carbon::parse($activeDoc->updated_at)->toIso8601String() : $createdIso;
+
             $docPayload = [
                 'id' => $activeDoc->id,
                 'nama_asli' => $activeDoc->nama_asli,
@@ -36,9 +53,9 @@ class RkaklBidang2Controller extends Controller
                 'tahun_anggaran' => (int) ($activeDoc->tahun_anggaran ?? Carbon::now()->year),
                 'nomor_dokumen' => $activeDoc->nomor_dokumen ?? 'RKAKL-'.Carbon::now()->year,
                 'perihal' => 'Rencana Kerja dan Anggaran',
-                'tanggal' => $activeDoc->created_at
-                    ? Carbon::parse($activeDoc->created_at)->translatedFormat('d M Y')
-                    : '-',
+                'tanggal' => $createdIso,
+                'created_at' => $createdIso,
+                'updated_at' => $updatedIso,
                 'diperbarui_oleh' => 'Unit Perencanaan',
                 'status' => 'Aktif',
                 'total_halaman' => 24,
@@ -47,12 +64,10 @@ class RkaklBidang2Controller extends Controller
             ];
         }
 
-        return response()->json([
-            'rkakl' => [
-                'active_doc' => $docPayload,
-                'history' => $history,
-            ],
-        ]);
+        return $this->successResponse([
+            'active_doc' => $docPayload,
+            'history' => $history,
+        ], 'Dokumen RKAKL berhasil diambil.');
     }
 
     public function downloadDokumen(Request $request, ?Dokumen $dokumen = null): StreamedResponse

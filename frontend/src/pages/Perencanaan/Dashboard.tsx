@@ -7,7 +7,6 @@ import type {
   StatistikBulananItem,
   StatistikTahunanItem,
 } from '../../types/perencanaan';
-import type { NotificationItem } from '../../types/notification';
 import type { ChartDatum } from '../../components/organisms/StatistikChart';
 import { namaBulan } from '../../utils/formatPermohonan';
 
@@ -16,8 +15,6 @@ export type { PerencanaanDashboardStats, PermohonanTerbaruItem };
 export const PerencanaanDashboard: FC = () => {
   const [stats, setStats] = useState<PerencanaanDashboardStats | undefined>(undefined);
   const [permohonanTerbaru, setPermohonanTerbaru] = useState<PermohonanTerbaruItem[]>([]);
-  const [recentNotifications, setRecentNotifications] = useState<NotificationItem[] | undefined>(undefined);
-  const [unreadNotificationsCount, setUnreadNotificationsCount] = useState<number | undefined>(undefined);
   const [statistikBulanan, setStatistikBulanan] = useState<StatistikBulananItem[]>([]);
   const [statistikTahunan, setStatistikTahunan] = useState<StatistikTahunanItem[]>([]);
   const [viewMode, setViewMode] = useState<'bulan' | 'tahun'>('tahun');
@@ -34,14 +31,11 @@ export const PerencanaanDashboard: FC = () => {
       .getDashboardData(controller.signal)
       .then((res) => {
         if (!isMounted) return;
-        if (res.stats) setStats(res.stats);
-        if (res.permohonanTerbaru) setPermohonanTerbaru(res.permohonanTerbaru);
-        if (res.recentNotifications) setRecentNotifications(res.recentNotifications);
-        if (res.unreadNotificationsCount !== undefined) {
-          setUnreadNotificationsCount(res.unreadNotificationsCount);
-        }
-        if (res.statistikBulanan) setStatistikBulanan(res.statistikBulanan);
-        if (res.statistikTahunan) setStatistikTahunan(res.statistikTahunan);
+        const data = res.data;
+        if (data?.stats) setStats(data.stats);
+        if (data?.permohonan_terbaru) setPermohonanTerbaru(data.permohonan_terbaru);
+        if (data?.statistik_bulanan) setStatistikBulanan(data.statistik_bulanan);
+        if (data?.statistik_tahunan) setStatistikTahunan(data.statistik_tahunan);
       })
       .catch((err) => {
         if (!controller.signal.aborted) {
@@ -87,8 +81,6 @@ export const PerencanaanDashboard: FC = () => {
       errorMessage={errorMessage}
       viewMode={viewMode}
       onViewModeChange={setViewMode}
-      recentNotifications={recentNotifications}
-      unreadNotificationsCount={unreadNotificationsCount}
     />
   );
 };

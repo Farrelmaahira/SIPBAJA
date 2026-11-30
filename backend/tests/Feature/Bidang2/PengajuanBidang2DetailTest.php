@@ -146,8 +146,10 @@ class PengajuanBidang2DetailTest extends TestCase
         $response = $this->actingAs($bidang2, 'sanctum')->getJson("/api/v1/bidang-2/pengajuan/{$permohonan->id}");
 
         $response->assertStatus(200)
+            ->assertJsonPath('status', 200)
             ->assertJsonStructure([
-                'permohonan' => [
+                'message',
+                'data' => [
                     'id',
                     'nomor_surat',
                     'judul',
@@ -157,6 +159,7 @@ class PengajuanBidang2DetailTest extends TestCase
                     'revisi_ke',
                     'status',
                     'tanggal_pengajuan',
+                    'created_at',
                     'mak_list' => [
                         '*' => ['id', 'kode', 'nama'],
                     ],
@@ -170,7 +173,7 @@ class PengajuanBidang2DetailTest extends TestCase
                     'catatan_perencanaan' => [
                         'pemeriksa_nama',
                         'pemeriksa_peran',
-                        'tanggal',
+                        'created_at',
                         'catatan',
                     ],
                     'rkakl_aktif' => [
@@ -180,11 +183,17 @@ class PengajuanBidang2DetailTest extends TestCase
                         'download_url',
                     ],
                 ],
+                'status',
             ]);
 
-        $this->assertEquals('111-FFF-111', $response->json('permohonan.nomor_surat'));
-        $this->assertEquals('532111', $response->json('permohonan.mak_list.0.kode'));
-        $this->assertEquals(3, $response->json('permohonan.rkakl_aktif.versi'));
+        $this->assertEquals('111-FFF-111', $response->json('data.nomor_surat'));
+        $this->assertEquals('532111', $response->json('data.mak_list.0.kode'));
+        $this->assertEquals(3, $response->json('data.rkakl_aktif.versi'));
+        $this->assertEquals('/api/v1/bidang-2/rkakl/dokumen', $response->json('data.rkakl_aktif.download_url'));
+        $this->assertIsInt($response->json('data.estimasi_anggaran'));
+        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T/', (string) $response->json('data.created_at'));
+        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T/', (string) $response->json('data.catatan_perencanaan.created_at'));
+        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T/', (string) $response->json('data.rkakl_aktif.updated_at'));
     }
 
     public function test_bidang2_can_approve_pengajuan_with_pdf_memo(): void
@@ -199,9 +208,12 @@ class PengajuanBidang2DetailTest extends TestCase
         ], ['Accept' => 'application/json']);
 
         $response->assertStatus(200)
+            ->assertJsonPath('status', 200)
             ->assertJson([
                 'message' => 'Permohonan berhasil disetujui dan memo persetujuan telah tersimpan.',
-            ]);
+                'status' => 200,
+            ])
+            ->assertJsonStructure(['message', 'data', 'status']);
 
         $permohonan->refresh();
         $this->assertEquals('disetujui', $permohonan->status);
@@ -267,13 +279,17 @@ class PengajuanBidang2DetailTest extends TestCase
         $permohonan = $this->createSamplePermohonan();
 
         $response = $this->actingAs($bidang2, 'sanctum')->postJson("/api/v1/bidang-2/pengajuan/{$permohonan->id}/approve", []);
-        $response->assertStatus(422)->assertJsonValidationErrors(['file_memo']);
+        $response->assertStatus(422)
+            ->assertJsonPath('status', 422)
+            ->assertJsonValidationErrors(['file_memo'], 'data.errors');
 
         $invalidFile = UploadedFile::fake()->create('memo.txt', 500, 'text/plain');
         $responseInvalid = $this->actingAs($bidang2, 'sanctum')->post("/api/v1/bidang-2/pengajuan/{$permohonan->id}/approve", [
             'file_memo' => $invalidFile,
         ], ['Accept' => 'application/json']);
-        $responseInvalid->assertStatus(422)->assertJsonValidationErrors(['file_memo']);
+        $responseInvalid->assertStatus(422)
+            ->assertJsonPath('status', 422)
+            ->assertJsonValidationErrors(['file_memo'], 'data.errors');
     }
 
     public function test_bidang2_can_reject_pengajuan_with_reason(): void
@@ -286,9 +302,12 @@ class PengajuanBidang2DetailTest extends TestCase
         ]);
 
         $response->assertStatus(200)
+            ->assertJsonPath('status', 200)
             ->assertJson([
                 'message' => 'Permohonan berhasil ditolak dan catatan telah diteruskan ke pemohon serta Perencanaan.',
-            ]);
+                'status' => 200,
+            ])
+            ->assertJsonStructure(['message', 'data', 'status']);
 
         $permohonan->refresh();
         $this->assertEquals('ditolak', $permohonan->status);
@@ -320,7 +339,9 @@ class PengajuanBidang2DetailTest extends TestCase
             'alasan' => '',
         ]);
 
-        $response->assertStatus(422)->assertJsonValidationErrors(['alasan']);
+        $response->assertStatus(422)
+            ->assertJsonPath('status', 422)
+            ->assertJsonValidationErrors(['alasan'], 'data.errors');
     }
 
     private function createSamplePermohonanBaru(): Permohonan
@@ -362,11 +383,11 @@ class PengajuanBidang2DetailTest extends TestCase
 
         $response = $this->actingAs($bidang2, 'sanctum')->getJson("/api/v1/bidang-2/pengajuan/{$permohonan->id}");
 
-        $response->assertStatus(200);
-        $this->assertFalse($response->json('permohonan.is_mak_determined'));
-        $this->assertEmpty($response->json('permohonan.mak_list'));
-        $this->assertNull($response->json('permohonan.catatan_perencanaan.catatan'));
-        $this->assertStringNotContainsString('532111', json_encode($response->json('permohonan.catatan_perencanaan')));
+        $response->assertStatus(200)->assertJsonPath('status', 200);
+        $this->assertFalse($response->json('data.is_mak_determined'));
+        $this->assertEmpty($response->json('data.mak_list'));
+        $this->assertNull($response->json('data.catatan_perencanaan.catatan'));
+        $this->assertStringNotContainsString('532111', json_encode($response->json('data.catatan_perencanaan')));
     }
 
     public function test_bidang2_cannot_approve_permohonan_before_perencanaan_assigns_mak(): void

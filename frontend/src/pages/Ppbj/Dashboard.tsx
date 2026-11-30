@@ -36,10 +36,10 @@ export const PpbjDashboard: FC = () => {
       .then((data) => {
         if (!isMounted) return;
         if (data.stats) setStats(data.stats);
-        if (data.permohonanMasuk) setPermohonanMasuk(data.permohonanMasuk);
-        if (data.pengadaanBerjalan) setPengadaanBerjalan(data.pengadaanBerjalan);
-        if (data.statistikBulanan) setStatistikBulanan(data.statistikBulanan);
-        if (data.statistikTahunan) setStatistikTahunan(data.statistikTahunan);
+        if (data.permohonan_masuk) setPermohonanMasuk(data.permohonan_masuk);
+        if (data.pengadaan_berjalan) setPengadaanBerjalan(data.pengadaan_berjalan);
+        if (data.statistik_bulanan) setStatistikBulanan(data.statistik_bulanan);
+        if (data.statistik_tahunan) setStatistikTahunan(data.statistik_tahunan);
       })
       .catch((err) => {
         if (!controller.signal.aborted) {
@@ -60,10 +60,10 @@ export const PpbjDashboard: FC = () => {
   const permohonanRows = useMemo<PpbjDashboardTableRow[]>(() => {
     return permohonanMasuk.slice(0, 4).map((item) => ({
       id: item.id,
-      primaryNumber: item.nomorSurat || item.nomor_surat || '-',
+      primaryNumber: item.nomor_surat || '-',
       judul: item.judul || '-',
-      unitNama: item.unitNama || item.unit_nama || '-',
-      nominal: item.estimasiAnggaran ?? item.estimasi_anggaran ?? item.nominal ?? null,
+      unitNama: item.unit_nama || '-',
+      nominal: item.estimasi_anggaran ?? item.nominal ?? null,
       status: item.status || 'disetujui',
       detailHref: `/ppbj/permohonan/${item.id}`,
     }));
@@ -73,9 +73,9 @@ export const PpbjDashboard: FC = () => {
     return pengadaanBerjalan.slice(0, 4).map((item) => ({
       id: item.id,
       primaryNumber: `Paket #${item.id}`,
-      secondaryNumber: item.nomorSurat ? `Permohonan ${item.nomorSurat}` : undefined,
+      secondaryNumber: item.nomor_surat ? `Permohonan ${item.nomor_surat}` : undefined,
       judul: item.judul || '-',
-      unitNama: item.unitNama || '-',
+      unitNama: item.unit_nama || '-',
       nominal: item.nominal ?? null,
       status: item.status || 'menunggu_review',
       detailHref: `/ppbj/pengadaan/${item.id}`,

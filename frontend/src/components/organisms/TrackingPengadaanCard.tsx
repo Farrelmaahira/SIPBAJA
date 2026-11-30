@@ -9,6 +9,7 @@ import {
   ChevronUp,
 } from 'lucide-react';
 import { formatRupiah } from '../../utils/formatPermohonan';
+import { formatIsoDate } from '../../utils/formatDate';
 
 export type TrackingStepStatus = 'selesai' | 'sedang_berlangsung' | 'belum_dimulai';
 
@@ -208,7 +209,7 @@ export const TrackingPengadaanCard: FC<TrackingPengadaanCardProps> = ({
                 <div key={item.id ?? idx} className="flex items-start gap-4 text-xs">
                   {/* Timestamp */}
                   <span className="font-mono text-[#5F6F6A] w-32 sm:w-36 shrink-0 pt-0.5">
-                    {item.tanggal}
+                    {formatIsoDate(item.tanggal, true)}
                   </span>
 
                   {/* Indicator Dot & Vertical Connector */}

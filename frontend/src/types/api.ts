@@ -2,61 +2,65 @@
  * Standard API Contract Types for SIPBAJA RESTful API
  */
 
+export interface ApiEnvelope<T = unknown> {
+  message: string;
+  data: T;
+  status: number;
+}
+
+export interface PaginationMeta {
+  current_page: number;
+  per_page: number;
+  total: number;
+  last_page: number;
+  from: number | null;
+  to: number | null;
+}
+
+export interface PaginationLinks {
+  first: string | null;
+  prev: string | null;
+  next: string | null;
+  last: string | null;
+}
+
+export interface PaginatedApiResponse<T> {
+  message: string;
+  data: T[];
+  meta: PaginationMeta;
+  links: PaginationLinks;
+  status: number;
+}
+
+export interface ValidationErrorData {
+  errors?: Record<string, string[]>;
+}
+
+export type ApiErrorResponse = ApiEnvelope<ValidationErrorData | null>;
+
 export interface ApiMessageResponse {
   message: string;
-}
-
-export interface ApiSuccessResponse<T = unknown> {
-  message?: string;
-  data?: T;
-  [key: string]: unknown;
-}
-
-export interface PaginationLink {
-  url: string | null;
-  label: string;
-  active: boolean;
-}
-
-export interface PaginatedResponse<T> {
-  data: T[];
-  current_page: number;
-  first_page_url: string;
-  from: number | null;
-  last_page: number;
-  last_page_url: string;
-  links: PaginationLink[];
-  next_page_url: string | null;
-  path: string;
-  per_page: number;
-  prev_page_url: string | null;
-  to: number | null;
-  total: number;
-}
-
-export interface ValidationErrorResponse {
-  message: string;
-  errors: Record<string, string[]>;
-}
-
-export interface ApiErrorResponse {
-  message: string;
-  errors?: Record<string, string[]>;
-  exception?: string;
-  file?: string;
-  line?: number;
-  trace?: unknown[];
+  data?: unknown;
+  status?: number;
 }
 
 /**
- * Type guard to check if an error response is a Laravel 422 Validation Error
+ * Type guard to check if an error response is a standardized 422 Validation Error envelope.
  */
-export function isValidationError(errorData: unknown): errorData is ValidationErrorResponse {
+export function isValidationError(errorData: unknown): errorData is ApiEnvelope<ValidationErrorData> {
+  if (typeof errorData !== 'object' || errorData === null) {
+    return false;
+  }
+  const envelope = errorData as { data?: unknown };
+  if (typeof envelope.data !== 'object' || envelope.data === null) {
+    return false;
+  }
+  const inner = envelope.data as { errors?: unknown };
   return (
-    typeof errorData === 'object' &&
-    errorData !== null &&
-    'errors' in errorData &&
-    typeof (errorData as ValidationErrorResponse).errors === 'object'
+    'errors' in inner &&
+    typeof inner.errors === 'object' &&
+    inner.errors !== null &&
+    !Array.isArray(inner.errors)
   );
 }
 

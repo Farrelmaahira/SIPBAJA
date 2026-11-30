@@ -102,14 +102,16 @@ export function usePerencanaanPengajuan({
       perencanaanService
         .getPengajuanDetail(targetId, signal)
         .then((res) => {
-          setDetail(res.detail);
-          if (res.detail.selected_mak_ids?.length) {
-            setSelectedMakIds(res.detail.selected_mak_ids);
-          } else if (res.detail.maks?.length) {
-            setSelectedMakIds([res.detail.maks[0].id]);
+          const detailData = res.data;
+          setDetail(detailData);
+          if (detailData.selected_mak_ids?.length) {
+            setSelectedMakIds(detailData.selected_mak_ids);
+          } else if (detailData.maks?.length) {
+            setSelectedMakIds([detailData.maks[0].id]);
           }
           const drafts: Record<number, number> = {};
-          for (const child of res.detail.permohonan?.pengadaan || []) {
+          const pengadaanList = detailData.pengadaan || detailData.permohonan?.pengadaan || [];
+          for (const child of pengadaanList) {
             drafts[child.id] = child.mak_id ?? child.mak?.id ?? 0;
           }
           setPengadaanMakDrafts(drafts);
@@ -163,7 +165,7 @@ export function usePerencanaanPengajuan({
 
   const maksList = useMemo(() => {
     return (detail?.maks || []).filter(
-      (m) => (m.isActive ?? true) || selectedMakIds.includes(m.id)
+      (m) => (m.is_active ?? true) || selectedMakIds.includes(m.id)
     );
   }, [detail?.maks, selectedMakIds]);
 

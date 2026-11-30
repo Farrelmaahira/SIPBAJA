@@ -4,11 +4,14 @@ namespace App\Http\Controllers\Keuangan;
 
 use App\Http\Controllers\Controller;
 use App\Services\KeuanganService;
+use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class DashboardKeuanganController extends Controller
 {
+    use ApiResponse;
+
     public function __construct(
         private readonly KeuanganService $keuanganService,
     ) {}
@@ -20,6 +23,6 @@ class DashboardKeuanganController extends Controller
     {
         $data = $this->keuanganService->getDashboardData();
 
-        return response()->json($data);
+        return $this->successResponse($data, 'Data dashboard keuangan berhasil diambil.');
     }
 }

@@ -44,25 +44,25 @@ class PengadaanServiceTest extends TestCase
 
         $context = $this->pengadaanService->getSplitContext((int) $permohonan->id);
 
-        $this->assertTrue($context['bisaDipecah']);
-        $this->assertFalse($context['sudahDikunci']);
-        $this->assertEquals(180000000.0, $context['sisaAnggaran']);
-        $this->assertEquals(0.0, $context['totalNominalPaket']);
+        $this->assertTrue($context['bisa_dipecah']);
+        $this->assertFalse($context['sudah_dikunci']);
+        $this->assertSame(180000000, $context['sisa_anggaran']);
+        $this->assertSame(0, $context['total_nominal_paket']);
 
-        $this->assertIsArray($context['availableMak']);
-        $this->assertNotEmpty($context['availableMak']);
-        $this->assertArrayHasKey('id', $context['availableMak'][0]);
-        $this->assertArrayHasKey('permohonan_mak_id', $context['availableMak'][0]);
-        $this->assertArrayHasKey('nama', $context['availableMak'][0]);
-        $this->assertArrayHasKey('ppk_id', $context['availableMak'][0]);
-        $this->assertArrayHasKey('ppk_nama', $context['availableMak'][0]);
+        $this->assertIsArray($context['available_mak']);
+        $this->assertNotEmpty($context['available_mak']);
+        $this->assertArrayHasKey('id', $context['available_mak'][0]);
+        $this->assertArrayHasKey('permohonan_mak_id', $context['available_mak'][0]);
+        $this->assertArrayHasKey('nama', $context['available_mak'][0]);
+        $this->assertArrayHasKey('ppk_id', $context['available_mak'][0]);
+        $this->assertArrayHasKey('ppk_nama', $context['available_mak'][0]);
 
-        $this->assertArrayHasKey('jenis', $context['referenceData']);
-        $this->assertArrayHasKey('metode', $context['referenceData']);
-        $this->assertArrayHasKey('level', $context['referenceData']);
-        $this->assertNotEmpty($context['referenceData']['jenis']);
-        $this->assertNotEmpty($context['referenceData']['metode']);
-        $this->assertNotEmpty($context['referenceData']['level']);
+        $this->assertArrayHasKey('jenis', $context['reference_data']);
+        $this->assertArrayHasKey('metode', $context['reference_data']);
+        $this->assertArrayHasKey('level', $context['reference_data']);
+        $this->assertNotEmpty($context['reference_data']['jenis']);
+        $this->assertNotEmpty($context['reference_data']['metode']);
+        $this->assertNotEmpty($context['reference_data']['level']);
     }
 
     public function test_permohonan_belum_disetujui_kedua_pihak_tidak_bisa_dipecah(): void
@@ -75,7 +75,7 @@ class PengadaanServiceTest extends TestCase
 
         $context = $this->pengadaanService->getSplitContext((int) $permohonan->id);
 
-        $this->assertFalse($context['bisaDipecah']);
+        $this->assertFalse($context['bisa_dipecah']);
     }
 
     public function test_permohonan_dengan_paket_non_draft_berstatus_terkunci(): void
@@ -84,7 +84,7 @@ class PengadaanServiceTest extends TestCase
 
         $context = $this->pengadaanService->getSplitContext((int) $permohonan->id);
 
-        $this->assertTrue($context['sudahDikunci']);
+        $this->assertTrue($context['sudah_dikunci']);
     }
 
     public function test_simpan_draft_pengadaan_berhasil_membuat_paket_draft(): void
@@ -253,7 +253,7 @@ class PengadaanServiceTest extends TestCase
 
         // Context menunjukkan sudah terkunci (Revisi Q7)
         $context = $this->pengadaanService->getSplitContext((int) $permohonan->id);
-        $this->assertTrue($context['sudahDikunci']);
+        $this->assertTrue($context['sudah_dikunci']);
 
         // Mencoba tambah draft baru setelah dikunci harus ditolak
         $this->expectException(ValidationException::class);

@@ -28,7 +28,7 @@ export const RolePermissionIndex: FC = () => {
       .getRolePermissions(queryRoleId ? Number(queryRoleId) : undefined, controller.signal)
       .then((data) => {
         if (data.roles) setRoles(data.roles);
-        if (data.groupedPermissions) setGroupedPermissions(data.groupedPermissions as unknown as GroupedPermissions);
+        if (data.grouped_permissions) setGroupedPermissions(data.grouped_permissions as unknown as GroupedPermissions);
         if (data.assignments) {
           const stringified: Record<string, number[]> = {};
           for (const [k, v] of Object.entries(data.assignments)) {
@@ -37,7 +37,7 @@ export const RolePermissionIndex: FC = () => {
           setAssignments(stringified);
         }
 
-        const initialRole = queryRoleId || (data.selectedRoleId ? String(data.selectedRoleId) : '');
+        const initialRole = queryRoleId || (data.selected_role_id ? String(data.selected_role_id) : '');
         if (initialRole) {
           setRoleId(initialRole);
           setChecked(data.assignments?.[Number(initialRole)] || []);

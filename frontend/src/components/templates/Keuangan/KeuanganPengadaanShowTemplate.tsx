@@ -36,6 +36,7 @@ import DocumentPreviewModal from '../../organisms/DocumentPreviewModal';
 import KonfirmasiPembayaranModal from '../../organisms/Keuangan/KonfirmasiPembayaranModal';
 import { KEUANGAN_NAV_ITEMS } from '../../../constants/keuanganNav';
 import { formatRupiah } from '../../../utils/formatters';
+import { formatIsoDate } from '../../../utils/formatDate';
 import type {
   KeuanganPengadaanDetail,
   KeuanganDokumenItem,
@@ -188,7 +189,7 @@ export const KeuanganPengadaanShowTemplate: FC<KeuanganPengadaanShowTemplateProp
               />
             </div>
             <p className="text-xs text-[#D1EBE1] pt-1">
-              No. Pengadaan {detail?.nomor_pengadaan || '-'} &bull; Permohonan {detail?.nomor_permohonan || '-'} &bull; Diajukan {detail?.tanggal_pengajuan || '-'}
+              No. Pengadaan {detail?.nomor_pengadaan || '-'} &bull; Permohonan {detail?.nomor_permohonan || '-'} &bull; Diajukan {formatIsoDate(detail?.tanggal_pengajuan)}
             </p>
           </div>
 
@@ -221,7 +222,7 @@ export const KeuanganPengadaanShowTemplate: FC<KeuanganPengadaanShowTemplateProp
               <Bell className="w-4 h-4 text-[#D97706]" />
               <span>Tanggal Pengingat Pengadaan</span>
             </div>
-            <span className="font-bold text-[#14201C]">{detail.tanggal_pengingat}</span>
+            <span className="font-bold text-[#14201C]">{formatIsoDate(detail.tanggal_pengingat)}</span>
           </div>
         )}
 
@@ -268,7 +269,7 @@ export const KeuanganPengadaanShowTemplate: FC<KeuanganPengadaanShowTemplateProp
                 </div>
                 <div>
                   <span className="text-[#8A9A95] block text-[11px] font-medium">Tanggal Pengajuan</span>
-                  <span className="font-bold text-[#14201C]">{detail?.informasi_pengadaan?.tanggal_pengajuan || '-'}</span>
+                  <span className="font-bold text-[#14201C]">{formatIsoDate(detail?.informasi_pengadaan?.tanggal_pengajuan)}</span>
                 </div>
               </div>
             </div>
@@ -459,7 +460,7 @@ export const KeuanganPengadaanShowTemplate: FC<KeuanganPengadaanShowTemplateProp
           <div className="pt-4 border-t border-[#F0F4F2] space-y-3">
             {(detail?.tracking_proses?.timeline || []).map((item, idx) => (
               <div key={idx} className="flex items-start gap-4 text-xs">
-                <span className="font-semibold text-[#8A9A95] w-32 shrink-0">{item.waktu}</span>
+                <span className="font-semibold text-[#8A9A95] w-36 shrink-0">{formatIsoDate(item.waktu, true)}</span>
                 <div className="w-2 h-2 rounded-full bg-[#0E7C5A] shrink-0 mt-1.5" />
                 <span className="text-[#14201C] font-medium">{item.deskripsi}</span>
               </div>
@@ -837,7 +838,7 @@ export const KeuanganPengadaanShowTemplate: FC<KeuanganPengadaanShowTemplateProp
                   </span>
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {detail.pembayaran.dokumen_bukti_bayar.map((doc, idx) => {
-                      const tglDisplay = doc.tanggal_pembayaran_formatted || doc.tanggal_pembayaran || detail?.pembayaran?.tanggal_pembayaran || '-';
+                      const tglDisplay = doc.tanggal_pembayaran_formatted || formatIsoDate(doc.tanggal_pembayaran || detail?.pembayaran?.tanggal_pembayaran);
                       const ext = doc.nama.split('.').pop()?.toUpperCase() || 'PDF';
 
                       return (

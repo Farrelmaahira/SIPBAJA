@@ -42,21 +42,13 @@ export const MakIndex: FC = () => {
   ) => {
     setIsLoading(true);
     try {
-      const data = await adminService.getMaks({ q: searchQuery, page, statuses }, signal);
+      const res = await adminService.getMaks({ q: searchQuery, page, statuses }, signal);
 
-      if (data.maks?.data) {
-        setMaks(data.maks.data as unknown as MakRowItem[]);
-        setPaginationMeta({
-          current_page: data.maks.current_page,
-          last_page: data.maks.last_page,
-          total: data.maks.total,
-          from: data.maks.from,
-          to: data.maks.to,
-        });
-      }
+      setMaks((res.data || []) as unknown as MakRowItem[]);
+      setPaginationMeta(res.meta);
 
-      if (data.ppkOptions) {
-        setPpkOptions(data.ppkOptions);
+      if (res.ppk_options) {
+        setPpkOptions(res.ppk_options);
       }
     } catch (err) {
       if (axios.isCancel(err)) return;
@@ -88,7 +80,7 @@ export const MakIndex: FC = () => {
   const openEdit = (row: MakRowItem) => {
     setFormData({
       nama: row.nama ?? '',
-      ppk_id: (row as any).ppk_id ?? row.ppk?.id ?? '',
+      ppk_id: row.ppk_user_id ?? row.ppk?.id ?? '',
     });
     setErrors({});
     setEditId(row.id);
@@ -115,9 +107,10 @@ export const MakIndex: FC = () => {
       closeModal();
       fetchMaks();
     } catch (err: any) {
-      if (err.response?.data?.errors) {
+      const validationErrors = err.response?.data?.data?.errors ?? err.response?.data?.errors;
+      if (validationErrors) {
         const flat: Record<string, string> = {};
-        for (const [k, v] of Object.entries(err.response.data.errors)) {
+        for (const [k, v] of Object.entries(validationErrors)) {
           flat[k] = Array.isArray(v) ? (v[0] as string) : String(v);
         }
         setErrors(flat);

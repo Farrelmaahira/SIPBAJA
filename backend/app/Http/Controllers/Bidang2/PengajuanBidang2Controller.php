@@ -7,11 +7,13 @@ use App\Http\Requests\Bidang2\SetujuiPembayaranBidang2Request;
 use App\Http\Requests\Bidang2\SetujuPermohonanBidang2Request;
 use App\Http\Requests\Bidang2\TolakPermohonanBidang2Request;
 use App\Models\Pengadaan;
-use App\Support\RoleStatusMapper;
 use App\Models\Permohonan;
 use App\Services\ApprovalService;
 use App\Services\Bidang2Service;
 use App\Services\PengadaanService;
+use App\Support\ApiResponse;
+use App\Support\RoleStatusMapper;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -19,6 +21,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PengajuanBidang2Controller extends Controller
 {
+    use ApiResponse;
+
     public function __construct(
         private Bidang2Service $bidang2Service,
         private PengadaanService $pengadaanService,
@@ -30,18 +34,37 @@ class PengajuanBidang2Controller extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $status = $request->query('status', 'semua');
-        $search = $request->query('search', '');
+        $status = (string) $request->query('status', 'semua');
+        $search = (string) ($request->query('search') ?? $request->query('q') ?? '');
+        $perPage = $this->resolvePerPage($request);
 
-        $permohonanList = $this->bidang2Service->getPengajuanList($status, $search);
+        $permohonanList = $this->bidang2Service->getPengajuanList($status, $search, $perPage);
 
-        return response()->json([
-            'permohonanList' => $permohonanList,
-            'filters' => [
-                'status' => $status,
-                'search' => $search,
-            ],
-        ]);
+        return $this->paginatedResponse(
+            $permohonanList,
+            'Daftar pengajuan permohonan berhasil diambil.',
+            function (Permohonan $item): array {
+                return [
+                    'id' => $item->id,
+                    'nomor_surat' => (string) ($item->nomor_surat ?? '-'),
+                    'judul' => (string) ($item->judul ?? '-'),
+                    'ringkasan_tujuan' => (string) ($item->ringkasan_tujuan ?? ''),
+                    'unit_id' => $item->unit_id,
+                    'unit_nama' => (string) ($item->Unit?->nama ?? '-'),
+                    'estimasi_anggaran' => (int) ($item->estimasi_anggaran ?? 0),
+                    'status' => (string) $item->status,
+                    'status_label' => (string) ($item->status_label ?? $item->status),
+                    'dokumen' => $item->Dokumen,
+                    'created_at' => $item->created_at ? Carbon::parse($item->created_at)->toIso8601String() : null,
+                ];
+            },
+            [
+                'filters' => [
+                    'status' => $status,
+                    'search' => $search,
+                ],
+            ]
+        );
     }
 
     /**
@@ -51,9 +74,7 @@ class PengajuanBidang2Controller extends Controller
     {
         $detail = $this->bidang2Service->getDetailPengajuan($permohonan);
 
-        return response()->json([
-            'permohonan' => $detail,
-        ]);
+        return $this->successResponse($detail, 'Detail pengajuan permohonan berhasil diambil.');
     }
 
     /**
@@ -66,10 +87,10 @@ class PengajuanBidang2Controller extends Controller
 
         $updatedPermohonan = $this->bidang2Service->setujuPengajuan($user, $permohonan, $fileMemo);
 
-        return response()->json([
-            'message' => 'Permohonan berhasil disetujui dan memo persetujuan telah tersimpan.',
-            'permohonan' => $updatedPermohonan,
-        ]);
+        return $this->successResponse(
+            $updatedPermohonan,
+            'Permohonan berhasil disetujui dan memo persetujuan telah tersimpan.'
+        );
     }
 
     /**
@@ -82,28 +103,58 @@ class PengajuanBidang2Controller extends Controller
 
         $updatedPermohonan = $this->bidang2Service->tolakPengajuan($user, $permohonan, $alasan);
 
-        return response()->json([
-            'message' => 'Permohonan berhasil ditolak dan catatan telah diteruskan ke pemohon serta Perencanaan.',
-            'permohonan' => $updatedPermohonan,
-        ]);
+        return $this->successResponse(
+            $updatedPermohonan,
+            'Permohonan berhasil ditolak dan catatan telah diteruskan ke pemohon serta Perencanaan.'
+        );
     }
 
     /**
-     * Menampilkan daftar seluruh paket pengadaan untuk Bidang 2 dengan status yang tercatat di status_history.
+     * Menampilkan daftar seluruh paket pengadaan untuk Bidang 2 dengan filter dan paginasi server-side.
      */
     public function indexPengadaan(Request $request): JsonResponse
     {
-        $pengadaanList = Pengadaan::with(['Permohonan.unit', 'Jenis', 'Metode', 'Level', 'Kontrak', 'StatusHistories'])
-            ->orderBy('id', 'desc')
-            ->get()
-            ->map(function ($item) {
-                $latestHistory = $item->StatusHistories->sortByDesc('id')->first();
-                $actualStatus = $item->status;
-                if ($latestHistory && $latestHistory->status_baru) {
-                    $actualStatus = $latestHistory->status_baru;
+        $search = trim((string) ($request->query('search') ?? $request->query('q') ?? ''));
+        $status = $request->query('status');
+        $statuses = $request->query('statuses');
+        $perPage = $this->resolvePerPage($request);
+
+        $query = Pengadaan::with(['Permohonan.unit', 'Jenis', 'Metode', 'Level', 'Kontrak']);
+
+        if (is_array($statuses) && $statuses !== []) {
+            RoleStatusMapper::applyPengadaanFilter($query, 'Bidang 2', $statuses);
+        } elseif (is_string($status) && $status !== '' && $status !== 'semua') {
+            RoleStatusMapper::applyPengadaanFilter($query, 'Bidang 2', explode(',', $status));
+        }
+
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                if (preg_match('/^PGD-(\d+)$/i', $search, $matches)) {
+                    $q->orWhere('id', (int) $matches[1]);
+                } elseif (is_numeric($search)) {
+                    $q->orWhere('id', (int) $search);
                 }
 
+                $q->orWhereHas('Permohonan', function ($pq) use ($search) {
+                    $pq->whereLike('nomor_surat', "%{$search}%", caseSensitive: false)
+                        ->orWhereLike('judul', "%{$search}%", caseSensitive: false)
+                        ->orWhereHas('Unit', function ($uq) use ($search) {
+                            $uq->whereLike('nama', "%{$search}%", caseSensitive: false);
+                        });
+                });
+            });
+        }
+
+        $paginator = $query->orderBy('id', 'desc')->paginate($perPage)->withQueryString();
+
+        return $this->paginatedResponse(
+            $paginator,
+            'Daftar pengadaan berhasil diambil.',
+            function (Pengadaan $item): array {
                 $mapped = RoleStatusMapper::mapPengadaan('Bidang 2', $item);
+                $nominal = $item->Kontrak?->nominal_kontrak !== null
+                    ? (int) $item->Kontrak->nominal_kontrak
+                    : (int) ($item->nominal ?? 0);
 
                 return [
                     'id' => $item->id,
@@ -111,16 +162,20 @@ class PengajuanBidang2Controller extends Controller
                     'nomor_permohonan' => $item->Permohonan?->nomor_surat ?? '-',
                     'judul' => $item->Permohonan?->judul ?? '-',
                     'unit_nama' => $item->Permohonan?->unit?->nama ?? '-',
-                    'nominal' => $item->Kontrak?->nominal_kontrak ? (float) $item->Kontrak->nominal_kontrak : (float) ($item->nominal ?? 0),
+                    'nominal' => $nominal,
                     'status' => $mapped['status'],
                     'status_label' => $mapped['status_label'],
-                    'created_at' => $item->created_at,
+                    'created_at' => $item->created_at ? Carbon::parse($item->created_at)->toIso8601String() : null,
                 ];
-            });
-
-        return response()->json([
-            'pengadaan' => $pengadaanList,
-        ]);
+            },
+            [
+                'filters' => [
+                    'search' => $search,
+                    'status' => is_string($status) && $status !== '' ? $status : 'semua',
+                    'statuses' => is_array($statuses) ? array_values($statuses) : [],
+                ],
+            ]
+        );
     }
 
     /**
@@ -129,10 +184,9 @@ class PengajuanBidang2Controller extends Controller
     public function showPengadaan(Request $request, Pengadaan $pengadaan): JsonResponse
     {
         $detail = $this->pengadaanService->getDetailPengadaanLengkap($pengadaan, $request->user());
+        $normalized = $this->normalizeNominalsToInt(json_decode(json_encode($detail), true) ?? []);
 
-        return response()->json([
-            'detail' => $detail,
-        ]);
+        return $this->successResponse($normalized, 'Detail pengadaan berhasil diambil.');
     }
 
     /**
@@ -142,11 +196,7 @@ class PengajuanBidang2Controller extends Controller
     {
         $context = $this->pengadaanService->getPembayaranContext($pengadaan);
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Konteks peninjauan pembayaran berhasil diambil.',
-            'data' => $context,
-        ]);
+        return $this->successResponse($context, 'Konteks peninjauan pembayaran berhasil diambil.');
     }
 
     /**
@@ -161,10 +211,10 @@ class PengajuanBidang2Controller extends Controller
             $request->validated('catatan')
         );
 
-        return response()->json([
-            'message' => 'Dokumen pembayaran beserta Memo Persetujuan Bidang 2 berhasil disetujui.',
-            'data' => $updated,
-        ]);
+        return $this->successResponse(
+            PengadaanService::normalizeNominalsToInt($updated->toArray()),
+            'Dokumen pembayaran beserta Memo Persetujuan Bidang 2 berhasil disetujui.'
+        );
     }
 
     /**
@@ -185,10 +235,31 @@ class PengajuanBidang2Controller extends Controller
             (string) $request->input('alasan')
         );
 
-        return response()->json([
-            'message' => 'Dokumen pembayaran telah ditolak oleh Bidang 2 beserta catatan revisi.',
-            'data' => $updated,
-        ]);
+        return $this->successResponse(
+            PengadaanService::normalizeNominalsToInt($updated->toArray()),
+            'Dokumen pembayaran telah ditolak oleh Bidang 2 beserta catatan revisi.'
+        );
+    }
+
+    /**
+     * Mengubah seluruh nilai nominal Rupiah pada array detail menjadi integer.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function normalizeNominalsToInt(array $data): array
+    {
+        $monetaryKeys = ['estimasi_anggaran', 'nominal', 'nominal_kontrak', 'nominal_rencana'];
+
+        foreach ($data as $key => $value) {
+            if (is_array($value)) {
+                $data[$key] = $this->normalizeNominalsToInt($value);
+            } elseif (in_array($key, $monetaryKeys, true) && $value !== null && is_numeric($value)) {
+                $data[$key] = (int) $value;
+            }
+        }
+
+        return $data;
     }
 
     /**

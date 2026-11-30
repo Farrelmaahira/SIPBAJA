@@ -32,10 +32,39 @@ class PermohonanControllerTest extends TestCase
 
     public function test_index_mengembalikan_daftar_permohonan_untuk_ppbj(): void
     {
-        $response = $this->actingAs($this->ppbjUser)->getJson('/api/v1/ppbj/permohonan');
+        $response = $this->actingAs($this->ppbjUser)->getJson('/api/v1/ppbj/permohonan?per_page=999');
 
         $response->assertOk()
-            ->assertJsonStructure(['permohonanList']);
+            ->assertJsonPath('status', 200)
+            ->assertJsonPath('meta.per_page', 100)
+            ->assertJsonStructure([
+                'message',
+                'data' => [
+                    '*' => [
+                        'id',
+                        'nomor_surat',
+                        'judul',
+                        'ringkasan_tujuan',
+                        'unit_nama',
+                        'estimasi_anggaran',
+                        'nilai_pengadaan',
+                        'nominal',
+                        'revisi_ke',
+                        'status',
+                        'created_at',
+                        'mak_list',
+                        'jumlah_paket',
+                    ],
+                ],
+                'meta' => ['current_page', 'per_page', 'total', 'last_page', 'from', 'to'],
+                'links' => ['first', 'prev', 'next', 'last'],
+                'filters',
+                'status',
+            ]);
+
+        $first = $response->json('data.0');
+        $this->assertIsInt($first['estimasi_anggaran']);
+        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T/', $first['created_at']);
     }
 
     public function test_show_mengembalikan_detail_permohonan_beserta_split_context(): void
@@ -45,25 +74,30 @@ class PermohonanControllerTest extends TestCase
         $response = $this->actingAs($this->ppbjUser)->getJson("/api/v1/ppbj/permohonan/{$permohonan->id}");
 
         $response->assertOk()
+            ->assertJsonPath('status', 200)
             ->assertJsonStructure([
-                'permohonan' => [
+                'message',
+                'data' => [
                     'id',
-                    'nomorSurat',
+                    'nomor_surat',
                     'judul',
-                    'bisaDipecah',
-                    'sudahDikunci',
-                    'sisaAnggaran',
-                    'availableMak',
-                    'referenceData' => ['jenis', 'metode', 'level'],
-                    'dokumenList',
+                    'bisa_dipecah',
+                    'sudah_dikunci',
+                    'sisa_anggaran',
+                    'available_mak',
+                    'reference_data' => ['jenis', 'metode', 'level'],
+                    'dokumen_list',
                 ],
+                'status',
             ]);
 
-        $data = $response->json('permohonan');
-        $this->assertTrue($data['bisaDipecah']);
-        $this->assertFalse($data['sudahDikunci']);
-        $this->assertIsArray($data['availableMak']);
-        $this->assertNotEmpty($data['availableMak']);
+        $data = $response->json('data');
+        $this->assertTrue($data['bisa_dipecah']);
+        $this->assertFalse($data['sudah_dikunci']);
+        $this->assertIsInt($data['estimasi_anggaran']);
+        $this->assertIsInt($data['sisa_anggaran']);
+        $this->assertIsArray($data['available_mak']);
+        $this->assertNotEmpty($data['available_mak']);
     }
 
     public function test_non_ppbj_user_dilarang_mengakses_detail_permohonan(): void
@@ -83,7 +117,7 @@ class PermohonanControllerTest extends TestCase
         $response = $this->actingAs($this->ppbjUser)->getJson("/api/v1/ppbj/permohonan/{$permohonan->id}");
 
         $response->assertOk();
-        $dokumenList = $response->json('permohonan.dokumenList');
+        $dokumenList = $response->json('data.dokumen_list');
         $this->assertNotEmpty($dokumenList);
         $this->assertStringStartsWith("/api/v1/ppbj/permohonan/{$permohonan->id}/dokumen", $dokumenList[0]['download_url']);
     }

@@ -170,16 +170,16 @@ export const PpbjTabbedTable: FC<PpbjTabbedTableProps> = ({
                 (items as PpbjPermohonanItem[]).map((item) => (
                   <tr key={item.id} className="hover:bg-[#F7FAF9] transition-colors">
                     <td className="py-4 px-6 font-semibold text-[#0E7C5A]">
-                      {item.nomorSurat || '-'}
+                      {item.nomor_surat || '-'}
                     </td>
                     <td className="py-4 px-6 max-w-xs">
                       <div className="font-medium text-[#14201C] line-clamp-1">{item.judul || '-'}</div>
-                      <div className="text-xs text-[#5F6F6A] mt-0.5">{item.unitNama || '-'}</div>
+                      <div className="text-xs text-[#5F6F6A] mt-0.5">{item.unit_nama || '-'}</div>
                     </td>
                     <td className="py-4 px-6">
                       <div className="flex flex-wrap gap-1">
-                        {item.makList && item.makList.length > 0 ? (
-                          item.makList.map((mak, i) => (
+                        {item.mak_list && item.mak_list.length > 0 ? (
+                          item.mak_list.map((mak, i) => (
                             <span
                               key={i}
                               className="inline-block px-2 py-0.5 rounded-md bg-[#EAF5F1] text-[#0A5C43] text-xs font-medium"
@@ -193,7 +193,7 @@ export const PpbjTabbedTable: FC<PpbjTabbedTableProps> = ({
                       </div>
                     </td>
                     <td className="py-4 px-6 font-semibold text-[#14201C]">
-                      {formatRupiah(item.estimasiAnggaran)}
+                      {formatRupiah(item.estimasi_anggaran)}
                     </td>
                     <td className="py-4 px-6">
                       <StatusPill status={item.status} />
@@ -214,23 +214,23 @@ export const PpbjTabbedTable: FC<PpbjTabbedTableProps> = ({
                 (items as PpbjPengadaanItem[]).map((item) => (
                   <tr key={item.id} className="hover:bg-[#F7FAF9] transition-colors">
                     <td className="py-4 px-6 font-semibold text-[#0E7C5A]">
-                      {item.nomorSurat || '-'}
+                      {item.nomor_surat || '-'}
                     </td>
                     <td className="py-4 px-6 max-w-xs">
                       <div className="font-medium text-[#14201C] line-clamp-1">{item.judul || '-'}</div>
-                      <div className="text-xs text-[#5F6F6A] mt-0.5">{item.unitNama || '-'}</div>
+                      <div className="text-xs text-[#5F6F6A] mt-0.5">{item.unit_nama || '-'}</div>
                     </td>
                     <td className="py-4 px-6">
-                      <div className="font-medium text-[#14201C] text-xs">{item.makNama || '-'}</div>
+                      <div className="font-medium text-[#14201C] text-xs">{item.mak_nama || '-'}</div>
                       <div className="text-xs text-[#8A9A95]">
-                        {item.levelNama || '-'} {item.metodeNama ? `(${item.metodeNama})` : ''}
+                        {item.level_nama || '-'} {item.metode_nama ? `(${item.metode_nama})` : ''}
                       </div>
                     </td>
                     <td className="py-4 px-6 font-semibold text-[#14201C]">
                       {formatRupiah(item.nominal)}
                     </td>
                     <td className="py-4 px-6 text-xs text-[#5F6F6A]">
-                      {item.ppkNama || '-'}
+                      {item.ppk_nama || '-'}
                     </td>
                     <td className="py-4 px-6">
                       <StatusPill status={item.status} />
@@ -251,33 +251,33 @@ export const PpbjTabbedTable: FC<PpbjTabbedTableProps> = ({
                 (items as PpbjTerminItem[]).map((item) => (
                   <tr key={item.id} className="hover:bg-[#F7FAF9] transition-colors">
                     <td className="py-4 px-6">
-                      <div className="font-semibold text-[#0E7C5A]">{item.kontrakNomor || '-'}</div>
-                      <div className="text-xs text-[#8A9A95]">{item.kontrakTipe || '-'}</div>
+                      <div className="font-semibold text-[#0E7C5A]">{item.kontrak_nomor || '-'}</div>
+                      <div className="text-xs text-[#8A9A95]">{item.kontrak_tipe || '-'}</div>
                     </td>
                     <td className="py-4 px-6 max-w-xs">
                       <div className="font-medium text-[#14201C] line-clamp-1">{item.judul || '-'}</div>
-                      <div className="text-xs text-[#5F6F6A] mt-0.5">{item.unitNama || '-'}</div>
+                      <div className="text-xs text-[#5F6F6A] mt-0.5">{item.unit_nama || '-'}</div>
                     </td>
                     <td className="py-4 px-6">
                       <span className="inline-block px-2.5 py-1 rounded-md bg-[#F1F7F4] text-[#0A5C43] text-xs font-semibold">
-                        Termin {item.terminKe || '1'}
+                        Termin {item.termin_ke || '1'}
                       </span>
                     </td>
                     <td className="py-4 px-6 font-semibold text-[#14201C]">
-                      {formatRupiah(item.nominalRencana)}
+                      {formatRupiah(item.nominal_rencana)}
                     </td>
                     <td className="py-4 px-6">
                       <div className="text-xs font-medium text-[#14201C]">
-                        {formatTanggalIndo(item.tanggalJatuhTempo)}
+                        {formatTanggalIndo(item.tanggal_jatuh_tempo)}
                       </div>
-                      {item.reminderTanggal && (
+                      {item.reminder_tanggal && (
                         <div className="text-[11px] text-[#EAA023] mt-0.5">
-                          Pengingat: {formatTanggalIndo(item.reminderTanggal)}
+                          Pengingat: {formatTanggalIndo(item.reminder_tanggal)}
                         </div>
                       )}
                     </td>
                     <td className="py-4 px-6">
-                      <StatusPill status={item.pembayaranStatus} />
+                      <StatusPill status={item.pembayaran_status} />
                     </td>
                     <td className="py-4 px-6 text-right">
                       <button

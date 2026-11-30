@@ -1,5 +1,5 @@
 import api from './api';
-import type { ApiMessageResponse } from '../types/api';
+import type { ApiEnvelope } from '../types/api';
 import type {
   PerencanaanPengajuanDetailResponse,
   PerencanaanPengajuanListResponse,
@@ -61,8 +61,8 @@ export const perencanaanService = {
     id: string | number,
     makIds: number[],
     catatan?: string
-  ): Promise<ApiMessageResponse> {
-    const response = await api.post<ApiMessageResponse>(
+  ): Promise<ApiEnvelope<unknown>> {
+    const response = await api.post<ApiEnvelope<unknown>>(
       `/v1/perencanaan/pengajuan/${id}/approve`,
       { mak_ids: makIds, catatan }
     );
@@ -75,8 +75,8 @@ export const perencanaanService = {
   async rejectPengajuan(
     id: string | number,
     alasan: string
-  ): Promise<ApiMessageResponse> {
-    const response = await api.post<ApiMessageResponse>(
+  ): Promise<ApiEnvelope<unknown>> {
+    const response = await api.post<ApiEnvelope<unknown>>(
       `/v1/perencanaan/pengajuan/${id}/reject`,
       { alasan, catatan: alasan }
     );
@@ -103,7 +103,7 @@ export const perencanaanService = {
   async updateJenisMakPengadaan(
     pengadaanId: string | number,
     payload: { mak_id?: number; permohonan_mak_id?: number } | number
-  ): Promise<ApiMessageResponse> {
+  ): Promise<ApiEnvelope<unknown>> {
     const body =
       typeof payload === 'number'
         ? { mak_id: payload, permohonan_mak_id: payload }
@@ -112,7 +112,7 @@ export const perencanaanService = {
           permohonan_mak_id: payload.permohonan_mak_id ?? payload.mak_id,
         };
 
-    const response = await api.put<ApiMessageResponse>(
+    const response = await api.put<ApiEnvelope<unknown>>(
       `/v1/perencanaan/pengadaan/${pengadaanId}/jenis-mak`,
       body
     );
@@ -141,8 +141,8 @@ export const perencanaanService = {
     kode: string;
     nama: string;
     ppk_user_id: number;
-  }): Promise<ApiMessageResponse & { mak?: PerencanaanMakItem }> {
-    const response = await api.post<ApiMessageResponse & { mak?: PerencanaanMakItem }>(
+  }): Promise<ApiEnvelope<PerencanaanMakItem>> {
+    const response = await api.post<ApiEnvelope<PerencanaanMakItem>>(
       '/v1/perencanaan/jenis-mak',
       data
     );
@@ -155,8 +155,8 @@ export const perencanaanService = {
   async updateJenisMak(
     id: number | string,
     data: { kode: string; nama: string; ppk_user_id: number }
-  ): Promise<ApiMessageResponse & { mak?: PerencanaanMakItem }> {
-    const response = await api.put<ApiMessageResponse & { mak?: PerencanaanMakItem }>(
+  ): Promise<ApiEnvelope<PerencanaanMakItem>> {
+    const response = await api.put<ApiEnvelope<PerencanaanMakItem>>(
       `/v1/perencanaan/jenis-mak/${id}`,
       data
     );
@@ -166,8 +166,8 @@ export const perencanaanService = {
   /**
    * Menghapus Jenis MAK (soft delete).
    */
-  async deleteJenisMak(id: number | string): Promise<ApiMessageResponse> {
-    const response = await api.delete<ApiMessageResponse>(
+  async deleteJenisMak(id: number | string): Promise<ApiEnvelope<null>> {
+    const response = await api.delete<ApiEnvelope<null>>(
       `/v1/perencanaan/jenis-mak/${id}`
     );
     return response.data;
@@ -178,8 +178,8 @@ export const perencanaanService = {
    */
   async toggleStatusJenisMak(
     id: number | string
-  ): Promise<ApiMessageResponse & { mak?: PerencanaanMakItem }> {
-    const response = await api.patch<ApiMessageResponse & { mak?: PerencanaanMakItem }>(
+  ): Promise<ApiEnvelope<PerencanaanMakItem>> {
+    const response = await api.patch<ApiEnvelope<PerencanaanMakItem>>(
       `/v1/perencanaan/jenis-mak/${id}/toggle-status`
     );
     return response.data;
@@ -205,14 +205,14 @@ export const perencanaanService = {
   async replaceRkakl(
     file: File | string,
     tahunAnggaran: string | number = 2026
-  ): Promise<ApiMessageResponse> {
+  ): Promise<ApiEnvelope<unknown>> {
     if (file instanceof File) {
       const formData = new FormData();
       formData.append('tahun_anggaran', String(tahunAnggaran));
       formData.append('berkas', file);
       formData.append('file', file);
       formData.append('filename', file.name);
-      const response = await api.post<ApiMessageResponse>(
+      const response = await api.post<ApiEnvelope<unknown>>(
         '/v1/perencanaan/rkakl',
         formData,
         {
@@ -224,7 +224,7 @@ export const perencanaanService = {
       return response.data;
     }
 
-    const response = await api.post<ApiMessageResponse>('/v1/perencanaan/rkakl', {
+    const response = await api.post<ApiEnvelope<unknown>>('/v1/perencanaan/rkakl', {
       tahun_anggaran: Number(tahunAnggaran),
       filename: file,
     });
@@ -237,12 +237,12 @@ export const perencanaanService = {
   async gantiRkaklById(
     dokumenId: number | string,
     berkas: File
-  ): Promise<ApiMessageResponse> {
+  ): Promise<ApiEnvelope<unknown>> {
     const formData = new FormData();
     formData.append('berkas', berkas);
     formData.append('file', berkas);
 
-    const response = await api.post<ApiMessageResponse>(
+    const response = await api.post<ApiEnvelope<unknown>>(
       `/v1/perencanaan/rkakl/${dokumenId}/ganti`,
       formData,
       {
@@ -257,8 +257,8 @@ export const perencanaanService = {
   /**
    * Menghapus dokumen RKAKL berdasarkan ID dokumen.
    */
-  async deleteRkakl(dokumenId: number | string): Promise<ApiMessageResponse> {
-    const response = await api.delete<ApiMessageResponse>(
+  async deleteRkakl(dokumenId: number | string): Promise<ApiEnvelope<null>> {
+    const response = await api.delete<ApiEnvelope<null>>(
       `/v1/perencanaan/rkakl/${dokumenId}`
     );
     return response.data;

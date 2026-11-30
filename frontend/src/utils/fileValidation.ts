@@ -33,7 +33,8 @@ export function validateUploadFile(file: File | null | undefined): string | null
 }
 
 /**
- * Mengekstrak pesan error 422 dari server (Laravel ValidationException) ke map per kolom.
+ * Mengekstrak pesan error dari respons server ber-envelope (validasi form 422 di `data.errors`,
+ * aturan bisnis 422 dengan `data: null`, maupun error HTTP lainnya) ke `message` & map per kolom.
  */
 export function extractServerErrors(error: unknown): {
   message: string;
@@ -44,11 +45,14 @@ export function extractServerErrors(error: unknown): {
 
   if (typeof error === 'object' && error !== null && 'response' in error) {
     const response = (error as { response?: { status?: number; data?: unknown } }).response;
-    const data = response?.data;
+    const payload = response?.data;
 
-    if (isValidationError(data)) {
-      message = data.message || message;
-      for (const [key, messages] of Object.entries(data.errors)) {
+    if (isValidationError(payload)) {
+      if (typeof payload.message === 'string' && payload.message.trim() !== '') {
+        message = payload.message;
+      }
+      const errors = payload.data.errors ?? {};
+      for (const [key, messages] of Object.entries(errors)) {
         if (Array.isArray(messages) && messages.length > 0) {
           fieldErrors[key] = messages[0];
         }
@@ -56,8 +60,8 @@ export function extractServerErrors(error: unknown): {
       return { message, fieldErrors };
     }
 
-    if (typeof data === 'object' && data !== null && 'message' in data) {
-      const serverMsg = (data as { message?: unknown }).message;
+    if (typeof payload === 'object' && payload !== null && 'message' in payload) {
+      const serverMsg = (payload as { message?: unknown }).message;
       if (typeof serverMsg === 'string' && serverMsg.trim() !== '') {
         message = serverMsg;
       }

@@ -4,6 +4,7 @@ import axios from 'axios';
 import { useAuth } from '../../hooks/useAuth';
 import LoginTemplate from '../../components/templates/General/LoginTemplate';
 import { getRoleDashboardPath } from '../../utils/role';
+import { extractServerErrors } from '../../utils/fileValidation';
 
 export const Login: FC = () => {
   const navigate = useNavigate();
@@ -42,7 +43,18 @@ export const Login: FC = () => {
       );
       navigate(targetPath, { replace: true });
     } catch (err: unknown) {
-      setErrors({ login: 'Gagal masuk menggunakan shortcut.' });
+      if (axios.isAxiosError(err) && err.response?.data) {
+        const { message, fieldErrors } = extractServerErrors(err);
+        setErrors(
+          Object.keys(fieldErrors).length > 0
+            ? fieldErrors
+            : { login: message || 'Gagal masuk menggunakan shortcut.' }
+        );
+      } else if (err instanceof Error) {
+        setErrors({ login: err.message });
+      } else {
+        setErrors({ login: 'Gagal masuk menggunakan shortcut.' });
+      }
     } finally {
       setProcessing(false);
     }
@@ -61,21 +73,12 @@ export const Login: FC = () => {
       navigate(targetPath, { replace: true });
     } catch (err: unknown) {
       if (axios.isAxiosError(err) && err.response?.data) {
-        const responseData = err.response.data as {
-          message?: string;
-          errors?: Record<string, string[] | string>;
-        };
-        const validationErrors: Record<string, string> = {};
-
-        if (responseData.errors) {
-          Object.entries(responseData.errors).forEach(([field, msg]) => {
-            validationErrors[field] = Array.isArray(msg) ? msg[0] : String(msg);
-          });
-        } else if (responseData.message) {
-          validationErrors.login = responseData.message;
-        }
-
-        setErrors(validationErrors);
+        const { message, fieldErrors } = extractServerErrors(err);
+        setErrors(
+          Object.keys(fieldErrors).length > 0
+            ? fieldErrors
+            : { login: message || 'Gagal masuk. Periksa kembali username dan password Anda.' }
+        );
       } else if (err instanceof Error) {
         setErrors({ login: err.message });
       } else {

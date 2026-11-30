@@ -16,6 +16,7 @@ import KeputusanBidang2Card from '../../organisms/Bidang2/KeputusanBidang2Card';
 import SetujuPermohonanModal from '../../organisms/Bidang2/SetujuPermohonanModal';
 import TolakPermohonanModal from '../../organisms/Bidang2/TolakPermohonanModal';
 import { BIDANG2_NAV_ITEMS } from '../../../constants/bidang2Nav';
+import { formatIsoDate } from '../../../utils/formatDate';
 import type { Bidang2DetailPengajuan } from '../../../types/bidang2';
 import type { DokumenItem } from '../../../types/dokumen';
 import type { ProfilePillUser } from '../../molecules/ProfilePill';
@@ -172,7 +173,7 @@ export const Bidang2PengajuanShowTemplate: FC<Bidang2PengajuanShowTemplateProps>
                   />
                 </div>
               }
-              description={`Nomor ${permohonan.nomor_surat || '-'} · Diajukan ${permohonan.tanggal_pengajuan || '-'}`}
+              description={`Nomor ${permohonan.nomor_surat || '-'} · Diajukan ${formatIsoDate(permohonan.created_at || permohonan.tanggal_pengajuan)}`}
               ctaLabel="Dokumen RKAKL"
               ctaIcon={FileText}
               ctaVariant="translucent"
@@ -184,7 +185,7 @@ export const Bidang2PengajuanShowTemplate: FC<Bidang2PengajuanShowTemplateProps>
             <PermohonanInfoSection
               permohonan={{
                 nomor_surat: permohonan.nomor_surat,
-                created_at: permohonan.tanggal_pengajuan,
+                created_at: permohonan.created_at || permohonan.tanggal_pengajuan,
                 judul: permohonan.judul,
                 unit_nama: permohonan.unit_nama,
                 estimasi_anggaran: permohonan.estimasi_anggaran,
@@ -231,7 +232,7 @@ export const Bidang2PengajuanShowTemplate: FC<Bidang2PengajuanShowTemplateProps>
                   nomorSurat={permohonan.nomor_surat}
                   judul={permohonan.judul}
                   unitNama={permohonan.unit_nama}
-                  tanggal={permohonan.tanggal_pengajuan}
+                  tanggal={formatIsoDate(permohonan.created_at || permohonan.tanggal_pengajuan)}
                   onViewNewTab={onViewDokumen}
                   onDownload={onDownloadDokumen}
                   isViewingId={isViewingDocId}

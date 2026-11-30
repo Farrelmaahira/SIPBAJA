@@ -1,19 +1,28 @@
 import api from './api';
+import type { ApiEnvelope, PaginatedApiResponse } from '../types/api';
 import type {
   PerlengkapanDashboardData,
+  PerlengkapanDokumenItem,
   PerlengkapanPengadaanDetail,
-  PerlengkapanPengadaanListResponse,
+  PerlengkapanPengadaanItem,
 } from '../types/perlengkapan';
+
+export interface SimpanPenerimaanResult {
+  penerimaan_id: number;
+  dokumen_barang: PerlengkapanDokumenItem[];
+  dokumentasi_foto: PerlengkapanDokumenItem[];
+}
 
 export const perlengkapanService = {
   /**
    * Mengambil data dashboard Unit Perlengkapan.
    */
   async getDashboard(signal?: AbortSignal): Promise<PerlengkapanDashboardData> {
-    const response = await api.get<PerlengkapanDashboardData>('/v1/perlengkapan/dashboard', {
-      signal,
-    });
-    return response.data;
+    const response = await api.get<ApiEnvelope<PerlengkapanDashboardData>>(
+      '/v1/perlengkapan/dashboard',
+      { signal }
+    );
+    return response.data.data;
   },
 
   /**
@@ -27,11 +36,11 @@ export const perlengkapanService = {
       per_page?: number;
     },
     signal?: AbortSignal
-  ): Promise<PerlengkapanPengadaanListResponse> {
-    const response = await api.get<PerlengkapanPengadaanListResponse>('/v1/perlengkapan/pengadaan', {
-      params,
-      signal,
-    });
+  ): Promise<PaginatedApiResponse<PerlengkapanPengadaanItem>> {
+    const response = await api.get<PaginatedApiResponse<PerlengkapanPengadaanItem>>(
+      '/v1/perlengkapan/pengadaan',
+      { params, signal }
+    );
     return response.data;
   },
 
@@ -42,10 +51,11 @@ export const perlengkapanService = {
     id: number | string,
     signal?: AbortSignal
   ): Promise<PerlengkapanPengadaanDetail> {
-    const response = await api.get<PerlengkapanPengadaanDetail>(`/v1/perlengkapan/pengadaan/${id}`, {
-      signal,
-    });
-    return response.data;
+    const response = await api.get<ApiEnvelope<PerlengkapanPengadaanDetail>>(
+      `/v1/perlengkapan/pengadaan/${id}`,
+      { signal }
+    );
+    return response.data.data;
   },
 
   /**
@@ -54,12 +64,16 @@ export const perlengkapanService = {
   async simpanPenerimaan(
     id: number | string,
     formData: FormData
-  ): Promise<{ message: string; [key: string]: unknown }> {
-    const response = await api.post(`/v1/perlengkapan/pengadaan/${id}/penerimaan`, formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
-    });
+  ): Promise<ApiEnvelope<SimpanPenerimaanResult>> {
+    const response = await api.post<ApiEnvelope<SimpanPenerimaanResult>>(
+      `/v1/perlengkapan/pengadaan/${id}/penerimaan`,
+      formData,
+      {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      }
+    );
     return response.data;
   },
 };

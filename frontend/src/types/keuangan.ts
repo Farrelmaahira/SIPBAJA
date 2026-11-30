@@ -1,3 +1,5 @@
+import type { PaginatedApiResponse } from './api';
+
 export interface KeuanganPengadaanItem {
   id: number | string;
   nomor_pengadaan: string;
@@ -19,15 +21,7 @@ export interface KeuanganDashboardData {
   pengadaan_menunggu_pembayaran: KeuanganPengadaanItem[];
 }
 
-export interface KeuanganPengadaanListResponse {
-  data: KeuanganPengadaanItem[];
-  current_page: number;
-  last_page: number;
-  per_page: number;
-  total: number;
-  from: number;
-  to: number;
-}
+export type KeuanganPengadaanListResponse = PaginatedApiResponse<KeuanganPengadaanItem>;
 
 export interface KeuanganTrackingStep {
   id: string;
@@ -38,7 +32,7 @@ export interface KeuanganTrackingStep {
 }
 
 export interface KeuanganTimelineItem {
-  waktu: string;
+  waktu: string | null;
   deskripsi: string;
 }
 
@@ -47,6 +41,7 @@ export interface KeuanganDokumenItem {
   tipe: string;
   nama: string;
   ukuran: string;
+  ukuran_bytes?: number;
   url: string;
   is_image?: boolean;
   kategori?: 'permohonan' | 'pengadaan' | 'pembelian' | 'pembayaran' | 'vendor' | string;
@@ -83,7 +78,7 @@ export interface KeuanganInformasiPengadaan {
   metode_pengadaan: string;
   biaya_riil: number;
   persetujuan_ppk: string;
-  tanggal_pengajuan: string;
+  tanggal_pengajuan: string | null;
   level_pengadaan: string;
   nama_vendor: string;
   status_pengadaan: string;
@@ -119,8 +114,8 @@ export interface KeuanganPengadaanDetail {
   nomor_permohonan: string;
   judul: string;
   unit_pemohon: string;
-  tanggal_pengajuan: string;
-  tanggal_pengingat: string;
+  tanggal_pengajuan: string | null;
+  tanggal_pengingat: string | null;
   status: string;
   status_label: string;
   informasi_pengadaan: KeuanganInformasiPengadaan;

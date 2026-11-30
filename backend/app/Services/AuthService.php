@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\User;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
@@ -20,7 +21,7 @@ class AuthService
             RateLimiter::hit($this->throttleKey($login, $ip));
 
             throw ValidationException::withMessages([
-                'login' => 'Akun anda tidak ditemukan',
+                'login' => 'Kredensial tidak cocok dengan data kami.',
             ]);
         }
 
@@ -48,9 +49,11 @@ class AuthService
 
         $seconds = RateLimiter::availableIn($this->throttleKey($login, $ip));
 
-        throw ValidationException::withMessages([
-            'login' => "Terlalu banyak percobaan login. Coba lagi dalam {$seconds} detik.",
-        ]);
+        throw new ThrottleRequestsException(
+            "Terlalu banyak percobaan login. Coba lagi dalam {$seconds} detik.",
+            null,
+            ['Retry-After' => (string) $seconds]
+        );
     }
 
     protected function throttleKey(string $login, string $ip): string

@@ -55,9 +55,9 @@ export function usePpbjDashboard({
     if (activeTab === 'permohonan') {
       if (!q) return permohonanMasuk;
       return permohonanMasuk.filter((item) => {
-        const nomor = (item.nomorSurat || '').toLowerCase();
+        const nomor = (item.nomor_surat || '').toLowerCase();
         const judul = (item.judul || '').toLowerCase();
-        const unit = (item.unitNama || '').toLowerCase();
+        const unit = (item.unit_nama || '').toLowerCase();
         return nomor.includes(q) || judul.includes(q) || unit.includes(q);
       });
     }
@@ -65,10 +65,10 @@ export function usePpbjDashboard({
     if (activeTab === 'pengadaan') {
       if (!q) return pengadaanBerjalan;
       return pengadaanBerjalan.filter((item) => {
-        const nomor = (item.nomorSurat || '').toLowerCase();
+        const nomor = (item.nomor_surat || '').toLowerCase();
         const judul = (item.judul || '').toLowerCase();
-        const mak = (item.makNama || '').toLowerCase();
-        const ppk = (item.ppkNama || '').toLowerCase();
+        const mak = (item.mak_nama || '').toLowerCase();
+        const ppk = (item.ppk_nama || '').toLowerCase();
         return nomor.includes(q) || judul.includes(q) || mak.includes(q) || ppk.includes(q);
       });
     }
@@ -76,9 +76,9 @@ export function usePpbjDashboard({
     if (activeTab === 'termin') {
       if (!q) return terminKontrak;
       return terminKontrak.filter((item) => {
-        const kontrak = (item.kontrakNomor || '').toLowerCase();
+        const kontrak = (item.kontrak_nomor || '').toLowerCase();
         const judul = (item.judul || '').toLowerCase();
-        const unit = (item.unitNama || '').toLowerCase();
+        const unit = (item.unit_nama || '').toLowerCase();
         return kontrak.includes(q) || judul.includes(q) || unit.includes(q);
       });
     }

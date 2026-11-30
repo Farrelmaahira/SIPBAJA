@@ -1,5 +1,6 @@
 import type { FC } from 'react';
 import { Calendar, Hash, Building2, Activity, Info } from 'lucide-react';
+import { formatIsoDate } from '../../../utils/formatDate';
 import type { Bidang2RkaklActiveDoc } from '../../../types/bidang2';
 
 export interface Bidang2RkaklInfoCardProps {
@@ -10,7 +11,7 @@ export const Bidang2RkaklInfoCard: FC<Bidang2RkaklInfoCardProps> = ({ document }
   const tahunAnggaran = document.tahun_anggaran || 2026;
   const versiLabel = `Versi ${document.versi || 3}`;
   const diperbaruiOleh = document.diperbarui_oleh || 'Unit Perencanaan';
-  const terakhirDiperbarui = document.tanggal || '12 Okt 2026';
+  const terakhirDiperbarui = formatIsoDate(document.updated_at || document.created_at || document.tanggal);
   const statusLabel = document.status || 'Aktif';
 
   const metadataItems = [

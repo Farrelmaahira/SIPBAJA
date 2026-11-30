@@ -160,18 +160,46 @@ class DokumenService
             ];
         }
 
-        $docs = $docs->map(function (Dokumen $doc) use ($downloadPrefix) {
-            $doc->setAttribute('tahun_anggaran', $doc->ref_id > 1900 ? (string) $doc->ref_id : '2026');
-            $doc->setAttribute('download_url', "{$downloadPrefix}/{$doc->id}");
-
-            return $doc;
-        });
+        $formattedDocs = $docs->map(
+            fn (Dokumen $doc): array => $this->formatDokumen($doc, $downloadPrefix)
+        )->values();
 
         return [
-            'active_doc' => $docs->first(),
-            'history' => $docs->slice(1)->values(),
-            'items' => $docs->values(),
+            'active_doc' => $formattedDocs->first(),
+            'history' => $formattedDocs->slice(1)->values()->all(),
+            'items' => $formattedDocs->all(),
             'tahun' => $tahun,
+        ];
+    }
+
+    /**
+     * Memetakan model Dokumen menjadi array JSON snake_case berstandar ISO 8601.
+     *
+     * @return array<string, mixed>
+     */
+    public function formatDokumen(Dokumen $doc, string $downloadPrefix = '/api/v1/perencanaan/rkakl/dokumen'): array
+    {
+        $doc->loadMissing('Pengunggah:id,nama,email');
+
+        return [
+            'id' => (int) $doc->id,
+            'ref_type' => (string) $doc->ref_type,
+            'ref_id' => (int) $doc->ref_id,
+            'tipe_dokumen' => (string) $doc->tipe_dokumen,
+            'versi' => (int) ($doc->versi ?? 1),
+            'nama_asli' => (string) $doc->nama_asli,
+            'mime_type' => (string) ($doc->mime_type ?? 'application/pdf'),
+            'ukuran_bytes' => (int) ($doc->ukuran_bytes ?? 0),
+            'uploaded_by' => $doc->uploaded_by ? (int) $doc->uploaded_by : null,
+            'pengunggah' => $doc->Pengunggah ? [
+                'id' => (int) $doc->Pengunggah->id,
+                'nama' => (string) $doc->Pengunggah->nama,
+                'email' => (string) $doc->Pengunggah->email,
+            ] : null,
+            'tahun_anggaran' => $doc->ref_id > 1900 ? (string) $doc->ref_id : '2026',
+            'download_url' => "{$downloadPrefix}/{$doc->id}",
+            'created_at' => $doc->created_at?->toIso8601String(),
+            'updated_at' => $doc->updated_at?->toIso8601String(),
         ];
     }
 

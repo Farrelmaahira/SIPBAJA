@@ -9,13 +9,15 @@ export const PpbjPermohonanIndex: FC = () => {
   const { user } = useAuth();
   const [filterModalOpen, setFilterModalOpen] = useState<boolean>(false);
   const [items, setItems] = useState<PpbjPermohonanItem[]>([]);
+  const [totalCount, setTotalCount] = useState<number>(0);
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [submittedSearch, setSubmittedSearch] = useState<string>('');
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [selectedStatuses, setSelectedStatuses] = useState<string[]>([]);
   const [selectedBulan, setSelectedBulan] = useState<string>('');
   const [selectedTahun, setSelectedTahun] = useState<string>('');
   const [currentPage, setCurrentPage] = useState<number>(1);
-  const [lastPage] = useState<number>(1);
+  const [lastPage, setLastPage] = useState<number>(1);
   const [errorMessage, setErrorMessage] = useState<string>('');
 
   useEffect(() => {
@@ -25,10 +27,22 @@ export const PpbjPermohonanIndex: FC = () => {
     setErrorMessage('');
 
     ppbjService
-      .getPermohonanList(controller.signal)
-      .then((data) => {
+      .getPermohonanList(
+        {
+          page: currentPage,
+          q: submittedSearch,
+          statuses: selectedStatuses,
+          bulan: selectedBulan,
+          tahun: selectedTahun,
+        },
+        controller.signal
+      )
+      .then((res) => {
         if (!isMounted) return;
-        setItems(data);
+        setItems(res.data || []);
+        setCurrentPage(res.meta?.current_page || 1);
+        setLastPage(res.meta?.last_page || 1);
+        setTotalCount(res.meta?.total || 0);
       })
       .catch((err) => {
         if (!controller.signal.aborted) {
@@ -44,7 +58,7 @@ export const PpbjPermohonanIndex: FC = () => {
       isMounted = false;
       controller.abort();
     };
-  }, []);
+  }, [currentPage, submittedSearch, selectedStatuses, selectedBulan, selectedTahun]);
 
   const handleApplyFilter = (statuses: string[]) => {
     setCurrentPage(1);
@@ -63,24 +77,17 @@ export const PpbjPermohonanIndex: FC = () => {
 
   const handleSearchSubmit = (e: FormEvent) => {
     e.preventDefault();
+    setCurrentPage(1);
+    setSubmittedSearch(searchQuery);
   };
 
-  const filteredItems = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return items;
-    return items.filter((item) => {
-      const nomor = (item.nomorSurat || '').toLowerCase();
-      const judul = (item.judul || '').toLowerCase();
-      const unit = (item.unitNama || '').toLowerCase();
-      return nomor.includes(q) || judul.includes(q) || unit.includes(q);
-    });
-  }, [items, searchQuery]);
+  const filteredItems = useMemo(() => items, [items]);
 
   return (
     <PpbjPermohonanIndexTemplate
       user={user as AppTopbarUser | null}
       items={filteredItems}
-      totalCount={filteredItems.length}
+      totalCount={totalCount}
       searchQuery={searchQuery}
       selectedStatuses={selectedStatuses}
       selectedBulan={selectedBulan}

@@ -5,11 +5,14 @@ namespace App\Http\Controllers\Pp;
 use App\Http\Controllers\Controller;
 use App\Services\NotificationService;
 use App\Services\PengadaanService;
+use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class DashboardPpController extends Controller
 {
+    use ApiResponse;
+
     public function __construct(
         private PengadaanService $pengadaanService,
         private NotificationService $notificationService
@@ -20,12 +23,14 @@ class DashboardPpController extends Controller
         $dashboardData = $this->pengadaanService->getDashboardPp();
         $notifData = $this->notificationService->getRecentAndUnreadCount((int) $request->user()->id);
 
-        return response()->json([
+        $payload = PengadaanService::normalizeNominalsToInt([
             'stats' => $dashboardData['stats'],
             'chart' => $dashboardData['chart'],
-            'pengadaanPerluReview' => $dashboardData['pengadaan_perlu_review'],
-            'recentNotifications' => $notifData['recentNotifications'],
-            'unreadNotificationsCount' => $notifData['unreadNotificationsCount'],
+            'pengadaan_perlu_review' => $dashboardData['pengadaan_perlu_review']->toArray(),
+            'recent_notifications' => $notifData['recentNotifications']->toArray(),
+            'unread_notifications_count' => $notifData['unreadNotificationsCount'],
         ]);
+
+        return $this->successResponse($payload, 'Dashboard PP berhasil diambil.');
     }
 }

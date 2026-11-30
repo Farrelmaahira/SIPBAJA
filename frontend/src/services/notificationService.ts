@@ -1,7 +1,10 @@
 import { api } from './api';
+import type { ApiEnvelope } from '../types/api';
 import type {
   NotificationItem,
   NotificationListResponse,
+  NotificationMarkAllReadResponse,
+  NotificationMarkReadResponse,
   NotificationSummaryResponse,
   NotificationUnreadCountResponse,
   SendNotificationPayload,
@@ -16,21 +19,21 @@ export const notificationService = {
    * Fetch recent notifications summary (top recent items + unread counts).
    */
   async getSummary(limit: number = 5, signal?: AbortSignal): Promise<NotificationSummaryResponse> {
-    const response = await api.get<NotificationSummaryResponse>('/v1/notifications/summary', {
+    const response = await api.get<ApiEnvelope<NotificationSummaryResponse>>('/v1/notifications/summary', {
       params: { limit },
       signal,
     });
-    return response.data;
+    return response.data.data;
   },
 
   /**
    * Fetch total unread notifications count for badge indicators.
    */
   async getUnreadCount(signal?: AbortSignal): Promise<number> {
-    const response = await api.get<NotificationUnreadCountResponse>('/v1/notifications/unread-count', {
+    const response = await api.get<ApiEnvelope<NotificationUnreadCountResponse>>('/v1/notifications/unread-count', {
       signal,
     });
-    return response.data.unreadCount;
+    return response.data.data.unread_count;
   },
 
   /**
@@ -56,25 +59,33 @@ export const notificationService = {
   /**
    * Mark a single notification as read.
    */
-  async markAsRead(id: number | string): Promise<{ message: string }> {
-    const response = await api.post<{ message: string }>(`/v1/notifications/${id}/read`);
-    return response.data;
+  async markAsRead(id: number | string): Promise<{ message: string; data: NotificationMarkReadResponse }> {
+    const response = await api.post<ApiEnvelope<NotificationMarkReadResponse>>(`/v1/notifications/${id}/read`);
+    return {
+      message: response.data.message,
+      data: response.data.data,
+    };
   },
 
   /**
    * Mark all unread notifications as read.
    */
   async markAllAsRead(): Promise<{ message: string; affected: number }> {
-    const response = await api.post<{ message: string; affected: number }>('/v1/notifications/read-all');
-    return response.data;
+    const response = await api.post<ApiEnvelope<NotificationMarkAllReadResponse>>('/v1/notifications/read-all');
+    return {
+      message: response.data.message,
+      affected: response.data.data.affected,
+    };
   },
 
   /**
    * Delete a notification item.
    */
   async deleteNotification(id: number | string): Promise<{ message: string }> {
-    const response = await api.delete<{ message: string }>(`/v1/notifications/${id}`);
-    return response.data;
+    const response = await api.delete<ApiEnvelope<null>>(`/v1/notifications/${id}`);
+    return {
+      message: response.data.message,
+    };
   },
 
   /**
@@ -83,11 +94,14 @@ export const notificationService = {
   async sendNotification(
     payload: SendNotificationPayload
   ): Promise<{ message: string; notification: NotificationItem }> {
-    const response = await api.post<{ message: string; notification: NotificationItem }>(
+    const response = await api.post<ApiEnvelope<NotificationItem>>(
       '/v1/notifications',
       payload
     );
-    return response.data;
+    return {
+      message: response.data.message,
+      notification: response.data.data,
+    };
   },
 };
 

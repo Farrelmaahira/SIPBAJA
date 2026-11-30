@@ -40,18 +40,10 @@ export const RoleIndex: FC = () => {
   ) => {
     setIsLoading(true);
     try {
-      const data = await adminService.getRoles({ q: searchQuery, page, statuses }, signal);
+      const res = await adminService.getRoles({ q: searchQuery, page, statuses }, signal);
 
-      if (data.roles?.data) {
-        setRoles(data.roles.data as unknown as RoleRowItem[]);
-        setPaginationMeta({
-          current_page: data.roles.current_page,
-          last_page: data.roles.last_page,
-          total: data.roles.total,
-          from: data.roles.from,
-          to: data.roles.to,
-        });
-      }
+      setRoles((res.data || []) as unknown as RoleRowItem[]);
+      setPaginationMeta(res.meta);
     } catch (err) {
       if (axios.isCancel(err)) return;
       console.error('Failed to fetch role list:', err);
@@ -106,9 +98,10 @@ export const RoleIndex: FC = () => {
       closeModal();
       fetchRoles();
     } catch (err: any) {
-      if (err.response?.data?.errors) {
+      const validationErrors = err.response?.data?.data?.errors ?? err.response?.data?.errors;
+      if (validationErrors) {
         const flat: Record<string, string> = {};
-        for (const [k, v] of Object.entries(err.response.data.errors)) {
+        for (const [k, v] of Object.entries(validationErrors)) {
           flat[k] = Array.isArray(v) ? (v[0] as string) : String(v);
         }
         setErrors(flat);
