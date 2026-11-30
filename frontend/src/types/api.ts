@@ -45,35 +45,6 @@ export interface ApiMessageResponse {
 }
 
 /**
- * @deprecated Legacy Laravel pagination link shape; kept temporarily for un-migrated modules.
- */
-export interface PaginationLink {
-  url: string | null;
-  label: string;
-  active: boolean;
-}
-
-/**
- * @deprecated Legacy Laravel paginator shape; use `PaginatedApiResponse<T>` for new/migrated modules.
- * Kept temporarily for un-migrated imports in `ppbjService.ts` and `types/permohonan.ts`.
- */
-export interface PaginatedResponse<T> {
-  data: T[];
-  current_page: number;
-  first_page_url: string;
-  from: number | null;
-  last_page: number;
-  last_page_url: string;
-  links: PaginationLink[];
-  next_page_url: string | null;
-  path: string;
-  per_page: number;
-  prev_page_url: string | null;
-  to: number | null;
-  total: number;
-}
-
-/**
  * Type guard to check if an error response is a standardized 422 Validation Error envelope.
  */
 export function isValidationError(errorData: unknown): errorData is ApiEnvelope<ValidationErrorData> {

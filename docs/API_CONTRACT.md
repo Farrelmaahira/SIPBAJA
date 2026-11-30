@@ -364,17 +364,20 @@ Disertai header `Retry-After: 60`.
 - **Success Response (200 OK):**
   ```json
   {
-    "message": "Profil pengguna berhasil diambil.",
+    "message": "Data pengguna berhasil diambil.",
     "data": {
       "id": 1,
       "nama": "Admin",
       "email": "admin@pnj.ac.id",
       "role_id": 1,
       "unit_id": null,
+      "is_active": true,
       "role": {
         "id": 1,
         "nama": "Admin"
-      }
+      },
+      "created_at": "2026-10-01T08:00:00.000000Z",
+      "updated_at": "2026-10-01T08:00:00.000000Z"
     },
     "status": 200
   }
@@ -457,7 +460,7 @@ Prefix Rute: `/api/v1/admin`
 
 #### 2. Manajemen Pengguna (CRUD)
 
-- **List Pengguna:** `GET /api/v1/admin/pengguna?q={keyword}&page={page}&per_page={per_page}`
+- **List Pengguna:** `GET /api/v1/admin/pengguna?q={keyword}&statuses[]={status}&page={page}&per_page={per_page}`
   - **Success Response (200 OK):**
     ```json
     {
@@ -471,9 +474,13 @@ Prefix Rute: `/api/v1/admin`
           "unit_id": null,
           "role_nama": "Admin",
           "unit_nama": null,
+          "is_active": true,
           "created_at": "2026-10-01T08:00:00.000000Z"
         }
       ],
+      "roles": [{ "id": 1, "nama": "Admin" }],
+      "units": [{ "id": 1, "nama": "Jurusan Teknik Informatika & Komputer" }],
+      "filters": { "q": "", "statuses": [] },
       "meta": {
         "current_page": 1,
         "per_page": 10,
@@ -559,6 +566,11 @@ Prefix Rute: `/api/v1/admin`
       "status": 200
     }
     ```
+- **Toggle Status / Aktivasi Pengguna:**
+  - `POST /api/v1/admin/pengguna/{id}/toggle-status`
+  - `POST /api/v1/admin/pengguna/{id}/activate`
+  - `POST /api/v1/admin/pengguna/{id}/deactivate`
+  - **Success Response (200 OK):** `{ "message": "Pengguna berhasil dinonaktifkan.", "data": { "id": 5, "is_active": false }, "status": 200 }`
 
 ---
 
@@ -626,19 +638,28 @@ Prefix Rute: `/api/v1/admin`
       "status": 422
     }
     ```
+- **Toggle Status / Aktivasi Unit Kerja:**
+  - `POST /api/v1/admin/unit-kerja/{id}/toggle-status`
+  - `POST /api/v1/admin/unit-kerja/{id}/activate`
+  - `POST /api/v1/admin/unit-kerja/{id}/deactivate`
+  - **Success Response (200 OK):** `{ "message": "Unit kerja berhasil dinonaktifkan.", "data": { "id": 9, "is_active": false }, "status": 200 }`
 
 ---
 
 #### 4. Manajemen Mata Anggaran Kegiatan (MAK)
 
-- **List MAK:** `GET /api/v1/admin/mak?q={keyword}&page={page}&per_page={per_page}`
+- **List MAK:** `GET /api/v1/admin/mak?q={keyword}&statuses[]={status}&page={page}&per_page={per_page}`
   - **Success Response (200 OK):**
     ```json
     {
       "message": "Daftar MAK berhasil diambil.",
       "data": [
-        { "id": 1, "kode": "521111", "nama": "521111 - Belanja Operasional", "ppk_user_id": 6 }
+        { "id": 1, "kode": "521111", "nama": "521111 - Belanja Operasional", "ppk_user_id": 6, "is_active": true }
       ],
+      "ppk_options": [
+        { "id": 6, "nama": "PPK BLU Fisik", "email": "ppk@pnj.ac.id" }
+      ],
+      "filters": { "q": "", "statuses": [] },
       "meta": {
         "current_page": 1,
         "per_page": 10,
@@ -692,6 +713,11 @@ Prefix Rute: `/api/v1/admin`
       "status": 422
     }
     ```
+- **Toggle Status / Aktivasi MAK:**
+  - `POST /api/v1/admin/mak/{id}/toggle-status`
+  - `POST /api/v1/admin/mak/{id}/activate`
+  - `POST /api/v1/admin/mak/{id}/deactivate`
+  - **Success Response (200 OK):** `{ "message": "MAK berhasil dinonaktifkan.", "data": { "id": 5, "is_active": false }, "status": 200 }`
 
 ---
 
@@ -727,11 +753,14 @@ Prefix Rute: `/api/v1/admin`
   - **Success Response (201 Created):**
     ```json
     {
-      "message": "Role berhasil ditambahkan.",
+      "message": "Peran berhasil ditambahkan.",
       "data": { "id": 9, "nama": "Auditor", "is_active": true },
       "status": 201
     }
     ```
+- **Ubah Role:** `PUT /api/v1/admin/role/{id}`
+  - **Request Body:** `{ "nama": "Auditor Internal" }`
+  - **Success Response (200 OK):** `{ "message": "Peran berhasil diubah.", "data": { "id": 9, "nama": "Auditor Internal", "is_active": true }, "status": 200 }`
 - **Hapus Role:** `DELETE /api/v1/admin/role/{id}`
   - **Success Response (200 OK):**
     ```json
@@ -852,20 +881,27 @@ Prefix Rute: `/api/v1/admin`
 Prefix Rute: `/api/v1/pemohon`
 
 #### 1. Dashboard Pemohon
-- **Method & URL:** `GET /api/v1/pemohon/dashboard`
+- **Method & URL:** `GET /api/v1/pemohon/dashboard?tahun={tahun}`
 - **Success Response (200 OK):**
   ```json
   {
-    "message": "Data dashboard pemohon berhasil diambil.",
+    "message": "Data dashboard pemohon berhasil dimuat.",
     "data": {
-      "stats": {
+      "ringkasan": {
         "total": 12,
         "menunggu_verifikasi": 3,
         "sedang_diproses": 4,
         "disetujui": 4,
         "ditolak": 1
       },
-      "recent_permohonan": []
+      "permohonan_aktif": [],
+      "statistik_bulanan": [
+        { "bulan": 1, "diajukan": 2, "disetujui": 1, "ditolak": 0 }
+      ],
+      "statistik_tahunan": [
+        { "tahun": 2026, "diajukan": 12, "disetujui": 4, "ditolak": 1 }
+      ],
+      "tahun_aktif": 2026
     },
     "status": 200
   }
@@ -1011,7 +1047,9 @@ Prefix Rute: `/api/v1/pemohon`
 
 ---
 
-#### 4. Submit Permohonan Baru (Multipart)
+#### 4. Form & Submit Permohonan Baru (Multipart)
+- **Form Data Permohonan Baru:** `GET /api/v1/pemohon/permohonan/create`
+  - **Success Response (200 OK):** `{ "message": "Formulir permohonan baru.", "data": null, "status": 200 }`
 - **Method & URL:** `POST /api/v1/pemohon/permohonan`
 - **Content-Type:** `multipart/form-data`
 - **Form Data:**
@@ -1086,6 +1124,21 @@ Prefix Rute: `/api/v1/pemohon`
   - `403 Forbidden`: `{ "message": "Akses tidak diizinkan untuk unit lain.", "data": null, "status": 403 }`
   - `422 Unprocessable Content`: `{ "message": "Permohonan hanya dapat direvisi jika berstatus ditolak.", "data": null, "status": 422 }`
 
+#### 7. Hapus Permohonan
+- **Method & URL:** `DELETE /api/v1/pemohon/permohonan/{permohonanId}`
+- **Akses:** Terotentikasi (`role:Pemohon`, kepemilikan unit kerja)
+- **Success Response (200 OK):**
+  ```json
+  {
+    "message": "Permohonan pengadaan berhasil dihapus.",
+    "data": null,
+    "status": 200
+  }
+  ```
+- **Error Responses:**
+  - `403 Forbidden`: `{ "message": "Akses tidak diizinkan untuk unit lain.", "data": null, "status": 403 }`
+  - `422 Unprocessable Content`: `{ "message": "Permohonan tidak dapat dihapus pada status saat ini.", "data": null, "status": 422 }`
+
 ---
 
 ### 3.4 Modul Perencanaan (`role:Perencanaan`)
@@ -1097,7 +1150,7 @@ Prefix Rute: `/api/v1/perencanaan`
 - **Success Response (200 OK):**
   ```json
   {
-    "message": "Data dashboard perencanaan berhasil diambil.",
+    "message": "Data dashboard Perencanaan berhasil dimuat.",
     "data": {
       "stats": {
         "total_pengajuan": 42,
@@ -1105,12 +1158,13 @@ Prefix Rute: `/api/v1/perencanaan`
         "diteruskan": 32,
         "ditolak": 5
       },
-      "pengajuan_terbaru": [],
-      "rkakl_aktif": {
-        "id": 10,
-        "tahun_anggaran": 2026,
-        "nama_asli": "RKAKL_2026.pdf"
-      }
+      "permohonan_terbaru": [],
+      "statistik_bulanan": [
+        { "bulan": 1, "disetujui": 4, "ditolak": 1 }
+      ],
+      "statistik_tahunan": [
+        { "tahun": 2026, "disetujui": 32, "ditolak": 5 }
+      ]
     },
     "status": 200
   }
@@ -1295,14 +1349,26 @@ Prefix Rute: `/api/v1/perencanaan`
     ```
 
 #### 7. Manajemen Jenis MAK & RKAKL
-- **List Jenis MAK:** `GET /api/v1/perencanaan/jenis-mak?q={keyword}&page={page}&per_page={per_page}`
+- **List Jenis MAK:** `GET /api/v1/perencanaan/jenis-mak?q={keyword}&status={status}&page={page}&per_page={per_page}`
   - **Success Response (200 OK):**
     ```json
     {
-      "message": "Daftar jenis MAK berhasil diambil.",
+      "message": "Daftar Jenis MAK berhasil dimuat.",
       "data": [
-        { "id": 1, "kode": "521111", "nama": "Belanja Komputer", "ppk_user_id": 6 }
+        {
+          "id": 1,
+          "kode": "521111",
+          "nama": "Belanja Komputer",
+          "ppk_user_id": 6,
+          "ppk": { "id": 6, "nama": "PPK BLU Fisik", "email": "ppk@pnj.ac.id" },
+          "permohonan_mak_count": 3,
+          "is_active": true
+        }
       ],
+      "ppk_options": [
+        { "id": 6, "nama": "PPK BLU Fisik", "email": "ppk@pnj.ac.id" }
+      ],
+      "filters": { "q": "", "status": "" },
       "meta": {
         "current_page": 1,
         "per_page": 10,
@@ -1322,54 +1388,68 @@ Prefix Rute: `/api/v1/perencanaan`
     ```
 - **Tambah Jenis MAK:** `POST /api/v1/perencanaan/jenis-mak`
   - Body: `{ "kode": "521111", "nama": "Belanja Komputer", "ppk_user_id": 6 }`
-  - **Success Response (201 Created):** `{ "message": "Jenis MAK baru berhasil ditambahkan.", "data": { "id": 5, "kode": "521111", "nama": "Belanja Komputer", "ppk_user_id": 6 }, "status": 201 }`
+  - **Success Response (201 Created):** `{ "message": "Jenis MAK baru berhasil ditambahkan.", "data": { "id": 5, "kode": "521111", "nama": "Belanja Komputer", "ppk_user_id": 6, "is_active": true }, "status": 201 }`
 - **Ubah Jenis MAK:** `PUT /api/v1/perencanaan/jenis-mak/{makId}`
   - Body: `{ "kode": "521111", "nama": "Belanja Komputer", "ppk_user_id": 6 }`
-  - **Success Response (200 OK):** `{ "message": "Jenis MAK berhasil diperbarui.", "data": { "id": 5, "kode": "521111", "nama": "Belanja Komputer", "ppk_user_id": 6 }, "status": 200 }`
+  - **Success Response (200 OK):** `{ "message": "Jenis MAK berhasil diperbarui.", "data": { "id": 5, "kode": "521111", "nama": "Belanja Komputer", "ppk_user_id": 6, "is_active": true }, "status": 200 }`
+- **Toggle Status Jenis MAK:** `PATCH /api/v1/perencanaan/jenis-mak/{makId}/toggle-status`
+  - **Success Response (200 OK):** `{ "message": "Jenis MAK berhasil dinonaktifkan.", "data": { "id": 5, "is_active": false }, "status": 200 }`
 - **Hapus Jenis MAK (Soft Delete):** `DELETE /api/v1/perencanaan/jenis-mak/{makId}`
   - **Success Response (200 OK):** `{ "message": "Jenis MAK berhasil dihapus.", "data": null, "status": 200 }`
   - **Error Response (`422 Unprocessable Content`):** `{ "message": "Jenis MAK tidak dapat dihapus karena masih terikat pada Dokumen Turunan yang sedang berjalan.", "data": null, "status": 422 }`
-- **List Dokumen RKAKL per Tahun Anggaran:** `GET /api/v1/perencanaan/rkakl?tahun={tahun}&page={page}&per_page={per_page}`
+- **Dokumen RKAKL Aktif & Riwayat per Tahun Anggaran:** `GET /api/v1/perencanaan/rkakl?tahun={tahun}`
   - **Success Response (200 OK):**
     ```json
     {
-      "message": "Daftar dokumen RKAKL berhasil diambil.",
-      "data": [
-        { "id": 10, "tahun_anggaran": 2026, "versi": 3, "nama_asli": "RKAKL_2026.pdf", "created_at": "2026-10-12T08:00:00.000000Z" }
-      ],
-      "meta": {
-        "current_page": 1,
-        "per_page": 10,
-        "total": 1,
-        "last_page": 1,
-        "from": 1,
-        "to": 1
-      },
-      "links": {
-        "first": "http://localhost:8000/api/v1/perencanaan/rkakl?page=1",
-        "prev": null,
-        "next": null,
-        "last": "http://localhost:8000/api/v1/perencanaan/rkakl?page=1"
+      "message": "Data dokumen RKAKL berhasil dimuat.",
+      "data": {
+        "active_doc": {
+          "id": 10,
+          "tahun_anggaran": 2026,
+          "versi": 3,
+          "nama_asli": "RKAKL_2026.pdf",
+          "ukuran_bytes": 1048576,
+          "download_url": "/api/v1/perencanaan/rkakl/dokumen/10",
+          "created_at": "2026-10-12T08:00:00.000000Z"
+        },
+        "history": [
+          {
+            "id": 9,
+            "tahun_anggaran": 2026,
+            "versi": 2,
+            "nama_asli": "RKAKL_2026_v2.pdf",
+            "download_url": "/api/v1/perencanaan/rkakl/dokumen/9",
+            "created_at": "2026-09-01T08:00:00.000000Z"
+          }
+        ],
+        "items": [],
+        "tahun": "2026"
       },
       "status": 200
     }
     ```
+- **Unduh / Pratinjau Dokumen RKAKL:**
+  - `GET /api/v1/perencanaan/rkakl/dokumen?tahun={tahun}&disposition={inline|attachment}`
+  - `GET /api/v1/perencanaan/rkakl/dokumen/{dokumenId}?disposition={inline|attachment}`
+  - **Success Response (200 OK):** File binary stream (`inline` atau `attachment`).
 - **Unggah Dokumen RKAKL Baru (Multipart):** `POST /api/v1/perencanaan/rkakl`
   - Form Data (`multipart/form-data`): `tahun_anggaran` (`2026`), `berkas` (PDF/JPG/PNG, maks 10 MB)
-  - **Success Response (201 Created):** `{ "message": "Dokumen RKAKL berhasil diunggah.", "data": { "id": 11, "tahun_anggaran": 2026, "versi": 4, "nama_asli": "RKAKL_2026_v4.pdf" }, "status": 201 }`
+  - **Success Response (201 Created):** `{ "message": "Dokumen RKAKL berhasil diperbarui dengan versi terbaru.", "data": { "id": 11, "tahun_anggaran": 2026, "versi": 4, "nama_asli": "RKAKL_2026_v4.pdf" }, "status": 201 }`
 - **Ganti Dokumen RKAKL (Multipart):** `POST /api/v1/perencanaan/rkakl/{dokumenId}/ganti`
   - Form Data (`multipart/form-data`): `berkas` (PDF/JPG/PNG, maks 10 MB)
   - **Success Response (200 OK):** `{ "message": "Dokumen RKAKL berhasil diganti dengan versi terbaru.", "data": { "id": 11, "versi": 5, "nama_asli": "RKAKL_2026_v5.pdf" }, "status": 200 }`
 - **Hapus Dokumen RKAKL:** `DELETE /api/v1/perencanaan/rkakl/{dokumenId}`
   - **Success Response (200 OK):** `{ "message": "Dokumen RKAKL berhasil dihapus.", "data": null, "status": 200 }`
 
-#### 8. Notifikasi Perencanaan
+#### 8. Notifikasi & Profil Perencanaan
 - **List Notifikasi:** `GET /api/v1/perencanaan/notifikasi?tab=semua&page={page}&per_page={per_page}`
-  - **Success Response (200 OK):** Menggunakan struktur list dengan `meta`, `links`, dan `status: 200` (lihat format Modul Notifikasi Terpusat).
+  - **Success Response (200 OK):** Menggunakan struktur list dengan `unread_count`, `unread_notifications_count`, `active_tab`, `meta`, `links`, dan `status: 200` (lihat format Modul Notifikasi Terpusat).
 - **Tandai Semua Dibaca:** `POST /api/v1/perencanaan/notifikasi/read-all`
   - **Success Response (200 OK):** `{ "message": "Semua notifikasi telah ditandai dibaca.", "data": { "affected": 3 }, "status": 200 }`
 - **Tandai Satu Dibaca:** `POST /api/v1/perencanaan/notifikasi/{notificationId}/read`
   - **Success Response (200 OK):** `{ "message": "Notifikasi ditandai dibaca.", "data": { "id": 1, "read_at": "2026-11-01T10:05:00.000000Z" }, "status": 200 }`
+- **Profil Perencanaan:** `GET /api/v1/perencanaan/profil`
+  - **Success Response (200 OK):** `{ "message": "Profil pengguna berhasil dimuat.", "data": { "id": 2, "nama": "Staf Perencanaan", "email": "perencanaan@pnj.ac.id", "role_id": 2, "unit_id": 1, "is_active": true, "role": { "id": 2, "nama": "Perencanaan" }, "unit": { "id": 1, "nama": "Pusat Perencanaan" }, "created_at": "2026-10-01T08:00:00.000000Z", "updated_at": "2026-10-01T08:00:00.000000Z" }, "status": 200 }`
 
 ---
 
@@ -1385,6 +1465,7 @@ Prefix Rute: `/api/v1/bidang-2`
       "data": {
         "ringkasan": { "total_pengajuan": 15, "total_anggaran": 540000000 },
         "riwayat_terbaru": [],
+        "riwayat_pengadaan_terbaru": [],
         "statistik_bulanan": [],
         "total_disetujui": 12,
         "total_ditolak": 2,
@@ -1499,11 +1580,56 @@ Prefix Rute: `/api/v1/bidang-2`
 - **Unduh Memo Persetujuan:** `GET /api/v1/bidang-2/pengajuan/{id}/memo`
   - **Success Response (200 OK):** File binary stream (`application/pdf`).
   - **Error Response (`404 Not Found`):** `{ "message": "Memo persetujuan tidak ditemukan.", "data": null, "status": 404 }`
-- **List Dokumen RKAKL:** `GET /api/v1/bidang-2/rkakl?page={page}&per_page={per_page}`
-  - **Success Response (200 OK):** List dengan `data`, `meta`, `links`, dan `status: 200`.
-- **Unduh Dokumen:** `GET /api/v1/bidang-2/permohonan/{permohonanId}/dokumen`
+- **List Pengadaan (Review Pembayaran):** `GET /api/v1/bidang-2/pengadaan?search={search}&status={status}&statuses[]={status}&page={page}&per_page={per_page}`
+  - Mendukung filter server-side `search` (atau `q`), `status` (dipisah koma atau `semua`), `statuses[]`, serta paginasi `page` dan `per_page` (maks `100`).
+  - **Success Response (200 OK):** List terpaginasi dengan `data`, `meta`, `links`, dan `status: 200`.
+- **Detail Pengadaan:** `GET /api/v1/bidang-2/pengadaan/{pengadaanId}`
+  - **Success Response (200 OK):** `{ "message": "Detail pengadaan berhasil diambil.", "data": { "id": 1, "status": "menunggu_persetujuan_pembayaran" }, "status": 200 }`
+- **Konteks Peninjauan Pembayaran:** `GET /api/v1/bidang-2/pengadaan/{pengadaanId}/pembayaran-review`
+  - **Success Response (200 OK):** `{ "message": "Konteks peninjauan pembayaran berhasil diambil.", "data": { "pengadaan": { "id": 1 }, "dokumen_tagihan": [], "dokumen_legalitas": [] }, "status": 200 }`
+- **Approve Pembayaran oleh Bidang 2:** `POST /api/v1/bidang-2/pengadaan/{pengadaanId}/pembayaran/approve`
+  - **Content-Type:** `multipart/form-data` (`memo`: file PDF/JPG/PNG wajib, `catatan`: string opsional).
+  - **Success Response (200 OK):** `{ "message": "Dokumen pembayaran beserta Memo Persetujuan Bidang 2 berhasil disetujui.", "data": { "id": 1, "status": "siap_dibayar" }, "status": 200 }`
+- **Reject Pembayaran oleh Bidang 2:** `POST /api/v1/bidang-2/pengadaan/{pengadaanId}/pembayaran/reject`
+  - **Request Body (JSON):** `{ "alasan": "Faktur pajak belum sesuai." }`
+  - **Success Response (200 OK):** `{ "message": "Dokumen pembayaran telah ditolak beserta catatan revisi.", "data": { "id": 1, "status": "revisi_pembayaran" }, "status": 200 }`
+- **Unduh Dokumen Pengadaan:** `GET /api/v1/bidang-2/pengadaan/{pengadaanId}/dokumen/{dokumenId}`
+  - **Success Response (200 OK):** File binary stream.
+- **Dokumen RKAKL Aktif & Riwayat:** `GET /api/v1/bidang-2/rkakl`
+  - **Success Response (200 OK):**
+    ```json
+    {
+      "message": "Data dokumen RKAKL berhasil diambil.",
+      "data": {
+        "active_doc": {
+          "id": 10,
+          "nama_asli": "RKAKL_TA_2026_Satker_Politeknik_v3.pdf",
+          "ukuran_bytes": 1048576,
+          "versi": 3,
+          "tahun_anggaran": 2026,
+          "nomor_dokumen": "RKAKL-2026",
+          "download_url": "/api/v1/bidang-2/rkakl/dokumen/10",
+          "view_url": "/api/v1/bidang-2/rkakl/dokumen/10?disposition=inline"
+        },
+        "history": []
+      },
+      "status": 200
+    }
+    ```
+- **Unduh / Pratinjau Dokumen RKAKL:**
+  - `GET /api/v1/bidang-2/rkakl/dokumen?disposition={inline|attachment}`
+  - `GET /api/v1/bidang-2/rkakl/dokumen/{dokumenId}?disposition={inline|attachment}`
+  - **Success Response (200 OK):** File binary stream.
+- **Unduh Dokumen Permohonan:** `GET /api/v1/bidang-2/permohonan/{permohonanId}/dokumen`
   - **Success Response (200 OK):** File binary stream (`application/pdf`).
   - **Error Response (`404 Not Found`):** `{ "message": "Dokumen tidak ditemukan.", "data": null, "status": 404 }`
+- **Notifikasi Bidang 2:**
+  - `GET /api/v1/bidang-2/notifications?tab={tab}&page={page}&per_page={per_page}`
+  - `GET /api/v1/bidang-2/notifications/summary?limit={limit}`
+  - `POST /api/v1/bidang-2/notifications/read-all`
+  - `POST /api/v1/bidang-2/notifications/{notificationId}/read`
+- **Profil Bidang 2:** `GET /api/v1/bidang-2/profil`
+  - **Success Response (200 OK):** `{ "message": "Profil pengguna berhasil dimuat.", "data": { "id": 3, "nama": "Wakil Direktur II", "email": "bidang2@pnj.ac.id", "role": { "id": 3, "nama": "Bidang 2" } }, "status": 200 }`
 
 ---
 
@@ -1664,6 +1790,31 @@ Prefix Rute: `/api/v1/ppbj`
   }
   ```
 
+#### 6. Unduh Dokumen Permohonan (PPBJ)
+- **Method & URL:** `GET /api/v1/ppbj/permohonan/{permohonanId}/dokumen`
+- **Success Response (200 OK):** File binary stream (`application/pdf`).
+
+#### 7. Manajemen Pengadaan, Kontrak & Dokumen Pembayaran (PPBJ)
+- **List Pengadaan:** `GET /api/v1/ppbj/pengadaan?q={keyword}&statuses[]={status}&page={page}&per_page={per_page}`
+  - **Success Response (200 OK):** List terpaginasi dengan `data`, `meta`, `links`, dan `status: 200`.
+- **Detail Pengadaan:** `GET /api/v1/ppbj/pengadaan/{id}`
+  - **Success Response (200 OK):** `{ "message": "Detail pengadaan berhasil diambil.", "data": { "id": 1, "permohonan_id": 1, "nominal": 45000000, "status": "menunggu_review" }, "status": 200 }`
+- **Update Klasifikasi / Revisi Pengadaan:** `PUT /api/v1/ppbj/pengadaan/{id}` (`multipart/form-data` atau JSON)
+  - **Success Response (200 OK):** `{ "message": "Klasifikasi pengadaan berhasil diperbarui.", "data": { "id": 1, "status": "menunggu_review" }, "status": 200 }`
+- **Simpan Kontrak & Vendor:** `POST /api/v1/ppbj/pengadaan/{id}/kontrak` (`multipart/form-data`)
+  - **Success Response (201 Created):** `{ "message": "Data kontrak dan vendor berhasil disimpan.", "data": { "id": 1, "pengadaan_id": 1, "nominal_kontrak": 44500000 }, "status": 201 }`
+- **Perbarui Kontrak & Vendor:** `PUT /api/v1/ppbj/pengadaan/{id}/kontrak` (`multipart/form-data`)
+  - **Success Response (200 OK):** `{ "message": "Data kontrak dan vendor berhasil diperbarui.", "data": { "id": 1, "pengadaan_id": 1, "nominal_kontrak": 44500000 }, "status": 200 }`
+- **Konteks Pembayaran Pengadaan:** `GET /api/v1/ppbj/pengadaan/{id}/pembayaran-context`
+  - **Success Response (200 OK):** `{ "message": "Konteks pembayaran berhasil diambil.", "data": { "pengadaan": { "id": 1 }, "dokumen_tagihan": [], "dokumen_legalitas": [] }, "status": 200 }`
+- **Unggah Dokumen Tagihan:** `POST /api/v1/ppbj/pengadaan/{id}/dokumen-tagihan` (`multipart/form-data`: `dokumen_tagihan` PDF, `nominal`, `catatan`)
+  - **Success Response (200 OK):** `{ "message": "Dokumen tagihan berhasil diunggah.", "data": { "id": 1 }, "status": 200 }`
+- **Unggah Dokumen Legalitas Vendor:** `POST /api/v1/ppbj/pengadaan/{id}/legalitas-vendor` (`multipart/form-data`: `dokumen_legalitas` PDF)
+  - **Success Response (200 OK):** `{ "message": "Dokumen legalitas vendor berhasil diunggah.", "data": { "id": 1 }, "status": 200 }`
+- **Unduh Berkas Dokumen Pengadaan (Lintas Role Terkait):** `GET /api/v1/ppbj/pengadaan/{pengadaanId}/dokumen/{dokumenId}`
+  - **Akses:** `role:PPBJ,PPK,Bidang 2,Keuangan,Perlengkapan,PP`
+  - **Success Response (200 OK):** File binary stream.
+
 ---
 
 ### 3.7 Modul PP (Pejabat Pengadaan) (`role:PP`)
@@ -1675,14 +1826,24 @@ Prefix Rute: `/api/v1/pp`
   - **Success Response (200 OK):**
     ```json
     {
-      "message": "Data dashboard PP berhasil diambil.",
+      "message": "Dashboard PP berhasil diambil.",
       "data": {
         "stats": {
           "menunggu_review": 4,
           "disetujui": 18,
           "ditolak": 2
         },
-        "pengajuan_terbaru": []
+        "chart": {
+          "statistik_bulanan": [
+            { "bulan": 1, "disetujui": 4, "ditolak": 1 }
+          ],
+          "statistik_tahunan": [
+            { "tahun": 2026, "disetujui": 18, "ditolak": 2 }
+          ]
+        },
+        "pengadaan_perlu_review": [],
+        "recent_notifications": [],
+        "unread_notifications_count": 0
       },
       "status": 200
     }
@@ -1776,6 +1937,16 @@ Prefix Rute: `/api/v1/pp`
     "status": 422
   }
   ```
+
+#### 4. Unduh Dokumen, Notifikasi & Profil PP
+- **Unduh Dokumen Pengadaan:** `GET /api/v1/pp/pengajuan/{pengadaanId}/dokumen/{dokumenId}`
+  - **Success Response (200 OK):** File binary stream.
+- **Notifikasi PP:**
+  - `GET /api/v1/pp/notifikasi?tab={tab}&page={page}&per_page={per_page}`
+  - `POST /api/v1/pp/notifikasi/read-all`
+  - `POST /api/v1/pp/notifikasi/{notificationId}/read`
+- **Profil PP:** `GET /api/v1/pp/profil`
+  - **Success Response (200 OK):** `{ "message": "Profil pengguna PP berhasil diambil.", "data": { "id": 5, "nama": "Pejabat Pengadaan", "email": "pp@pnj.ac.id", "role": { "id": 5, "nama": "PP" } }, "status": 200 }`
 
 ---
 
@@ -1948,6 +2119,10 @@ Prefix Rute: `/api/v1/ppk`
 #### 4. Review & Persetujuan Dokumen Pembayaran
 - **Detail Form Pembayaran:** `GET /api/v1/ppk/pengajuan/{pengadaanId}/pembayaran`
   - **Success Response (200 OK):** `{ "message": "Data form pembayaran berhasil diambil.", "data": { "pengadaan": { "id": 1, "status": "menunggu_persetujuan_pembayaran" } }, "status": 200 }`
+- **Konteks Peninjauan Pembayaran (Read-Only):** `GET /api/v1/ppk/pengajuan/{pengadaanId}/pembayaran-review`
+  - **Success Response (200 OK):** `{ "message": "Konteks peninjauan pembayaran PPK berhasil diambil.", "data": { "pengadaan": { "id": 1 }, "dokumen_tagihan": [], "dokumen_legalitas": [] }, "status": 200 }`
+- **Unduh Dokumen Pengadaan (PPK):** `GET /api/v1/ppk/pengajuan/{pengadaanId}/dokumen/{dokumenId}`
+  - **Success Response (200 OK):** File binary stream.
 - **Approve Pembayaran (Diperketat):** `POST /api/v1/ppk/pengajuan/{pengadaanId}/pembayaran/approve`
   - **Request Body (`multipart/form-data`):**
     - `memo`: Berkas wajib Memo Persetujuan Pembayaran (`pdf`, `jpg`, `jpeg`, `png`, maks. `10 MB`).
@@ -1969,13 +2144,15 @@ Prefix Rute: `/api/v1/ppk`
   - Body: `{ "alasan": "Faktur pajak belum valid." }`
   - **Success Response (200 OK):** `{ "message": "Dokumen pembayaran telah ditolak beserta catatan revisi.", "data": { "id": 1, "status": "revisi_pembayaran" }, "status": 200 }`
 
-#### 5. Notifikasi PPK
+#### 5. Notifikasi & Profil PPK
 - **Daftar Notifikasi:** `GET /api/v1/ppk/notifikasi?page={page}&per_page={per_page}`
-  - **Success Response (200 OK):** Menggunakan struktur list dengan `meta`, `links`, dan `status: 200`.
+  - **Success Response (200 OK):** Menggunakan struktur list dengan `unread_count`, `unread_notifications_count`, `active_tab`, `meta`, `links`, dan `status: 200`.
 - **Tandai Dibaca:** `POST /api/v1/ppk/notifikasi/{notificationId}/read`
   - **Success Response (200 OK):** `{ "message": "Notifikasi ditandai dibaca.", "data": { "id": 1, "read_at": "2026-11-01T10:05:00.000000Z" }, "status": 200 }`
 - **Tandai Semua Dibaca:** `POST /api/v1/ppk/notifikasi/read-all`
   - **Success Response (200 OK):** `{ "message": "Semua notifikasi telah ditandai dibaca.", "data": { "affected": 2 }, "status": 200 }`
+- **Profil PPK:** `GET /api/v1/ppk/profil`
+  - **Success Response (200 OK):** `{ "message": "Profil pengguna PPK berhasil diambil.", "data": { "id": 6, "nama": "PPK BLU Fisik", "email": "ppk@pnj.ac.id", "role": { "id": 6, "nama": "PPK" } }, "status": 200 }`
 
 Catatan: endpoint RKAKL untuk PPK (`/api/v1/ppk/rkakl`, `/api/v1/ppk/rkakl/dokumen`) sudah dihapus dari modul PPK.
 
@@ -2179,7 +2356,7 @@ Catatan: endpoint RKAKL untuk PPK (`/api/v1/ppk/rkakl`, `/api/v1/ppk/rkakl/dokum
       "message": "Bukti pembayaran berhasil diunggah dan status pengadaan telah selesai.",
       "data": {
         "pengadaan_id": 1,
-        "status": "selesai",
+        "pengadaan_status": "selesai",
         "uploaded_files": [
           {
             "id": 15,
@@ -2238,6 +2415,9 @@ Prefix Rute: `/api/v1/notifications` (dan alias `/api/v1/notifikasi`)
         "created_at": "2026-11-01T10:00:00.000000Z"
       }
     ],
+    "unread_count": 1,
+    "unread_notifications_count": 1,
+    "active_tab": "semua",
     "meta": {
       "current_page": 1,
       "per_page": 10,
@@ -2273,7 +2453,8 @@ Prefix Rute: `/api/v1/notifications` (dan alias `/api/v1/notifikasi`)
           "created_at": "2026-11-01T10:00:00.000000Z"
         }
       ],
-      "unread_count": 1
+      "unread_count": 1,
+      "unread_notifications_count": 1
     },
     "status": 200
   }
@@ -2286,7 +2467,8 @@ Prefix Rute: `/api/v1/notifications` (dan alias `/api/v1/notifikasi`)
   {
     "message": "Jumlah notifikasi belum dibaca berhasil diambil.",
     "data": {
-      "unread_count": 1
+      "unread_count": 1,
+      "unread_notifications_count": 1
     },
     "status": 200
   }
