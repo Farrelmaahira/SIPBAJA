@@ -117,8 +117,8 @@ export const Bidang2PengadaanIndexTemplate: FC<Bidang2PengadaanIndexTemplateProp
       onSearchChange={onSearchChange}
       onSearchSubmit={onSearchSubmit}
       searchPlaceholder="Cari nomor pengadaan atau judul..."
-      onOpenFilter={onApplyFilter ? () => setIsFilterOpen(true) : undefined}
-      filterActiveCount={selectedStatuses.length}
+      onFilterStatusClick={onApplyFilter ? () => setIsFilterOpen(true) : undefined}
+      filterStatusCount={selectedStatuses.length}
       onResetFilters={() => {
         onSearchChange('');
         onApplyFilter?.([]);
