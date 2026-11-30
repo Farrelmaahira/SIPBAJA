@@ -4,9 +4,8 @@ import AppLayout from '../General/AppLayout';
 import HeroBanner from '../../organisms/HeroBanner';
 import CrudTable, { type CrudColumn } from '../../organisms/CrudTable';
 import StatusPill from '../../atoms/StatusPill';
-import TableToolbar from '../../molecules/TableToolbar';
 import TableFooter from '../../molecules/TableFooter';
-import FilterPengajuanModal, { type FilterStatusOption } from '../../organisms/FilterPengajuanModal';
+import FilterStatusToolbar, { type FilterStatusOption } from '../../molecules/FilterStatusToolbar';
 import { BIDANG2_NAV_ITEMS } from '../../../constants/bidang2Nav';
 import { formatRupiah } from '../../../utils/formatters';
 import type { Bidang2TableItem } from '../../organisms/Bidang2PermohonanTable';
@@ -112,18 +111,20 @@ export const Bidang2PengadaanIndexTemplate: FC<Bidang2PengadaanIndexTemplateProp
   ];
 
   const toolbar = (
-    <TableToolbar
+    <FilterStatusToolbar
       searchValue={searchQuery}
       onSearchChange={onSearchChange}
-      onSearchSubmit={onSearchSubmit}
       searchPlaceholder="Cari nomor pengadaan atau judul..."
-      onFilterStatusClick={onApplyFilter ? () => setIsFilterOpen(true) : undefined}
-      filterStatusCount={selectedStatuses.length}
+      selectedStatuses={selectedStatuses}
+      filterOpen={isFilterOpen}
+      onToggleFilter={setIsFilterOpen}
+      onApplyFilters={onApplyFilter ?? (() => {})}
+      options={BIDANG2_PENGADAAN_STATUS_OPTIONS}
+      statusSectionTitle="STATUS PENGADAAN"
       onResetFilters={() => {
         onSearchChange('');
         onApplyFilter?.([]);
       }}
-      total={`${pagination.total} pengadaan`}
     />
   );
 
@@ -175,16 +176,6 @@ export const Bidang2PengadaanIndexTemplate: FC<Bidang2PengadaanIndexTemplateProp
           ]}
         />
       </div>
-
-      {onApplyFilter && (
-        <FilterPengajuanModal
-          isOpen={isFilterOpen}
-          onClose={() => setIsFilterOpen(false)}
-          selectedStatuses={selectedStatuses}
-          onApply={onApplyFilter}
-          options={BIDANG2_PENGADAAN_STATUS_OPTIONS}
-        />
-      )}
     </AppLayout>
   );
 };
