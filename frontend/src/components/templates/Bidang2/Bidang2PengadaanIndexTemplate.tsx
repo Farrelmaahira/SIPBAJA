@@ -34,10 +34,10 @@ export interface Bidang2PengadaanIndexTemplateProps {
 }
 
 const BIDANG2_PENGADAAN_STATUS_OPTIONS: FilterStatusOption[] = [
-  { value: 'menunggu_review', label: 'Menunggu Review' },
-  { value: 'ditolak', label: 'Ditolak / Revisi' },
   { value: 'diproses', label: 'Diproses' },
-  { value: 'pembayaran', label: 'Pembayaran' },
+  { value: 'menunggu_approval_pembayaran', label: 'Menunggu Approval Pembayaran' },
+  { value: 'revisi', label: 'Revisi' },
+  { value: 'ditolak', label: 'Ditolak' },
   { value: 'selesai', label: 'Selesai' },
 ];
 
