@@ -224,8 +224,9 @@ class PimpinanPembayaranApiTest extends TestCase
             route('api.bidang2.pengadaan.pembayaran.review', ['pengadaan' => $this->pengadaan->id])
         );
         $resBidang2->assertOk()
-            ->assertJsonPath('success', true)
+            ->assertJsonPath('status', 200)
             ->assertJsonStructure([
+                'message',
                 'data' => [
                     'pembayaran',
                     'dokumen_tagihan',
@@ -235,6 +236,7 @@ class PimpinanPembayaranApiTest extends TestCase
                         'kontrak',
                     ],
                 ],
+                'status',
             ]);
 
         $resPpk = $this->actingAs($this->ppkUser)->getJson(

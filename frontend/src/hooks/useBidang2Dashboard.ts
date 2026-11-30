@@ -130,14 +130,14 @@ export function useBidang2Dashboard(
       const data = await bidang2Service.getDashboard(undefined, signal);
       if (data) {
         if (data.ringkasan) setRingkasan(data.ringkasan);
-        if (data.riwayatTerbaru) setRiwayatTerbaru(data.riwayatTerbaru);
-        if (data.riwayatPengadaanTerbaru) {
-          setRiwayatPengadaanTerbaru(data.riwayatPengadaanTerbaru);
+        if (data.riwayat_terbaru) setRiwayatTerbaru(data.riwayat_terbaru);
+        if (data.riwayat_pengadaan_terbaru) {
+          setRiwayatPengadaanTerbaru(data.riwayat_pengadaan_terbaru);
         }
-        if (data.statistikBulanan) setStatistikBulanan(data.statistikBulanan);
-        if (data.totalDisetujui !== undefined) setTotalDisetujui(data.totalDisetujui);
-        if (data.totalDitolak !== undefined) setTotalDitolak(data.totalDitolak);
-        if (data.tahunAktif) setTahunAktif(data.tahunAktif);
+        if (data.statistik_bulanan) setStatistikBulanan(data.statistik_bulanan);
+        if (data.total_disetujui !== undefined) setTotalDisetujui(data.total_disetujui);
+        if (data.total_ditolak !== undefined) setTotalDitolak(data.total_ditolak);
+        if (data.tahun_aktif) setTahunAktif(data.tahun_aktif);
       }
     } catch (err: unknown) {
       if (!signal?.aborted) {
@@ -170,11 +170,11 @@ export function useBidang2Dashboard(
     try {
       const data = await bidang2Service.getDashboard({ tahun });
       if (data) {
-        if (data.statistikBulanan) setStatistikBulanan(data.statistikBulanan);
-        if (data.totalDisetujui !== undefined) setTotalDisetujui(data.totalDisetujui);
-        if (data.totalDitolak !== undefined) setTotalDitolak(data.totalDitolak);
-        if (data.tahunAktif) {
-          setTahunAktif(data.tahunAktif);
+        if (data.statistik_bulanan) setStatistikBulanan(data.statistik_bulanan);
+        if (data.total_disetujui !== undefined) setTotalDisetujui(data.total_disetujui);
+        if (data.total_ditolak !== undefined) setTotalDitolak(data.total_ditolak);
+        if (data.tahun_aktif) {
+          setTahunAktif(data.tahun_aktif);
         } else {
           setTahunAktif(tahun);
         }

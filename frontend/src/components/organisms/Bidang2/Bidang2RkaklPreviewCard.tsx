@@ -1,5 +1,6 @@
 import type { FC } from 'react';
 import { FileText, Eye, Download, Loader2 } from 'lucide-react';
+import { formatIsoDate } from '../../../utils/formatDate';
 import type { Bidang2RkaklActiveDoc } from '../../../types/bidang2';
 
 export interface Bidang2RkaklPreviewCardProps {
@@ -29,7 +30,7 @@ export const Bidang2RkaklPreviewCard: FC<Bidang2RkaklPreviewCardProps> = ({
   const tahunAnggaran = document.tahun_anggaran || 2026;
   const nomorDokumen = document.nomor_dokumen || 'RKAKL-2026-003';
   const perihal = document.perihal || 'Rencana Kerja dan Anggaran';
-  const tanggal = document.tanggal || '12 Oktober 2026';
+  const tanggal = formatIsoDate(document.updated_at || document.created_at || document.tanggal);
   const totalHalaman = document.total_halaman || 24;
 
   return (

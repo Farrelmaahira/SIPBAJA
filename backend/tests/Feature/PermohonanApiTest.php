@@ -179,10 +179,14 @@ class PermohonanApiTest extends TestCase
         $bidang2 = $this->user('bidang2@pnj.ac.id');
 
         $res1 = $this->actingAs($bidang2, 'sanctum')->getJson('/api/v1/bidang-2/pengajuan');
-        $res1->assertStatus(200)->assertJsonStructure(['permohonanList', 'filters']);
+        $res1->assertStatus(200)
+            ->assertJsonPath('status', 200)
+            ->assertJsonStructure(['message', 'data', 'meta', 'links', 'filters', 'status']);
 
         $res2 = $this->actingAs($bidang2, 'sanctum')->getJson('/api/v1/bidang-2/rkakl');
-        $res2->assertStatus(200);
+        $res2->assertStatus(200)
+            ->assertJsonPath('status', 200)
+            ->assertJsonStructure(['message', 'data' => ['active_doc', 'history'], 'status']);
     }
 
     public function test_ppbj_can_list_and_view_and_manage_draft(): void

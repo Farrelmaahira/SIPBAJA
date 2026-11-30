@@ -72,27 +72,15 @@ export function useBidang2Pengajuan(): UseBidang2PengajuanReturn {
       )
       .then((res) => {
         if (!isMounted) return;
-        const listPayload = res.permohonanList;
-        if (listPayload) {
-          const dataItems = listPayload.data || [];
-          setItems(dataItems);
-          setPagination({
-            currentPage: listPayload.current_page || currentPage,
-            lastPage: listPayload.last_page || 1,
-            total: listPayload.total || dataItems.length,
-            from: listPayload.from || (dataItems.length > 0 ? 1 : 0),
-            to: listPayload.to || dataItems.length,
-          });
-        } else {
-          setItems([]);
-          setPagination({
-            currentPage: 1,
-            lastPage: 1,
-            total: 0,
-            from: 0,
-            to: 0,
-          });
-        }
+        const dataItems = res.data || [];
+        setItems(dataItems);
+        setPagination({
+          currentPage: res.meta?.current_page ?? currentPage,
+          lastPage: res.meta?.last_page ?? 1,
+          total: res.meta?.total ?? dataItems.length,
+          from: res.meta?.from ?? (dataItems.length > 0 ? 1 : 0),
+          to: res.meta?.to ?? dataItems.length,
+        });
       })
       .catch((err: unknown) => {
         if (!isMounted || controller.signal.aborted) return;

@@ -111,13 +111,19 @@ class DashboardApiTest extends TestCase
         $response = $this->actingAs($bidang2, 'sanctum')->getJson('/api/v1/bidang-2/dashboard');
 
         $response->assertStatus(200)
+            ->assertJsonPath('status', 200)
             ->assertJsonStructure([
-                'ringkasan',
-                'riwayatTerbaru',
-                'statistikBulanan',
-                'totalDisetujui',
-                'totalDitolak',
-                'tahunAktif',
+                'message',
+                'data' => [
+                    'ringkasan',
+                    'riwayat_terbaru',
+                    'riwayat_pengadaan_terbaru',
+                    'statistik_bulanan',
+                    'total_disetujui',
+                    'total_ditolak',
+                    'tahun_aktif',
+                ],
+                'status',
             ]);
     }
 

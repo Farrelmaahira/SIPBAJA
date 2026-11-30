@@ -49,7 +49,25 @@ class DashboardBidang2Service
         return Permohonan::with(['unit', 'dokumen'])
             ->orderBy('created_at', 'desc')
             ->limit($limit)
-            ->get(['id', 'unit_id', 'nomor_surat', 'judul', 'estimasi_anggaran', 'status', 'created_at', 'ringkasan_tujuan']);
+            ->get(['id', 'unit_id', 'nomor_surat', 'judul', 'estimasi_anggaran', 'status', 'created_at', 'ringkasan_tujuan'])
+            ->map(function (Permohonan $item): array {
+                return [
+                    'id' => $item->id,
+                    'unit_id' => $item->unit_id,
+                    'unit_nama' => $item->Unit?->nama ?? '-',
+                    'unit' => $item->Unit ? [
+                        'id' => $item->Unit->id,
+                        'nama' => $item->Unit->nama,
+                    ] : null,
+                    'nomor_surat' => $item->nomor_surat,
+                    'judul' => $item->judul,
+                    'estimasi_anggaran' => (int) ($item->estimasi_anggaran ?? 0),
+                    'status' => $item->status,
+                    'created_at' => $item->created_at ? Carbon::parse($item->created_at)->toIso8601String() : null,
+                    'ringkasan_tujuan' => $item->ringkasan_tujuan,
+                    'dokumen' => $item->Dokumen,
+                ];
+            });
     }
 
     /**
@@ -68,15 +86,19 @@ class DashboardBidang2Service
                     $actualStatus = $latestHistory->status_baru;
                 }
 
+                $nominal = $item->Kontrak?->nominal_kontrak !== null
+                    ? (int) $item->Kontrak->nominal_kontrak
+                    : ($item->nominal !== null ? (int) $item->nominal : null);
+
                 return [
                     'id' => $item->id,
                     'nomor_pengadaan' => sprintf('PGD-%04d', $item->id),
                     'nomor_permohonan' => $item->Permohonan?->nomor_surat ?? '-',
                     'judul' => $item->Permohonan?->judul ?? '-',
                     'unit_nama' => $item->Permohonan?->unit?->nama ?? '-',
-                    'nominal' => $item->Kontrak?->nominal_kontrak ? (float) $item->Kontrak->nominal_kontrak : null,
+                    'nominal' => $nominal,
                     'status' => $actualStatus,
-                    'created_at' => $item->created_at,
+                    'created_at' => $item->created_at ? Carbon::parse($item->created_at)->toIso8601String() : null,
                 ];
             });
     }

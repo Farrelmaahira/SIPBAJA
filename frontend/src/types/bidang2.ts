@@ -1,3 +1,5 @@
+import type { ApiEnvelope, PaginatedApiResponse } from './api';
+
 export interface Bidang2PermohonanMakItem {
   id: number | string;
   kode: string;
@@ -19,6 +21,7 @@ export interface CatatanPerencanaanData {
   pemeriksa_nama?: string | null;
   pemeriksa_peran?: string | null;
   tanggal?: string | null;
+  created_at?: string | null;
   catatan?: string | null;
   [key: string]: unknown;
 }
@@ -60,9 +63,7 @@ export interface Bidang2DetailPengajuan {
   [key: string]: unknown;
 }
 
-export interface Bidang2DetailApiResponse {
-  permohonan: Bidang2DetailPengajuan;
-}
+export type Bidang2DetailApiResponse = ApiEnvelope<Bidang2DetailPengajuan>;
 
 export interface Bidang2PengajuanListItem {
   id: number | string;
@@ -84,22 +85,34 @@ export interface Bidang2PengajuanListFilters {
   search: string;
 }
 
-export interface Bidang2PengajuanListResponse {
-  permohonanList: {
-    data: Bidang2PengajuanListItem[];
-    current_page?: number;
-    last_page?: number;
-    from?: number;
-    to?: number;
-    total?: number;
-  };
-  filters: Bidang2PengajuanListFilters;
+export type Bidang2PengajuanListResponse = PaginatedApiResponse<Bidang2PengajuanListItem> & {
+  filters?: Bidang2PengajuanListFilters;
+};
+
+export interface Bidang2PengadaanListItem {
+  id: number;
+  nomor_pengadaan: string;
+  nomor_permohonan: string;
+  judul: string;
+  unit_nama: string;
+  nominal: number;
+  status: string;
+  status_label?: string;
+  created_at?: string | null;
+  [key: string]: unknown;
 }
 
-export interface Bidang2MutationResponse {
-  message: string;
-  permohonan?: unknown;
+export interface Bidang2PengadaanListFilters {
+  search: string;
+  status: string;
+  statuses: string[];
 }
+
+export type Bidang2PengadaanListResponse = PaginatedApiResponse<Bidang2PengadaanListItem> & {
+  filters?: Bidang2PengadaanListFilters;
+};
+
+export type Bidang2MutationResponse = ApiEnvelope<unknown>;
 
 export interface Bidang2RkaklActiveDoc {
   id: number;
@@ -109,7 +122,9 @@ export interface Bidang2RkaklActiveDoc {
   tahun_anggaran: number;
   nomor_dokumen: string;
   perihal: string;
-  tanggal: string;
+  tanggal?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
   diperbarui_oleh: string;
   status: string;
   total_halaman: number;
@@ -117,10 +132,10 @@ export interface Bidang2RkaklActiveDoc {
   view_url: string;
 }
 
-export interface Bidang2RkaklApiResponse {
-  rkakl: {
-    active_doc: Bidang2RkaklActiveDoc;
-    history?: unknown[];
-  };
+export interface Bidang2RkaklData {
+  active_doc: Bidang2RkaklActiveDoc | null;
+  history: unknown[];
 }
+
+export type Bidang2RkaklApiResponse = ApiEnvelope<Bidang2RkaklData>;
 

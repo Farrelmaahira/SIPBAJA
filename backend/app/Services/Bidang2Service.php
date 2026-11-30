@@ -36,14 +36,6 @@ class Bidang2Service
             });
         }
 
-        if (! empty($filters['bulan']) && is_numeric($filters['bulan'])) {
-            $query->whereMonth('created_at', (int) $filters['bulan']);
-        }
-
-        if (! empty($filters['tahun']) && is_numeric($filters['tahun'])) {
-            $query->whereYear('created_at', (int) $filters['tahun']);
-        }
-
         $paginator = $query->orderBy('created_at', 'desc')->paginate($perPage)->withQueryString();
         $paginator->through(function (Permohonan $item) {
             $mapped = RoleStatusMapper::mapPermohonan('Bidang 2', $item);
@@ -106,12 +98,14 @@ class Bidang2Service
             ->first();
 
         $isMakDetermined = ! empty($makList);
+        $catatanPerencanaanCreatedAt = $approvalPerencanaan?->created_at
+            ? Carbon::parse($approvalPerencanaan->created_at)->toIso8601String()
+            : null;
         $catatanPerencanaan = [
             'pemeriksa_nama' => $approvalPerencanaan?->Actor?->nama ?? $approvalPerencanaan?->Actor?->name ?? null,
             'pemeriksa_peran' => $approvalPerencanaan ? 'Tim Perencanaan' : null,
-            'tanggal' => $approvalPerencanaan?->created_at
-                ? Carbon::parse($approvalPerencanaan->created_at)->translatedFormat('d F Y, H:i')
-                : null,
+            'tanggal' => $catatanPerencanaanCreatedAt,
+            'created_at' => $catatanPerencanaanCreatedAt,
             'catatan' => $approvalPerencanaan?->alasan ?? null,
         ];
 
@@ -121,9 +115,9 @@ class Bidang2Service
             'versi' => $latestRkakl ? (int) $latestRkakl->versi : 3,
             'nama_asli' => $latestRkakl?->nama_asli ?? 'RKAKL_TA_2026_Satker_Politeknik_v3.pdf',
             'updated_at' => $latestRkakl?->created_at
-                ? Carbon::parse($latestRkakl->created_at)->translatedFormat('d M Y')
-                : '12 Okt 2026',
-            'download_url' => '/api/v1/bidang-2/rkakl',
+                ? Carbon::parse($latestRkakl->created_at)->toIso8601String()
+                : null,
+            'download_url' => '/api/v1/bidang-2/rkakl/dokumen',
         ];
 
         // 5. Ambil data keputusan Bidang 2 jika sudah diputuskan
@@ -145,14 +139,14 @@ class Bidang2Service
                     'download_url' => "/api/v1/bidang-2/pengajuan/{$permohonan->id}/memo",
                 ] : null,
                 'decided_at' => $approvalBidang2->created_at
-                    ? Carbon::parse($approvalBidang2->created_at)->translatedFormat('d F Y, H:i')
+                    ? Carbon::parse($approvalBidang2->created_at)->toIso8601String()
                     : null,
             ];
         }
 
-        $tanggalPengajuan = $permohonan->created_at
-            ? Carbon::parse($permohonan->created_at)->translatedFormat('d F Y')
-            : '-';
+        $createdAtIso = $permohonan->created_at
+            ? Carbon::parse($permohonan->created_at)->toIso8601String()
+            : null;
 
         return [
             'id' => $permohonan->id,
@@ -160,11 +154,11 @@ class Bidang2Service
             'judul' => (string) ($permohonan->judul ?? '-'),
             'ringkasan_tujuan' => (string) ($permohonan->ringkasan_tujuan ?? ''),
             'unit_nama' => (string) ($permohonan->Unit?->nama ?? '-'),
-            'estimasi_anggaran' => (float) ($permohonan->estimasi_anggaran ?? 0),
+            'estimasi_anggaran' => (int) ($permohonan->estimasi_anggaran ?? 0),
             'revisi_ke' => (int) ($permohonan->revisi_ke ?? 0),
             'status' => (string) ($permohonan->status ?? 'menunggu_persetujuan'),
-            'tanggal_pengajuan' => $tanggalPengajuan,
-            'created_at' => $permohonan->created_at,
+            'tanggal_pengajuan' => $createdAtIso,
+            'created_at' => $createdAtIso,
             'is_mak_determined' => $isMakDetermined,
             'mak_list' => $makList,
             'dokumen' => $dokumenData,
@@ -204,7 +198,7 @@ class Bidang2Service
         return [
             'pemeriksa_peran' => $peranMap[(string) $penolakan->tahap] ?? (string) $penolakan->tahap,
             'diperiksa_at' => $penolakan->created_at
-                ? Carbon::parse($penolakan->created_at)->translatedFormat('d M Y, H:i')
+                ? Carbon::parse($penolakan->created_at)->toIso8601String()
                 : null,
             'alasan' => $penolakan->alasan,
         ];

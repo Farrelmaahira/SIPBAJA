@@ -41,26 +41,37 @@ class DashboardBidang2Test extends TestCase
 
         $response = $this->actingAs($user, 'sanctum')->getJson('/api/v1/bidang-2/dashboard');
 
-        $response->assertStatus(200);
-        $response->assertJson([
-            'ringkasan' => [
-                'total' => 2,
-                'menunggu_verifikasi' => 1,
-                'disetujui' => 1,
-                'ditolak' => 0,
-            ],
-            'totalDisetujui' => 1,
-            'totalDitolak' => 0,
-        ]);
-        $response->assertJsonStructure([
-            'ringkasan',
-            'riwayatTerbaru',
-            'riwayatPengadaanTerbaru',
-            'statistikBulanan',
-            'totalDisetujui',
-            'totalDitolak',
-            'tahunAktif',
-        ]);
+        $response->assertStatus(200)
+            ->assertJsonPath('status', 200)
+            ->assertJson([
+                'data' => [
+                    'ringkasan' => [
+                        'total' => 2,
+                        'menunggu_verifikasi' => 1,
+                        'disetujui' => 1,
+                        'ditolak' => 0,
+                    ],
+                    'total_disetujui' => 1,
+                    'total_ditolak' => 0,
+                ],
+            ])
+            ->assertJsonStructure([
+                'message',
+                'data' => [
+                    'ringkasan',
+                    'riwayat_terbaru',
+                    'riwayat_pengadaan_terbaru',
+                    'statistik_bulanan',
+                    'total_disetujui',
+                    'total_ditolak',
+                    'tahun_aktif',
+                ],
+                'status',
+            ]);
+
+        $firstHistory = $response->json('data.riwayat_terbaru.0');
+        $this->assertIsInt($firstHistory['estimasi_anggaran']);
+        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T/', (string) $firstHistory['created_at']);
     }
 
     public function test_bidang2_dashboard_returns_zeros_when_database_is_empty(): void
@@ -70,18 +81,21 @@ class DashboardBidang2Test extends TestCase
 
         $response = $this->actingAs($user, 'sanctum')->getJson('/api/v1/bidang-2/dashboard');
 
-        $response->assertStatus(200);
-        $response->assertJson([
-            'ringkasan' => [
-                'total' => 0,
-                'menunggu_verifikasi' => 0,
-                'disetujui' => 0,
-                'ditolak' => 0,
-            ],
-            'totalDisetujui' => 0,
-            'totalDitolak' => 0,
-            'riwayatTerbaru' => [],
-            'riwayatPengadaanTerbaru' => [],
-        ]);
+        $response->assertStatus(200)
+            ->assertJsonPath('status', 200)
+            ->assertJson([
+                'data' => [
+                    'ringkasan' => [
+                        'total' => 0,
+                        'menunggu_verifikasi' => 0,
+                        'disetujui' => 0,
+                        'ditolak' => 0,
+                    ],
+                    'total_disetujui' => 0,
+                    'total_ditolak' => 0,
+                    'riwayat_terbaru' => [],
+                    'riwayat_pengadaan_terbaru' => [],
+                ],
+            ]);
     }
 }

@@ -1,7 +1,10 @@
 import api from './api';
+import type { ApiEnvelope } from '../types/api';
 import type {
   Bidang2DetailApiResponse,
+  Bidang2DetailPengajuan,
   Bidang2PengajuanListResponse,
+  Bidang2PengadaanListResponse,
   Bidang2MutationResponse,
   Bidang2RkaklApiResponse,
 } from '../types/bidang2';
@@ -14,12 +17,12 @@ import type {
 
 export interface Bidang2DashboardData {
   ringkasan?: RingkasanBidang2;
-  riwayatTerbaru?: RiwayatTerbaruBidang2Item[];
-  riwayatPengadaanTerbaru?: RiwayatPengadaanBidang2Item[];
-  statistikBulanan?: StatistikBulananBidang2Item[];
-  totalDisetujui?: number;
-  totalDitolak?: number;
-  tahunAktif?: number;
+  riwayat_terbaru?: RiwayatTerbaruBidang2Item[];
+  riwayat_pengadaan_terbaru?: RiwayatPengadaanBidang2Item[];
+  statistik_bulanan?: StatistikBulananBidang2Item[];
+  total_disetujui?: number;
+  total_ditolak?: number;
+  tahun_aktif?: number;
 }
 
 export const bidang2Service = {
@@ -30,18 +33,18 @@ export const bidang2Service = {
     params?: { tahun?: number },
     signal?: AbortSignal
   ): Promise<Bidang2DashboardData> {
-    const response = await api.get<Bidang2DashboardData>('/v1/bidang-2/dashboard', {
+    const response = await api.get<ApiEnvelope<Bidang2DashboardData>>('/v1/bidang-2/dashboard', {
       params,
       signal,
     });
-    return response.data;
+    return response.data.data;
   },
 
   /**
    * Mengambil daftar seluruh pengajuan permohonan untuk Bidang 2 dengan filter status dan pencarian.
    */
   async getPengajuanList(
-    params?: { search?: string; status?: string; page?: number },
+    params?: { search?: string; status?: string; page?: number; per_page?: number },
     signal?: AbortSignal
   ): Promise<Bidang2PengajuanListResponse> {
     const response = await api.get<Bidang2PengajuanListResponse>(
@@ -60,12 +63,12 @@ export const bidang2Service = {
   async getPengajuanDetail(
     id: number | string,
     signal?: AbortSignal
-  ): Promise<Bidang2DetailApiResponse> {
+  ): Promise<Bidang2DetailPengajuan> {
     const response = await api.get<Bidang2DetailApiResponse>(
       `/v1/bidang-2/pengajuan/${id}`,
       { signal }
     );
-    return response.data;
+    return response.data.data;
   },
 
   /**
@@ -97,14 +100,24 @@ export const bidang2Service = {
   },
 
   /**
-   * Mengambil seluruh daftar paket pengadaan untuk Bidang 2.
+   * Mengambil seluruh daftar paket pengadaan untuk Bidang 2 dengan filter dan paginasi server-side.
    */
-  async getPengadaanList(signal?: AbortSignal): Promise<any[]> {
-    const response = await api.get<{ pengadaan: any[] }>(
+  async getPengadaanList(
+    params?: {
+      search?: string;
+      q?: string;
+      status?: string;
+      statuses?: string[];
+      page?: number;
+      per_page?: number;
+    },
+    signal?: AbortSignal
+  ): Promise<Bidang2PengadaanListResponse> {
+    const response = await api.get<Bidang2PengadaanListResponse>(
       '/v1/bidang-2/pengadaan',
-      { signal }
+      { params, signal }
     );
-    return response.data.pengadaan;
+    return response.data;
   },
 
   /**
@@ -114,11 +127,11 @@ export const bidang2Service = {
     id: number | string,
     signal?: AbortSignal
   ): Promise<any> {
-    const response = await api.get<{ detail: any }>(
+    const response = await api.get<ApiEnvelope<any>>(
       `/v1/bidang-2/pengadaan/${id}`,
       { signal }
     );
-    return response.data.detail;
+    return response.data.data;
   },
 
   /**
@@ -128,7 +141,7 @@ export const bidang2Service = {
     id: number | string,
     signal?: AbortSignal
   ): Promise<any> {
-    const response = await api.get<{ success: boolean; data: any }>(
+    const response = await api.get<ApiEnvelope<any>>(
       `/v1/bidang-2/pengadaan/${id}/pembayaran-review`,
       { signal }
     );

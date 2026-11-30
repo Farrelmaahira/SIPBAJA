@@ -1,5 +1,6 @@
 import type { FC } from 'react';
 import { Tag, User, Clock } from 'lucide-react';
+import { formatIsoDate } from '../../../utils/formatDate';
 import type {
   CatatanPerencanaanData,
   Bidang2PermohonanMakItem,
@@ -15,7 +16,9 @@ export const CatatanPerencanaanCard: FC<CatatanPerencanaanCardProps> = ({
   makList,
 }) => {
   const hasMak = Boolean(makList && makList.length > 0);
-  const tanggalCatatan = catatan?.tanggal ? ` · ${catatan.tanggal}` : '';
+  const rawDate = catatan?.created_at || catatan?.tanggal;
+  const formattedDate = rawDate ? formatIsoDate(rawDate, true) : '-';
+  const tanggalCatatan = formattedDate !== '-' ? ` · ${formattedDate}` : '';
   const headerCatatan = `${catatan?.pemeriksa_peran || 'Tim Perencanaan'}${tanggalCatatan}`;
   const isiCatatan = catatan?.catatan || 'Belum ada catatan dari Tim Perencanaan.';
 
