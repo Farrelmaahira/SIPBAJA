@@ -11,7 +11,7 @@ class RoleService
     /**
      * @param  array<int, string>  $statuses
      */
-    public function paginate(?string $q, array $statuses = []): LengthAwarePaginator
+    public function paginate(?string $q, array $statuses = [], int $perPage = 10): LengthAwarePaginator
     {
         return Role::query()
             ->withCount(['Users', 'Permissions'])
@@ -25,7 +25,7 @@ class RoleService
                 )));
             })
             ->orderBy('nama')
-            ->paginate(10)
+            ->paginate($perPage)
             ->withQueryString();
     }
 

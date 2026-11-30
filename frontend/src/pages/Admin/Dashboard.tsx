@@ -23,7 +23,7 @@ export const AdminDashboard: FC = () => {
       .getDashboard(controller.signal)
       .then((data) => {
         setStats(data.stats || []);
-        setRecentUsers(data.recentUsers || []);
+        setRecentUsers(data.recent_users || []);
       })
       .catch((error) => {
         if (axios.isCancel(error)) {

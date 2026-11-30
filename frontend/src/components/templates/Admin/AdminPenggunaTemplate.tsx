@@ -21,7 +21,7 @@ export interface UserRowItem {
   email: string;
   role?: { nama?: string };
   unit?: { nama?: string };
-  isActive?: boolean;
+  is_active?: boolean;
   status?: 'aktif' | 'nonaktif' | string;
   [key: string]: unknown;
 }
@@ -62,7 +62,7 @@ const columns: CrudColumn<UserRowItem>[] = [
     key: 'status',
     header: 'Status',
     render: (row: UserRowItem) => {
-      const active = row.isActive ?? (row.status === 'aktif');
+      const active = row.is_active ?? (row.status === 'aktif');
       return (
         <StatusPill
           status={active ? 'aktif' : 'nonaktif'}
@@ -137,7 +137,7 @@ export const AdminPenggunaTemplate: FC<AdminPenggunaTemplateProps> = ({
   const isEdit = modalMode === 'edit';
 
   const tableActions = (row: UserRowItem): CrudActionItem<UserRowItem>[] => {
-    const active = row.isActive ?? (row.status === 'aktif');
+    const active = row.is_active ?? (row.status === 'aktif');
     return [
       {
         key: 'edit',
@@ -244,7 +244,7 @@ export const AdminPenggunaTemplate: FC<AdminPenggunaTemplateProps> = ({
           open={toggleTarget !== null}
           onClose={onCancelToggle || (() => {})}
           title={
-            (toggleTarget?.isActive ?? toggleTarget?.status === 'aktif')
+            (toggleTarget?.is_active ?? toggleTarget?.status === 'aktif')
               ? 'Nonaktifkan Pengguna'
               : 'Aktifkan Pengguna'
           }
@@ -258,7 +258,7 @@ export const AdminPenggunaTemplate: FC<AdminPenggunaTemplateProps> = ({
               >
                 Batal
               </button>
-              {(toggleTarget?.isActive ?? toggleTarget?.status === 'aktif') ? (
+              {(toggleTarget?.is_active ?? toggleTarget?.status === 'aktif') ? (
                 <button
                   type="button"
                   onClick={onConfirmToggle}
@@ -281,7 +281,7 @@ export const AdminPenggunaTemplate: FC<AdminPenggunaTemplateProps> = ({
           }
         >
           <p className="text-sm text-[#5F6F6A] leading-relaxed">
-            {(toggleTarget?.isActive ?? toggleTarget?.status === 'aktif') ? (
+            {(toggleTarget?.is_active ?? toggleTarget?.status === 'aktif') ? (
               <>
                 Apakah Anda yakin ingin menonaktifkan pengguna{' '}
                 <span className="font-semibold text-[#14201C]">{toggleTarget?.nama}</span>?

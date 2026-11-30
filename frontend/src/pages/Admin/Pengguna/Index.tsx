@@ -55,21 +55,13 @@ export const PenggunaIndex: FC = () => {
   ) => {
     setIsLoading(true);
     try {
-      const data = await adminService.getUsers({ q: searchQuery, page, statuses }, signal);
+      const res = await adminService.getUsers({ q: searchQuery, page, statuses }, signal);
 
-      if (data.users?.data) {
-        setUsers(data.users.data);
-        setPaginationMeta({
-          current_page: data.users.current_page,
-          last_page: data.users.last_page,
-          total: data.users.total,
-          from: data.users.from,
-          to: data.users.to,
-        });
-      }
+      setUsers(res.data || []);
+      setPaginationMeta(res.meta);
 
-      if (data.roles) setRoles(data.roles);
-      if (data.units) setUnits(data.units);
+      if (res.roles) setRoles(res.roles);
+      if (res.units) setUnits(res.units);
     } catch (err) {
       if (axios.isCancel(err)) return;
       console.error('Failed to fetch pengguna list:', err);
@@ -134,9 +126,10 @@ export const PenggunaIndex: FC = () => {
       closeModal();
       fetchUsers();
     } catch (err: any) {
-      if (err.response?.data?.errors) {
+      const validationErrors = err.response?.data?.data?.errors ?? err.response?.data?.errors;
+      if (validationErrors) {
         const flat: Record<string, string> = {};
-        for (const [k, v] of Object.entries(err.response.data.errors)) {
+        for (const [k, v] of Object.entries(validationErrors)) {
           flat[k] = Array.isArray(v) ? (v[0] as string) : String(v);
         }
         setErrors(flat);

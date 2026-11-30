@@ -41,7 +41,7 @@ const columns: CrudColumn<MakRowItem>[] = [
     key: 'status',
     header: 'Status',
     render: (row: MakRowItem) => {
-      const active = row.isActive ?? (row.status === 'aktif');
+      const active = row.is_active ?? (row.status === 'aktif');
       return (
         <StatusPill
           status={active ? 'aktif' : 'nonaktif'}
@@ -166,7 +166,7 @@ export const AdminMakTemplate: FC<AdminMakTemplateProps> = ({
             />
           }
           actions={(row: MakRowItem) => {
-            const active = row.isActive ?? (row.status === 'aktif');
+            const active = row.is_active ?? (row.status === 'aktif');
             const items: CrudActionItem<MakRowItem>[] = [
               {
                 key: 'edit',
@@ -236,7 +236,7 @@ export const AdminMakTemplate: FC<AdminMakTemplateProps> = ({
           open={toggleTarget !== null}
           onClose={onCancelToggle}
           title={
-            (toggleTarget?.isActive ?? toggleTarget?.status === 'aktif')
+            (toggleTarget?.is_active ?? toggleTarget?.status === 'aktif')
               ? 'Nonaktifkan MAK'
               : 'Aktifkan MAK'
           }
@@ -255,14 +255,14 @@ export const AdminMakTemplate: FC<AdminMakTemplateProps> = ({
                 onClick={onConfirmToggle}
                 disabled={isToggling}
                 className={`inline-flex items-center justify-center min-h-[44px] px-4 rounded-xl text-white text-sm font-semibold transition-colors cursor-pointer ${
-                  (toggleTarget?.isActive ?? toggleTarget?.status === 'aktif')
+                  (toggleTarget?.is_active ?? toggleTarget?.status === 'aktif')
                     ? 'bg-[#E5484D] hover:bg-[#B42318]'
                     : 'bg-[#0B7A4E] hover:bg-[#09633F]'
                 }`}
               >
                 {isToggling
                   ? 'Memproses...'
-                  : (toggleTarget?.isActive ?? toggleTarget?.status === 'aktif')
+                  : (toggleTarget?.is_active ?? toggleTarget?.status === 'aktif')
                   ? 'Ya, Nonaktifkan'
                   : 'Ya, Aktifkan'}
               </button>
@@ -270,7 +270,7 @@ export const AdminMakTemplate: FC<AdminMakTemplateProps> = ({
           }
         >
           <p className="text-sm text-[#5F6F6A]">
-            {(toggleTarget?.isActive ?? toggleTarget?.status === 'aktif') ? (
+            {(toggleTarget?.is_active ?? toggleTarget?.status === 'aktif') ? (
               <>
                 Apakah Anda yakin ingin menonaktifkan MAK{' '}
                 <span className="font-semibold text-[#14201C]">{toggleTarget?.nama}</span>?

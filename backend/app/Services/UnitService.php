@@ -11,7 +11,7 @@ class UnitService
     /**
      * @param  array<int, string>  $statuses
      */
-    public function paginate(?string $q, array $statuses = []): LengthAwarePaginator
+    public function paginate(?string $q, array $statuses = [], int $perPage = 10): LengthAwarePaginator
     {
         return Unit::query()
             ->withCount('Users')
@@ -25,7 +25,7 @@ class UnitService
                 )));
             })
             ->orderBy('nama')
-            ->paginate(10)
+            ->paginate($perPage)
             ->withQueryString();
     }
 

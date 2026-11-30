@@ -11,7 +11,7 @@ class UserService
     /**
      * @param  array<int, string>  $statuses
      */
-    public function paginate(?string $q, array $statuses = []): LengthAwarePaginator
+    public function paginate(?string $q, array $statuses = [], int $perPage = 10): LengthAwarePaginator
     {
         return User::query()
             ->with(['role:id,nama', 'unit:id,nama'])
@@ -28,7 +28,7 @@ class UserService
                 )));
             })
             ->orderBy('nama')
-            ->paginate(10)
+            ->paginate($perPage)
             ->withQueryString();
     }
 
@@ -85,15 +85,20 @@ class UserService
             ->latest('id')
             ->limit($limit)
             ->get()
-            ->map(fn (User $u) => [
-                'id' => $u->id,
-                'nama' => $u->nama,
-                'email' => $u->email,
-                'role' => $u->role?->nama ?? '-',
-                'unit' => $u->unit?->nama ?? '-',
-                'status' => 'aktif',
-                'tanggal' => $u->created_at?->translatedFormat('d M Y') ?? date('d M Y'),
-            ])
+            ->map(function (User $u): array {
+                $isActive = (bool) ($u->isActive ?? true);
+
+                return [
+                    'id' => $u->id,
+                    'nama' => $u->nama,
+                    'email' => $u->email,
+                    'role' => $u->role?->nama ?? '-',
+                    'unit' => $u->unit?->nama ?? '-',
+                    'is_active' => $isActive,
+                    'status' => $isActive ? 'aktif' : 'nonaktif',
+                    'created_at' => $u->created_at?->toIso8601String(),
+                ];
+            })
             ->all();
     }
 

@@ -22,13 +22,13 @@ class DashboardAdminController extends Controller
      */
     public function __invoke(Request $request): JsonResponse
     {
-        return response()->json([
+        return $this->successResponse([
             'stats' => [
                 ['label' => 'Total Pengguna', 'value' => $this->users->count(), 'unit' => 'Akun', 'variant' => 'primary'],
                 ['label' => 'Unit Terdaftar', 'value' => $this->units->count(), 'unit' => 'Unit', 'variant' => 'info'],
                 ['label' => 'MAK Aktif', 'value' => $this->maks->count(), 'unit' => 'MAK', 'variant' => 'success'],
             ],
-            'recentUsers' => $this->users->getRecentUsers(5),
-        ]);
+            'recent_users' => $this->users->getRecentUsers(5),
+        ], 'Data dashboard admin berhasil diambil.');
     }
 }

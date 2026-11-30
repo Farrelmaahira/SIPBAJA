@@ -44,17 +44,25 @@ class DashboardApiTest extends TestCase
         $response = $this->actingAs($admin, 'sanctum')->getJson('/api/v1/admin/dashboard');
 
         $response->assertStatus(200)
+            ->assertJsonPath('status', 200)
             ->assertJsonStructure([
-                'stats',
-                'recentUsers',
+                'message',
+                'data' => [
+                    'stats',
+                    'recent_users',
+                ],
+                'status',
             ]);
 
-        $data = $response->json();
-        $this->assertCount(3, $data['stats']);
-        $this->assertEquals(User::count(), $data['stats'][0]['value']);
-        $this->assertNotEmpty($data['recentUsers']);
-        $this->assertArrayHasKey('nama', $data['recentUsers'][0]);
-        $this->assertArrayHasKey('email', $data['recentUsers'][0]);
+        $payload = $response->json('data');
+        $this->assertCount(3, $payload['stats']);
+        $this->assertEquals(User::count(), $payload['stats'][0]['value']);
+        $this->assertNotEmpty($payload['recent_users']);
+        $this->assertArrayHasKey('nama', $payload['recent_users'][0]);
+        $this->assertArrayHasKey('email', $payload['recent_users'][0]);
+        $this->assertArrayHasKey('is_active', $payload['recent_users'][0]);
+        $this->assertArrayHasKey('created_at', $payload['recent_users'][0]);
+        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T/', (string) $payload['recent_users'][0]['created_at']);
     }
 
     public function test_pemohon_can_access_pemohon_dashboard(): void

@@ -10,7 +10,7 @@ use App\Services\UnitService;
 use App\Services\UserService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Response;
+use Illuminate\Http\Request;
 
 class PenggunaController extends Controller
 {
@@ -22,19 +22,27 @@ class PenggunaController extends Controller
         private UnitService $units,
     ) {}
 
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
         $this->authorize('viewAny', User::class);
 
-        return response()->json([
-            'users' => $this->users->paginate(request('q'), (array) request('statuses', [])),
-            'roles' => $this->roles->getRoleOptions(),
-            'units' => $this->units->getUnitOptions(),
-            'filters' => [
-                'q' => request('q', ''),
-                'statuses' => (array) request('statuses', []),
+        $q = $request->query('q');
+        $statuses = (array) $request->query('statuses', []);
+        $perPage = $this->resolvePerPage($request);
+
+        return $this->paginatedResponse(
+            $this->users->paginate($q, $statuses, $perPage),
+            'Daftar pengguna berhasil diambil.',
+            fn (User $user): array => $this->mapUser($user),
+            [
+                'roles' => $this->roles->getRoleOptions(),
+                'units' => $this->units->getUnitOptions(),
+                'filters' => [
+                    'q' => (string) ($q ?? ''),
+                    'statuses' => $statuses,
+                ],
             ],
-        ]);
+        );
     }
 
     public function store(SimpanPenggunaRequest $request): JsonResponse
@@ -43,10 +51,7 @@ class PenggunaController extends Controller
 
         $user = $this->users->create($request->validated());
 
-        return response()->json([
-            'message' => 'Pengguna berhasil ditambahkan.',
-            'user' => $user,
-        ], 201);
+        return $this->createdResponse($this->mapUser($user), 'Pengguna berhasil ditambahkan.');
     }
 
     public function update(SimpanPenggunaRequest $request, User $pengguna): JsonResponse
@@ -55,10 +60,7 @@ class PenggunaController extends Controller
 
         $user = $this->users->update($pengguna, $request->validated());
 
-        return response()->json([
-            'message' => 'Pengguna berhasil diubah.',
-            'user' => $user,
-        ]);
+        return $this->successResponse($this->mapUser($user), 'Pengguna berhasil diubah.');
     }
 
     public function deactivate(User $pengguna): JsonResponse
@@ -67,10 +69,7 @@ class PenggunaController extends Controller
 
         $this->users->deactivate($pengguna->id);
 
-        return response()->json([
-            'message' => 'Pengguna berhasil dinonaktifkan.',
-            'user' => $pengguna->fresh(),
-        ]);
+        return $this->successResponse($this->mapUser($pengguna->fresh()), 'Pengguna berhasil dinonaktifkan.');
     }
 
     public function activate(User $pengguna): JsonResponse
@@ -79,10 +78,7 @@ class PenggunaController extends Controller
 
         $this->users->activate($pengguna->id);
 
-        return response()->json([
-            'message' => 'Pengguna berhasil diaktifkan.',
-            'user' => $pengguna->fresh(),
-        ]);
+        return $this->successResponse($this->mapUser($pengguna->fresh()), 'Pengguna berhasil diaktifkan.');
     }
 
     public function toggleStatus(User $pengguna): JsonResponse
@@ -98,18 +94,46 @@ class PenggunaController extends Controller
         $fresh = $pengguna->fresh();
         $statusText = ! $fresh->isActive ? 'dinonaktifkan' : 'diaktifkan';
 
-        return response()->json([
-            'message' => "Pengguna berhasil {$statusText}.",
-            'user' => $fresh,
-        ]);
+        return $this->successResponse($this->mapUser($fresh), "Pengguna berhasil {$statusText}.");
     }
 
-    public function destroy(User $pengguna): Response
+    public function destroy(User $pengguna): JsonResponse
     {
         $this->authorize('delete', $pengguna);
 
         $this->users->delete($pengguna);
 
-        return response()->noContent();
+        return $this->deletedResponse('Pengguna berhasil dihapus.');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function mapUser(User $user): array
+    {
+        $user->loadMissing(['role:id,nama', 'unit:id,nama']);
+        $isActive = (bool) ($user->isActive ?? true);
+
+        return [
+            'id' => $user->id,
+            'nama' => $user->nama,
+            'email' => $user->email,
+            'role_id' => $user->role_id,
+            'role_nama' => $user->role?->nama,
+            'role' => $user->role ? [
+                'id' => $user->role->id,
+                'nama' => $user->role->nama,
+            ] : null,
+            'unit_id' => $user->unit_id,
+            'unit_nama' => $user->unit?->nama,
+            'unit' => $user->unit ? [
+                'id' => $user->unit->id,
+                'nama' => $user->unit->nama,
+            ] : null,
+            'is_active' => $isActive,
+            'status' => $isActive ? 'aktif' : 'nonaktif',
+            'created_at' => $user->created_at?->toIso8601String(),
+            'updated_at' => $user->updated_at?->toIso8601String(),
+        ];
     }
 }
