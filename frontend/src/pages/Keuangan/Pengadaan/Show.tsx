@@ -5,6 +5,8 @@ import { useAuth } from '../../../hooks/useAuth';
 import keuanganService from '../../../services/keuanganService';
 import KeuanganPengadaanShowTemplate from '../../../components/templates/Keuangan/KeuanganPengadaanShowTemplate';
 import api from '../../../services/api';
+import { toDateInputValue } from '../../../utils/formatDate';
+import { extractServerErrors } from '../../../utils/fileValidation';
 import type {
   KeuanganPengadaanDetail,
   KeuanganDokumenItem,
@@ -42,11 +44,12 @@ export const KeuanganPengadaanShow: FC = () => {
   const [previewDocName, setPreviewDocName] = useState<string | null>(null);
 
   const handleStartEdit = () => {
+    const defaultTanggal = toDateInputValue(detail?.pembayaran?.tanggal_pembayaran);
     if (detail?.pembayaran?.dokumen_bukti_bayar && detail.pembayaran.dokumen_bukti_bayar.length > 0) {
       setBuktiBayarItems(
         detail.pembayaran.dokumen_bukti_bayar.map((doc, idx) => ({
           id: `existing-${doc.id || idx}`,
-          tanggal_pembayaran: doc.tanggal_pembayaran || detail.pembayaran?.tanggal_pembayaran || '',
+          tanggal_pembayaran: toDateInputValue(doc.tanggal_pembayaran) || defaultTanggal,
           file: null,
           existing_file: doc,
         }))
@@ -55,7 +58,7 @@ export const KeuanganPengadaanShow: FC = () => {
       setBuktiBayarItems([
         {
           id: 'item-1',
-          tanggal_pembayaran: detail?.pembayaran?.tanggal_pembayaran || '',
+          tanggal_pembayaran: defaultTanggal,
           file: null,
         },
       ]);
@@ -67,7 +70,13 @@ export const KeuanganPengadaanShow: FC = () => {
     setIsEditing(false);
     searchParams.delete('edit');
     setSearchParams(searchParams, { replace: true });
-    setBuktiBayarItems([{ id: 'item-1', tanggal_pembayaran: detail?.pembayaran?.tanggal_pembayaran || '', file: null }]);
+    setBuktiBayarItems([
+      {
+        id: 'item-1',
+        tanggal_pembayaran: toDateInputValue(detail?.pembayaran?.tanggal_pembayaran),
+        file: null,
+      },
+    ]);
   };
 
   const fetchDetail = async (signal?: AbortSignal) => {
@@ -77,22 +86,23 @@ export const KeuanganPengadaanShow: FC = () => {
       const data = await keuanganService.getPengadaanDetail(id, signal);
       setDetail(data);
 
+      const defaultTanggal = toDateInputValue(data.pembayaran?.tanggal_pembayaran);
       if (searchParams.get('edit') === 'true') {
         if (data.pembayaran?.dokumen_bukti_bayar && data.pembayaran.dokumen_bukti_bayar.length > 0) {
           setBuktiBayarItems(
             data.pembayaran.dokumen_bukti_bayar.map((doc, idx) => ({
               id: `existing-${doc.id || idx}`,
-              tanggal_pembayaran: doc.tanggal_pembayaran || data.pembayaran?.tanggal_pembayaran || '',
+              tanggal_pembayaran: toDateInputValue(doc.tanggal_pembayaran) || defaultTanggal,
               file: null,
               existing_file: doc,
             }))
           );
         }
         setIsEditing(true);
-      } else if (data.pembayaran?.tanggal_pembayaran) {
+      } else if (defaultTanggal) {
         setBuktiBayarItems((prev) => {
           if (prev.length === 1 && !prev[0].tanggal_pembayaran && !prev[0].file) {
-            return [{ ...prev[0], tanggal_pembayaran: data.pembayaran?.tanggal_pembayaran || '' }];
+            return [{ ...prev[0], tanggal_pembayaran: defaultTanggal }];
           }
           return prev;
         });
@@ -261,13 +271,10 @@ export const KeuanganPengadaanShow: FC = () => {
       });
     } catch (err: unknown) {
       console.error('Failed to submit bukti pembayaran:', err);
-      const errorMsg =
-        axios.isAxiosError(err) && err.response?.data?.message
-          ? err.response.data.message
-          : 'Gagal mengunggah bukti pembayaran. Silakan periksa berkas dan coba lagi.';
+      const { message } = extractServerErrors(err);
       setToast({
         type: 'error',
-        message: errorMsg,
+        message: message || 'Gagal mengunggah bukti pembayaran. Silakan periksa berkas dan coba lagi.',
       });
     } finally {
       setIsSubmitting(false);

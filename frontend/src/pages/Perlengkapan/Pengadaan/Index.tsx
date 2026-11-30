@@ -36,11 +36,11 @@ export const PerlengkapanPengadaanIndex: FC = () => {
       );
 
       setItems(response.data || []);
-      setTotal(response.total || 0);
-      setCurrentPage(response.current_page || 1);
-      setLastPage(response.last_page || 1);
-      setFrom(response.from || 0);
-      setTo(response.to || 0);
+      setTotal(response.meta.total || 0);
+      setCurrentPage(response.meta.current_page || 1);
+      setLastPage(response.meta.last_page || 1);
+      setFrom(response.meta.from || 0);
+      setTo(response.meta.to || 0);
     } catch (err: unknown) {
       if (signal?.aborted) return;
       console.error('Failed to fetch Perlengkapan pengadaan list:', err);

@@ -243,7 +243,16 @@ class DashboardApiTest extends TestCase
 
         $response = $this->actingAs($keuangan, 'sanctum')->getJson('/api/v1/keuangan/dashboard');
 
-        $response->assertStatus(200);
+        $response->assertStatus(200)
+            ->assertJsonPath('status', 200)
+            ->assertJsonStructure([
+                'message',
+                'data' => [
+                    'summary' => ['total_menunggu_pembayaran'],
+                    'pengadaan_menunggu_pembayaran',
+                ],
+                'status',
+            ]);
     }
 
     public function test_perlengkapan_can_access_perlengkapan_dashboard(): void
@@ -252,7 +261,16 @@ class DashboardApiTest extends TestCase
 
         $response = $this->actingAs($perlengkapan, 'sanctum')->getJson('/api/v1/perlengkapan/dashboard');
 
-        $response->assertStatus(200);
+        $response->assertStatus(200)
+            ->assertJsonPath('status', 200)
+            ->assertJsonStructure([
+                'message',
+                'data' => [
+                    'summary' => ['total_pengadaan_masuk'],
+                    'pengadaan_masuk',
+                ],
+                'status',
+            ]);
     }
 
     public function test_pemohon_forbidden_from_admin_dashboard(): void

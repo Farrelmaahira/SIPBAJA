@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\SimpanPenerimaanBarangRequest;
 use App\Models\Dokumen;
 use App\Services\PerlengkapanService;
+use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -14,6 +15,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PengadaanPerlengkapanController extends Controller
 {
+    use ApiResponse;
+
     public function __construct(
         private readonly PerlengkapanService $perlengkapanService,
     ) {}
@@ -31,11 +34,11 @@ class PengadaanPerlengkapanController extends Controller
         ];
 
         $page = max($request->integer('page', 1), 1);
-        $perPage = max($request->integer('per_page', 10), 1);
+        $perPage = $this->resolvePerPage($request, 10, 100);
 
-        $result = $this->perlengkapanService->getPengadaanList($filters, $page, $perPage);
+        $paginator = $this->perlengkapanService->getPengadaanList($filters, $page, $perPage);
 
-        return response()->json($result);
+        return $this->paginatedResponse($paginator, 'Daftar pengadaan perlengkapan berhasil diambil.');
     }
 
     /**
@@ -45,7 +48,7 @@ class PengadaanPerlengkapanController extends Controller
     {
         $data = $this->perlengkapanService->getPengadaanDetail($pengadaan);
 
-        return response()->json($data);
+        return $this->successResponse($data, 'Detail pengadaan perlengkapan berhasil diambil.');
     }
 
     /**
@@ -65,7 +68,7 @@ class PengadaanPerlengkapanController extends Controller
             $request->user()
         );
 
-        return response()->json($result, 201);
+        return $this->createdResponse($result, 'Dokumen barang/jasa dan dokumentasi fisik serah terima berhasil disimpan.');
     }
 
     /**
@@ -75,76 +78,48 @@ class PengadaanPerlengkapanController extends Controller
     {
         $disposition = $request->query('disposition') === 'inline' ? 'inline' : 'attachment';
 
-        if (is_numeric($dokumenId)) {
-            $dokumen = Dokumen::find((int) $dokumenId);
-            if ($dokumen) {
-                $path = $dokumen->ref_type === 'penerimaan_barang'
-                    ? "dokumen/penerimaan/{$dokumen->nama_hash}"
-                    : ($dokumen->ref_type === 'kontrak' ? "dokumen/kontrak/{$dokumen->nama_hash}" : "dokumen/pengadaan/{$dokumen->nama_hash}");
+        if (! is_numeric($dokumenId)) {
+            return $this->errorResponse('Dokumen tidak ditemukan.', 404);
+        }
 
-                if (Storage::disk('local')->exists($path)) {
-                    $fullPath = Storage::disk('local')->path($path);
+        $dokumen = Dokumen::find((int) $dokumenId);
+        if (! $dokumen) {
+            return $this->errorResponse('Dokumen tidak ditemukan.', 404);
+        }
 
-                    if ($disposition === 'inline') {
-                        return response()->file(
-                            $fullPath,
-                            [
-                                'Content-Type' => $dokumen->mime_type ?: 'application/pdf',
-                                'Content-Disposition' => 'inline; filename="'.($dokumen->nama_asli ?: 'dokumen.pdf').'"',
-                            ]
-                        );
-                    }
+        $possiblePaths = [
+            $dokumen->nama_hash,
+            $dokumen->ref_type === 'penerimaan_barang' ? "dokumen/penerimaan/{$dokumen->nama_hash}" : null,
+            $dokumen->ref_type === 'kontrak' ? "dokumen/kontrak/{$dokumen->nama_hash}" : null,
+            "dokumen/pengadaan/{$dokumen->nama_hash}",
+            "dokumen/permohonan/{$dokumen->nama_hash}",
+            "dokumen/penerimaan/{$dokumen->nama_hash}",
+        ];
 
-                    return Storage::disk('local')->download(
-                        $path,
-                        $dokumen->nama_asli ?: 'dokumen.pdf',
+        foreach (array_filter($possiblePaths) as $path) {
+            if (Storage::disk('local')->exists($path)) {
+                $fullPath = Storage::disk('local')->path($path);
+
+                if ($disposition === 'inline') {
+                    return response()->file(
+                        $fullPath,
                         [
                             'Content-Type' => $dokumen->mime_type ?: 'application/pdf',
+                            'Content-Disposition' => 'inline; filename="'.($dokumen->nama_asli ?: 'dokumen.pdf').'"',
                         ]
                     );
                 }
+
+                return Storage::disk('local')->download(
+                    $path,
+                    $dokumen->nama_asli ?: 'dokumen.pdf',
+                    [
+                        'Content-Type' => $dokumen->mime_type ?: 'application/pdf',
+                    ]
+                );
             }
         }
 
-        // Fallback untuk mock sample document atau dokumentasi foto
-        $namaFile = $request->query('nama', 'dokumen_pengadaan.pdf');
-        $ext = strtolower(pathinfo($namaFile, PATHINFO_EXTENSION));
-
-        if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true) || str_contains((string) $dokumenId, 'foto')) {
-            $mimeType = match ($ext) {
-                'png' => 'image/png',
-                'webp' => 'image/webp',
-                default => 'image/jpeg',
-            };
-
-            // Sample image 1x1 data URI decoded untuk mockup foto
-            $imageContent = $mimeType === 'image/png'
-                ? base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==')
-                : base64_decode('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=');
-
-            return response()->streamDownload(
-                function () use ($imageContent) {
-                    echo $imageContent;
-                },
-                $namaFile,
-                [
-                    'Content-Type' => $mimeType,
-                ],
-                $disposition
-            );
-        }
-
-        $pdfContent = "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/MediaBox[0 0 612 792]/Parent 2 0 R/Resources<<>>>>endobj\nxref\n0 4\n0000000000 65535 f \n0000000009 00000 n \n0000000052 00000 n \n0000000102 00000 n \ntrailer<</Size 4/Root 1 0 R>>\nstartxref\n178\n%%EOF\n";
-
-        return response()->streamDownload(
-            function () use ($pdfContent) {
-                echo $pdfContent;
-            },
-            $namaFile,
-            [
-                'Content-Type' => 'application/pdf',
-            ],
-            $disposition
-        );
+        return $this->errorResponse('Dokumen tidak ditemukan.', 404);
     }
 }

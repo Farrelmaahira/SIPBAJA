@@ -28,6 +28,7 @@ import DocumentPreviewModal from '../../organisms/DocumentPreviewModal';
 import KonfirmasiPenerimaanModal from '../../organisms/Perlengkapan/KonfirmasiPenerimaanModal';
 import { PERLENGKAPAN_NAV_ITEMS } from '../../../constants/perlengkapanNav';
 import { formatRupiah } from '../../../utils/formatters';
+import { formatIsoDate } from '../../../utils/formatDate';
 import type {
   PerlengkapanPengadaanDetail,
   PerlengkapanDokumenItem,
@@ -222,7 +223,7 @@ export const PerlengkapanPengadaanShowTemplate: FC<PerlengkapanPengadaanShowTemp
                 />
               </div>
               <p className="text-xs sm:text-sm text-[#E4F6EC] mt-2 font-medium">
-                Nomor {detail?.nomor_pengadaan || 'PGD-2027-0001'} &bull; Diajukan {detail?.tanggal_pengajuan || '04 Maret 2027'}
+                Nomor {detail?.nomor_pengadaan || '-'} &bull; Diajukan {formatIsoDate(detail?.tanggal_pengajuan)}
               </p>
             </div>
 
@@ -330,7 +331,7 @@ export const PerlengkapanPengadaanShowTemplate: FC<PerlengkapanPengadaanShowTemp
             <div className="mt-4 pt-5 border-t border-[#F0F4F2] space-y-3">
               {timelineItems.map((t, idx) => (
                 <div key={idx} className="flex items-start gap-4 text-xs">
-                  <span className="font-mono text-[#5F6F6A] w-28 shrink-0">{t.tanggal}</span>
+                  <span className="font-mono text-[#5F6F6A] w-32 shrink-0">{formatIsoDate(t.tanggal, true)}</span>
                   <div className="flex flex-col items-center pt-1 shrink-0">
                     <span
                       className={`w-2.5 h-2.5 rounded-full ${
@@ -376,7 +377,7 @@ export const PerlengkapanPengadaanShowTemplate: FC<PerlengkapanPengadaanShowTemp
                   <div className="min-w-0">
                     <p className="text-[11px] font-medium text-[#8A9A95]">Nomor Pengadaan</p>
                     <p className="text-xs sm:text-sm font-bold text-[#14201C] mt-0.5 truncate">
-                      {detail?.nomor_pengadaan || 'PGD-2027-0001'}
+                      {detail?.nomor_pengadaan || '-'}
                     </p>
                   </div>
                 </div>
@@ -389,7 +390,7 @@ export const PerlengkapanPengadaanShowTemplate: FC<PerlengkapanPengadaanShowTemp
                   <div className="min-w-0">
                     <p className="text-[11px] font-medium text-[#8A9A95]">Tanggal Pengajuan</p>
                     <p className="text-xs sm:text-sm font-bold text-[#14201C] mt-0.5 truncate">
-                      {detail?.tanggal_pengajuan || '04 Maret 2027'}
+                      {formatIsoDate(detail?.tanggal_pengajuan)}
                     </p>
                   </div>
                 </div>

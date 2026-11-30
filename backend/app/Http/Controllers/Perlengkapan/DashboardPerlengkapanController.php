@@ -4,11 +4,14 @@ namespace App\Http\Controllers\Perlengkapan;
 
 use App\Http\Controllers\Controller;
 use App\Services\PerlengkapanService;
+use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class DashboardPerlengkapanController extends Controller
 {
+    use ApiResponse;
+
     public function __construct(
         private readonly PerlengkapanService $perlengkapanService,
     ) {}
@@ -20,6 +23,6 @@ class DashboardPerlengkapanController extends Controller
     {
         $data = $this->perlengkapanService->getDashboardData();
 
-        return response()->json($data);
+        return $this->successResponse($data, 'Data dashboard perlengkapan berhasil diambil.');
     }
 }

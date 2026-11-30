@@ -43,33 +43,8 @@ export const PerlengkapanPengadaanEdit: FC = () => {
       const data = await perlengkapanService.getPengadaanDetail(id, signal);
       setDetail(data);
 
-      if (data.penerimaan?.dokumen_barang) {
-        setExistingDokumenBarang(data.penerimaan.dokumen_barang);
-      } else {
-        setExistingDokumenBarang([
-          {
-            id: 'bast-fallback',
-            nama: `BAST_Serah_Terima_${data.nomor_pengadaan || 'Pengadaan'}.pdf`,
-            tipe: 'PDF',
-            ukuran: '2.4 MB',
-            url: `/api/v1/perlengkapan/pengadaan/${data.id || 1}/dokumen/bast`,
-          },
-        ]);
-      }
-
-      if (data.penerimaan?.dokumentasi_foto) {
-        setExistingDokumentasiFoto(data.penerimaan.dokumentasi_foto);
-      } else {
-        setExistingDokumentasiFoto([
-          {
-            id: 'foto-fallback-1',
-            nama: 'Dokumentasi_Fisik_Barang_1.jpg',
-            tipe: 'JPG',
-            ukuran: '1.8 MB',
-            url: `/api/v1/perlengkapan/pengadaan/${data.id || 1}/dokumen/foto-1`,
-          },
-        ]);
-      }
+      setExistingDokumenBarang(data.penerimaan?.dokumen_barang ?? []);
+      setExistingDokumentasiFoto(data.penerimaan?.dokumentasi_foto ?? []);
     } catch (err: unknown) {
       if (axios.isCancel(err) || signal?.aborted) return;
       console.error('Failed to fetch Perlengkapan pengadaan detail for edit:', err);

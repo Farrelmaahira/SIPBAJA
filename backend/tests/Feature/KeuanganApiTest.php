@@ -2,10 +2,20 @@
 
 namespace Tests\Feature;
 
+use App\Models\JenisPengadaan;
+use App\Models\Kontrak;
+use App\Models\LevelPengadaan;
+use App\Models\Mak;
+use App\Models\MetodePengadaan;
+use App\Models\Pembayaran;
 use App\Models\Pengadaan;
+use App\Models\Permohonan;
+use App\Models\PermohonanMak;
+use App\Models\RencanaPembayaran;
+use App\Models\StatusHistory;
+use App\Models\Unit;
 use App\Models\User;
 use Database\Seeders\MasterDataSeeder;
-use Database\Seeders\PermohonanPengadaanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -18,10 +28,7 @@ class KeuanganApiTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed([
-            MasterDataSeeder::class,
-            PermohonanPengadaanSeeder::class,
-        ]);
+        $this->seed(MasterDataSeeder::class);
     }
 
     private function keuanganUser(): User
@@ -34,6 +41,89 @@ class KeuanganApiTest extends TestCase
         return User::where('email', 'jurusan@pnj.ac.id')->firstOrFail();
     }
 
+    private function ppkUser(): User
+    {
+        return User::where('email', 'ppk.blufisik@pnj.ac.id')->first()
+            ?? User::where('email', 'pp@pnj.ac.id')->firstOrFail();
+    }
+
+    private function createPengadaanWithKontrak(array $overrides = []): Pengadaan
+    {
+        $pemohon = $this->pemohonUser();
+        $ppk = $this->ppkUser();
+        $unit = Unit::firstOrFail();
+        $mak = Mak::firstOrFail();
+        $jenis = JenisPengadaan::firstOrFail();
+        $metode = MetodePengadaan::firstOrFail();
+        $level = LevelPengadaan::firstOrFail();
+
+        $permohonan = Permohonan::create([
+            'unit_id' => $pemohon->unit_id ?? $unit->id,
+            'created_by' => $pemohon->id,
+            'nomor_surat' => $overrides['nomor_surat'] ?? '111-FFF-'.uniqid(),
+            'judul' => $overrides['judul'] ?? 'Pengadaan Komputer Keuangan',
+            'ringkasan_tujuan' => 'Pengadaan operasional',
+            'estimasi_anggaran' => $overrides['estimasi'] ?? 100000000,
+            'revisi_ke' => 0,
+            'status' => 'disetujui',
+        ]);
+
+        $pMak = PermohonanMak::create([
+            'permohonan_id' => $permohonan->id,
+            'mak_id' => $mak->id,
+            'ditentukan_oleh' => $ppk->id,
+        ]);
+
+        $pengadaan = Pengadaan::create([
+            'permohonan_id' => $permohonan->id,
+            'permohonan_mak_id' => $pMak->id,
+            'jenis_id' => $jenis->id,
+            'metode_id' => $metode->id,
+            'level_id' => $level->id,
+            'ppk_id' => $ppk->id,
+            'nominal' => $overrides['nominal'] ?? 98500000,
+            'status' => $overrides['status'] ?? 'berjalan',
+        ]);
+
+        $kontrak = Kontrak::create([
+            'pengadaan_id' => $pengadaan->id,
+            'tipe' => 'SPK',
+            'nomor' => $overrides['nomor_kontrak'] ?? 'PGD-2027-'.$pengadaan->id,
+            'tanggal' => now()->toDateString(),
+            'vendor_nama' => 'PT PNJ PPBJ JAYA ABADI',
+            'nominal_kontrak' => array_key_exists('nominal_kontrak', $overrides)
+                ? $overrides['nominal_kontrak']
+                : 98500000,
+        ]);
+
+        if (! empty($overrides['with_pembayaran'])) {
+            $rencana = RencanaPembayaran::create([
+                'kontrak_id' => $kontrak->id,
+                'nominal_rencana' => $overrides['nominal'] ?? 98500000,
+                'tanggal_jatuh_tempo' => '2027-03-18',
+                'status' => $overrides['pembayaran_status'] ?? 'menunggu_keuangan',
+            ]);
+
+            Pembayaran::create([
+                'rencana_pembayaran_id' => $rencana->id,
+                'nominal' => $overrides['nominal'] ?? 98500000,
+                'revisi_ke' => 0,
+                'status' => $overrides['pembayaran_status'] ?? 'menunggu_keuangan',
+            ]);
+        }
+
+        StatusHistory::create([
+            'ref_type' => 'pengadaan',
+            'ref_id' => $pengadaan->id,
+            'status_lama' => 'draft',
+            'status_baru' => $pengadaan->status,
+            'actor_id' => $ppk->id,
+            'created_at' => now(),
+        ]);
+
+        return $pengadaan->fresh(['Permohonan.Unit', 'Kontrak.RencanaPembayaran.Pembayaran']);
+    }
+
     public function test_unauthenticated_cannot_access_keuangan_endpoints(): void
     {
         $this->getJson('/api/v1/keuangan/dashboard')->assertStatus(401);
@@ -43,219 +133,248 @@ class KeuanganApiTest extends TestCase
 
     public function test_non_keuangan_cannot_access_keuangan_dashboard(): void
     {
-        $response = $this->actingAs($this->pemohonUser(), 'sanctum')
-            ->getJson('/api/v1/keuangan/dashboard');
-
-        $response->assertStatus(403);
+        $this->actingAs($this->pemohonUser(), 'sanctum')
+            ->getJson('/api/v1/keuangan/dashboard')
+            ->assertStatus(403)
+            ->assertJsonPath('status', 403);
     }
 
-    public function test_keuangan_can_access_dashboard_and_reads_from_database(): void
+    public function test_dashboard_returns_empty_when_database_is_empty(): void
     {
         $response = $this->actingAs($this->keuanganUser(), 'sanctum')
             ->getJson('/api/v1/keuangan/dashboard');
 
-        $response->assertStatus(200);
-
-        $json = $response->json();
-        $this->assertArrayHasKey('summary', $json);
-        $this->assertArrayHasKey('total_menunggu_pembayaran', $json['summary']);
-        $this->assertGreaterThanOrEqual(6, $json['summary']['total_menunggu_pembayaran']);
-
-        $this->assertArrayHasKey('pengadaan_menunggu_pembayaran', $json);
-        $this->assertIsArray($json['pengadaan_menunggu_pembayaran']);
-        $this->assertNotEmpty($json['pengadaan_menunggu_pembayaran']);
-
-        $firstItem = $json['pengadaan_menunggu_pembayaran'][0];
-        $this->assertArrayHasKey('id', $firstItem);
-        $this->assertArrayHasKey('nomor_pengadaan', $firstItem);
-        $this->assertArrayHasKey('nomor_permohonan', $firstItem);
-        $this->assertArrayHasKey('judul', $firstItem);
-        $this->assertArrayHasKey('diajukan_oleh', $firstItem);
-        $this->assertArrayHasKey('nilai_pengajuan', $firstItem);
-        $this->assertArrayHasKey('status', $firstItem);
-        $this->assertArrayHasKey('status_label', $firstItem);
+        $response->assertStatus(200)
+            ->assertJsonPath('status', 200)
+            ->assertJsonPath('data.summary.total_menunggu_pembayaran', 0)
+            ->assertJsonPath('data.pengadaan_menunggu_pembayaran', [])
+            ->assertJsonStructure([
+                'message',
+                'data' => [
+                    'summary' => ['total_menunggu_pembayaran'],
+                    'pengadaan_menunggu_pembayaran',
+                ],
+                'status',
+            ]);
     }
 
-    public function test_keuangan_can_access_profil(): void
+    public function test_dashboard_reads_real_database_records_with_int_nominals(): void
+    {
+        $pengadaan = $this->createPengadaanWithKontrak([
+            'nominal' => 45000000,
+            'with_pembayaran' => true,
+        ]);
+
+        $response = $this->actingAs($this->keuanganUser(), 'sanctum')
+            ->getJson('/api/v1/keuangan/dashboard');
+
+        $response->assertStatus(200)
+            ->assertJsonPath('status', 200)
+            ->assertJsonPath('data.summary.total_menunggu_pembayaran', 1);
+
+        $firstItem = $response->json('data.pengadaan_menunggu_pembayaran.0');
+        $this->assertSame($pengadaan->id, $firstItem['id']);
+        $this->assertIsInt($firstItem['nilai_pengajuan']);
+        $this->assertSame(45000000, $firstItem['nilai_pengajuan']);
+    }
+
+    public function test_pengadaan_list_returns_empty_paginator_when_database_is_empty(): void
     {
         $response = $this->actingAs($this->keuanganUser(), 'sanctum')
-            ->getJson('/api/v1/keuangan/profil');
+            ->getJson('/api/v1/keuangan/pengadaan');
 
-        $response->assertStatus(200);
-        $this->assertEquals('keuangan@pnj.ac.id', $response->json('user.email'));
+        $response->assertStatus(200)
+            ->assertJsonPath('status', 200)
+            ->assertJsonPath('data', [])
+            ->assertJsonPath('meta.total', 0)
+            ->assertJsonStructure([
+                'message',
+                'data',
+                'meta' => ['current_page', 'per_page', 'total', 'last_page', 'from', 'to'],
+                'links' => ['first', 'prev', 'next', 'last'],
+                'status',
+            ]);
     }
 
-    public function test_keuangan_can_access_pengadaan_list_with_pagination(): void
+    public function test_pengadaan_list_clamps_per_page_to_100(): void
     {
+        $this->createPengadaanWithKontrak();
+
         $response = $this->actingAs($this->keuanganUser(), 'sanctum')
-            ->getJson('/api/v1/keuangan/pengadaan?page=1&per_page=10');
+            ->getJson('/api/v1/keuangan/pengadaan?per_page=250');
 
-        $response->assertStatus(200);
-
-        $json = $response->json();
-        $this->assertArrayHasKey('data', $json);
-        $this->assertArrayHasKey('total', $json);
-        $this->assertArrayHasKey('current_page', $json);
-        $this->assertArrayHasKey('last_page', $json);
-        $this->assertGreaterThanOrEqual(10, $json['total']);
-        $this->assertCount(10, $json['data']);
+        $response->assertStatus(200)
+            ->assertJsonPath('status', 200)
+            ->assertJsonPath('meta.per_page', 100)
+            ->assertJsonPath('meta.total', 1);
     }
 
-    public function test_keuangan_can_search_pengadaan_list(): void
+    public function test_pengadaan_list_supports_search_and_status_filter(): void
     {
-        $response = $this->actingAs($this->keuanganUser(), 'sanctum')
-            ->getJson('/api/v1/keuangan/pengadaan?search=Komputer');
+        $this->createPengadaanWithKontrak(['judul' => 'Pengadaan Laptop Asus', 'status' => 'berjalan']);
+        $this->createPengadaanWithKontrak(['judul' => 'Pengadaan Meja Rapat', 'status' => 'selesai']);
 
-        $response->assertStatus(200);
-        $json = $response->json();
-        $this->assertGreaterThanOrEqual(1, $json['total']);
-        $this->assertStringContainsString('Komputer', $json['data'][0]['judul']);
-    }
+        $searchRes = $this->actingAs($this->keuanganUser(), 'sanctum')
+            ->getJson('/api/v1/keuangan/pengadaan?search=Laptop');
 
-    public function test_keuangan_can_filter_pengadaan_list_by_status(): void
-    {
-        // Filter status Selesai
-        $responseSelesai = $this->actingAs($this->keuanganUser(), 'sanctum')
+        $searchRes->assertStatus(200)
+            ->assertJsonPath('status', 200)
+            ->assertJsonPath('meta.total', 1);
+        $this->assertStringContainsString('Laptop', $searchRes->json('data.0.judul'));
+
+        $selesaiRes = $this->actingAs($this->keuanganUser(), 'sanctum')
             ->getJson('/api/v1/keuangan/pengadaan?status=selesai');
 
-        $responseSelesai->assertStatus(200);
-        $jsonSelesai = $responseSelesai->json();
-        $this->assertGreaterThanOrEqual(1, $jsonSelesai['total']);
-        foreach ($jsonSelesai['data'] as $item) {
-            $this->assertEquals('selesai', $item['status']);
-        }
-
-        // Filter status Menunggu Dokumentasi
-        $responseMenunggu = $this->actingAs($this->keuanganUser(), 'sanctum')
-            ->getJson('/api/v1/keuangan/pengadaan?status=menunggu_dokumentasi');
-
-        $responseMenunggu->assertStatus(200);
-        $jsonMenunggu = $responseMenunggu->json();
-        $this->assertGreaterThanOrEqual(1, $jsonMenunggu['total']);
-        foreach ($jsonMenunggu['data'] as $item) {
-            $this->assertEquals('menunggu_dokumentasi', $item['status']);
-        }
+        $selesaiRes->assertStatus(200)
+            ->assertJsonPath('status', 200)
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.status', 'selesai');
     }
 
-    public function test_keuangan_can_view_pengadaan_detail(): void
+    public function test_pengadaan_detail_returns_404_for_missing_id(): void
     {
-        $pengadaan = Pengadaan::with(['Permohonan.Unit', 'Kontrak', 'PermohonanMak.Mak.Ppk'])->findOrFail(1);
+        $response = $this->actingAs($this->keuanganUser(), 'sanctum')
+            ->getJson('/api/v1/keuangan/pengadaan/99999');
+
+        $response->assertStatus(404)
+            ->assertJsonPath('status', 404)
+            ->assertJsonPath('data', null);
+    }
+
+    public function test_pengadaan_detail_returns_real_data_without_fake_documents_and_with_iso_dates(): void
+    {
+        $pengadaan = $this->createPengadaanWithKontrak([
+            'estimasi' => 100000000,
+            'nominal_kontrak' => 98500000,
+            'with_pembayaran' => true,
+        ]);
 
         $response = $this->actingAs($this->keuanganUser(), 'sanctum')
-            ->getJson('/api/v1/keuangan/pengadaan/1');
+            ->getJson("/api/v1/keuangan/pengadaan/{$pengadaan->id}");
 
-        $response->assertStatus(200);
+        $response->assertStatus(200)
+            ->assertJsonPath('status', 200)
+            ->assertJsonPath('data.id', $pengadaan->id)
+            ->assertJsonPath('data.dokumen_diterima', []);
 
-        $json = $response->json();
-        $this->assertArrayHasKey('id', $json);
-        $this->assertEquals($pengadaan->id, $json['id']);
-        $this->assertEquals($pengadaan->Kontrak->nomor, $json['nomor_pengadaan']);
-        $this->assertEquals($pengadaan->Permohonan->judul, $json['judul']);
-        $this->assertEquals($pengadaan->Permohonan->Unit->nama, $json['unit_pemohon']);
-        $this->assertEquals((float) $pengadaan->Kontrak->nominal_kontrak, (float) $json['informasi_pengadaan']['biaya_riil']);
-        $this->assertStringContainsString('Diverifikasi oleh PP', $json['informasi_pengadaan']['verifikasi_pp']);
-        $this->assertStringContainsString('Disetujui oleh PPK', $json['informasi_pengadaan']['persetujuan_ppk']);
+        $data = $response->json('data');
+        $this->assertIsInt($data['informasi_pengadaan']['nominal_estimasi']);
+        $this->assertIsInt($data['informasi_pengadaan']['biaya_riil']);
+        $this->assertSame(100000000, $data['informasi_pengadaan']['nominal_estimasi']);
+        $this->assertSame(98500000, $data['informasi_pengadaan']['biaya_riil']);
 
-        $this->assertArrayHasKey('tracking_proses', $json);
-        $this->assertNotEmpty($json['tracking_proses']['timeline']);
-        $this->assertNotEmpty($json['tracking_proses']['stepper']);
-
-        $this->assertArrayHasKey('dokumen_diterima', $json);
-        $this->assertArrayHasKey('dokumen_kategori', $json);
-        $this->assertArrayHasKey('jenis_mak', $json);
-        $this->assertCount(1, $json['jenis_mak']);
-        $this->assertNotEmpty($json['jenis_mak'][0]['kode']);
-        $this->assertNotEmpty($json['jenis_mak'][0]['nama']);
-
-        $this->assertArrayHasKey('pembayaran', $json);
-        $this->assertCount(13, $json['dokumen_diterima']);
+        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T/', (string) $data['tanggal_pengajuan']);
+        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T/', (string) $data['tanggal_pengingat']);
+        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T/', (string) $data['informasi_pengadaan']['tanggal_pengajuan']);
+        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T/', (string) $data['tracking_proses']['timeline'][0]['waktu']);
     }
 
-    public function test_keuangan_can_submit_bukti_pembayaran_and_updates_database(): void
+    public function test_store_bukti_bayar_returns_404_for_missing_pengadaan(): void
     {
         Storage::fake('local');
 
-        $file1 = UploadedFile::fake()->create('Bukti_Transfer_001.jpg', 2400, 'image/jpeg');
-        $file2 = UploadedFile::fake()->create('Bukti_Transfer_002.png', 1800, 'image/png');
+        $file = UploadedFile::fake()->create('Bukti.pdf', 500, 'application/pdf');
 
         $response = $this->actingAs($this->keuanganUser(), 'sanctum')
-            ->postJson('/api/v1/keuangan/pengadaan/1/bukti-bayar', [
+            ->postJson('/api/v1/keuangan/pengadaan/99999/bukti-bayar', [
+                'tanggal_pembayaran' => '2027-03-18',
+                'bukti_bayar' => [$file],
+            ]);
+
+        $response->assertStatus(404)
+            ->assertJsonPath('status', 404)
+            ->assertJsonPath('data', null);
+    }
+
+    public function test_keuangan_can_submit_bukti_pembayaran_and_returns_201_envelope(): void
+    {
+        Storage::fake('local');
+        $pengadaan = $this->createPengadaanWithKontrak(['nominal_kontrak' => null]);
+
+        $file1 = UploadedFile::fake()->create('Bukti_Transfer_001.jpg', 240, 'image/jpeg');
+        $file2 = UploadedFile::fake()->create('Bukti_Transfer_002.png', 180, 'image/png');
+
+        $response = $this->actingAs($this->keuanganUser(), 'sanctum')
+            ->postJson("/api/v1/keuangan/pengadaan/{$pengadaan->id}/bukti-bayar", [
                 'tanggal_pembayaran' => '2027-03-18',
                 'tanggal_pembayaran_list' => ['2027-03-17', '2027-03-18'],
                 'bukti_bayar' => [$file1, $file2],
             ]);
 
-        $response->assertStatus(201);
-        $response->assertJsonPath('status', 'selesai');
+        $response->assertStatus(201)
+            ->assertJsonPath('status', 201)
+            ->assertJsonPath('data.pengadaan_id', $pengadaan->id)
+            ->assertJsonPath('data.pengadaan_status', 'selesai')
+            ->assertJsonStructure([
+                'message',
+                'data' => [
+                    'pengadaan_id',
+                    'pengadaan_status',
+                    'uploaded_files' => [
+                        '*' => ['id', 'nama', 'ukuran_bytes', 'tanggal_pembayaran'],
+                    ],
+                ],
+                'status',
+            ]);
+
+        $uploadedFile = $response->json('data.uploaded_files.0');
+        $this->assertIsInt($uploadedFile['ukuran_bytes']);
+        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T/', (string) $uploadedFile['tanggal_pembayaran']);
 
         // Verifikasi detail setelah submit berstatus selesai
         $detailRes = $this->actingAs($this->keuanganUser(), 'sanctum')
-            ->getJson('/api/v1/keuangan/pengadaan/1');
+            ->getJson("/api/v1/keuangan/pengadaan/{$pengadaan->id}");
 
-        $detailRes->assertStatus(200);
-        $this->assertEquals('selesai', $detailRes->json('status'));
-        $this->assertNotEmpty($detailRes->json('pembayaran.dokumen_bukti_bayar'));
-        $this->assertEquals('2027-03-17', $detailRes->json('pembayaran.dokumen_bukti_bayar.0.tanggal_pembayaran'));
+        $detailRes->assertStatus(200)
+            ->assertJsonPath('status', 200)
+            ->assertJsonPath('data.status', 'selesai');
+        $this->assertNotEmpty($detailRes->json('data.pembayaran.dokumen_bukti_bayar'));
+
+        // Download real bukti bayar returns 200
+        $dokumenId = $uploadedFile['id'];
+        $this->actingAs($this->keuanganUser(), 'sanctum')
+            ->get("/api/v1/keuangan/pengadaan/{$pengadaan->id}/dokumen/{$dokumenId}")
+            ->assertStatus(200);
     }
 
-    public function test_keuangan_can_download_dokumen(): void
+    public function test_download_dokumen_returns_404_when_missing(): void
     {
-        $response = $this->actingAs($this->keuanganUser(), 'sanctum')
-            ->get('/api/v1/keuangan/pengadaan/1/dokumen/1?nama=Memo_Persetujuan.pdf');
-
-        $response->assertStatus(200);
-        $this->assertEquals('application/pdf', $response->headers->get('Content-Type'));
-    }
-
-    public function test_keuangan_can_submit_bukti_pembayaran_even_if_kontrak_has_null_nominal(): void
-    {
-        Storage::fake('local');
-
-        $pengadaan = Pengadaan::first();
-        if ($pengadaan->Kontrak) {
-            $pengadaan->Kontrak->nominal_kontrak = null;
-            $pengadaan->Kontrak->save();
-            $pengadaan->Kontrak->RencanaPembayaran()->delete();
-        }
-
-        $file = UploadedFile::fake()->create('Bukti_Transfer_Custom.pdf', 1024, 'application/pdf');
+        $pengadaan = $this->createPengadaanWithKontrak();
 
         $response = $this->actingAs($this->keuanganUser(), 'sanctum')
-            ->postJson("/api/v1/keuangan/pengadaan/{$pengadaan->id}/bukti-bayar", [
-                'tanggal_pembayaran' => '2027-03-20',
-                'bukti_bayar' => [$file],
-            ]);
+            ->getJson("/api/v1/keuangan/pengadaan/{$pengadaan->id}/dokumen/99999");
 
-        $response->assertStatus(201);
-        $response->assertJsonPath('status', 'selesai');
+        $response->assertStatus(404)
+            ->assertJsonPath('status', 404)
+            ->assertJsonPath('message', 'Dokumen tidak ditemukan.')
+            ->assertJsonPath('data', null);
     }
 
     public function test_keuangan_can_edit_existing_bukti_pembayaran(): void
     {
         Storage::fake('local');
+        $pengadaan = $this->createPengadaanWithKontrak();
 
-        $file1 = UploadedFile::fake()->create('Bukti_Lama.jpg', 1500, 'image/jpeg');
+        $file1 = UploadedFile::fake()->create('Bukti_Lama.jpg', 150, 'image/jpeg');
 
-        // 1. Initial upload
         $this->actingAs($this->keuanganUser(), 'sanctum')
-            ->postJson('/api/v1/keuangan/pengadaan/1/bukti-bayar', [
+            ->postJson("/api/v1/keuangan/pengadaan/{$pengadaan->id}/bukti-bayar", [
                 'tanggal_pembayaran' => '2027-04-01',
                 'bukti_bayar' => [$file1],
             ])
             ->assertStatus(201);
 
         $detailBefore = $this->actingAs($this->keuanganUser(), 'sanctum')
-            ->getJson('/api/v1/keuangan/pengadaan/1')
-            ->json();
+            ->getJson("/api/v1/keuangan/pengadaan/{$pengadaan->id}")
+            ->json('data');
 
         $existingDoc = $detailBefore['pembayaran']['dokumen_bukti_bayar'][0];
-        $this->assertEquals('2027-04-01', $existingDoc['tanggal_pembayaran']);
+        $this->assertStringStartsWith('2027-04-01T', $existingDoc['tanggal_pembayaran']);
 
-        // 2. Edit existing proof: update its date and add another file
-        $file2 = UploadedFile::fake()->create('Bukti_Tambahan.pdf', 1200, 'application/pdf');
+        $file2 = UploadedFile::fake()->create('Bukti_Tambahan.pdf', 120, 'application/pdf');
 
         $editRes = $this->actingAs($this->keuanganUser(), 'sanctum')
-            ->postJson('/api/v1/keuangan/pengadaan/1/bukti-bayar', [
+            ->postJson("/api/v1/keuangan/pengadaan/{$pengadaan->id}/bukti-bayar", [
                 'is_edit' => true,
                 'tanggal_pembayaran' => '2027-04-05',
                 'existing_items' => [
@@ -268,16 +387,16 @@ class KeuanganApiTest extends TestCase
                 'tanggal_pembayaran_list' => ['2027-04-05'],
             ]);
 
-        $editRes->assertStatus(201);
+        $editRes->assertStatus(201)
+            ->assertJsonPath('status', 201);
 
-        // 3. Verify detail reflects the updated date on existing doc and contains new doc
         $detailAfter = $this->actingAs($this->keuanganUser(), 'sanctum')
-            ->getJson('/api/v1/keuangan/pengadaan/1')
-            ->json();
+            ->getJson("/api/v1/keuangan/pengadaan/{$pengadaan->id}")
+            ->json('data');
 
         $docs = $detailAfter['pembayaran']['dokumen_bukti_bayar'];
         $this->assertCount(2, $docs);
-        $this->assertEquals('2027-04-02', $docs[0]['tanggal_pembayaran']);
-        $this->assertEquals('2027-04-05', $docs[1]['tanggal_pembayaran']);
+        $this->assertStringStartsWith('2027-04-02T', $docs[0]['tanggal_pembayaran']);
+        $this->assertStringStartsWith('2027-04-05T', $docs[1]['tanggal_pembayaran']);
     }
 }

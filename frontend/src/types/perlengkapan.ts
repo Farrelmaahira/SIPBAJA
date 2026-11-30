@@ -1,3 +1,5 @@
+import type { PaginatedApiResponse } from './api';
+
 export interface PerlengkapanPengadaanItem {
   id: number | string;
   nomor_pengadaan: string;
@@ -19,15 +21,7 @@ export interface PerlengkapanDashboardData {
   pengadaan_masuk: PerlengkapanPengadaanItem[];
 }
 
-export interface PerlengkapanPengadaanListResponse {
-  data: PerlengkapanPengadaanItem[];
-  current_page: number;
-  last_page: number;
-  per_page: number;
-  total: number;
-  from: number;
-  to: number;
-}
+export type PerlengkapanPengadaanListResponse = PaginatedApiResponse<PerlengkapanPengadaanItem>;
 
 export interface PerlengkapanTrackingStep {
   key: string;
@@ -36,7 +30,7 @@ export interface PerlengkapanTrackingStep {
 }
 
 export interface PerlengkapanTimelineItem {
-  tanggal: string;
+  tanggal: string | null;
   keterangan: string;
   aktif?: boolean;
 }
@@ -47,6 +41,7 @@ export interface PerlengkapanDokumenItem {
   label?: string;
   tipe: string;
   ukuran: string;
+  ukuran_bytes?: number;
   url: string;
 }
 
@@ -57,7 +52,7 @@ export interface PerlengkapanVendorInfo {
 
 export interface PerlengkapanPenerimaanInfo {
   id: number | string;
-  tanggal_terima: string;
+  tanggal_terima: string | null;
   diterima_oleh: string;
   dokumen_barang: PerlengkapanDokumenItem[];
   dokumentasi_foto: PerlengkapanDokumenItem[];
@@ -67,7 +62,7 @@ export interface PerlengkapanPengadaanDetail {
   id: number | string;
   nomor_pengadaan: string;
   nomor_permohonan: string;
-  tanggal_pengajuan: string;
+  tanggal_pengajuan: string | null;
   judul: string;
   diajukan_oleh: string;
   nominal: number;
