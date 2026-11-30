@@ -212,18 +212,7 @@ export const PemohonPermohonanIndexTemplate: FC<
                 ];
 
                 const s = (item.status || '').toLowerCase();
-                const nonModifiable = [
-                  'menunggu_persetujuan',
-                  'disetujui',
-                  'diproses_ppbj',
-                  'pengadaan',
-                  'siap_spk',
-                  'kontrak_terbit',
-                  'berjalan',
-                  'barang_diterima',
-                  'selesai',
-                ];
-                const canModifyOrDelete = !nonModifiable.includes(s);
+                const canModifyOrDelete = ['diajukan', 'menunggu_verifikasi', 'ditolak'].includes(s);
 
                 if (canModifyOrDelete) {
                   list.push({
