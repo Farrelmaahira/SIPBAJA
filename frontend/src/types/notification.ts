@@ -2,6 +2,8 @@
  * Notification Domain Type Definitions for SIPBAJA
  */
 
+import type { PaginatedApiResponse } from './api';
+
 export interface NotificationItem {
   id: number;
   user_id?: number;
@@ -19,31 +21,29 @@ export interface NotificationItem {
 
 export type NotificationTab = 'semua' | 'pengingat' | 'status';
 
-export interface NotificationPaginationData {
-  data: NotificationItem[];
-  current_page: number;
-  last_page: number;
-  per_page: number;
-  total: number;
-  from?: number | null;
-  to?: number | null;
-}
-
 export interface NotificationSummaryResponse {
-  recentNotifications: NotificationItem[];
-  unreadNotificationsCount: number;
-  unreadCount: number;
+  recent_notifications: NotificationItem[];
+  unread_notifications_count: number;
+  unread_count: number;
 }
 
 export interface NotificationUnreadCountResponse {
-  unreadCount: number;
+  unread_count: number;
 }
 
-export interface NotificationListResponse {
-  notifications: NotificationPaginationData;
-  unreadCount: number;
-  unreadNotificationsCount?: number;
-  activeTab: string;
+export interface NotificationListResponse extends PaginatedApiResponse<NotificationItem> {
+  unread_count: number;
+  unread_notifications_count?: number;
+  active_tab: string;
+}
+
+export interface NotificationMarkReadResponse {
+  id: number;
+  read_at: string | null;
+}
+
+export interface NotificationMarkAllReadResponse {
+  affected: number;
 }
 
 export interface SendNotificationPayload {

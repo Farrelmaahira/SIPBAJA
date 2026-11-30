@@ -28,12 +28,32 @@ class AuthApiTest extends TestCase
 
         $response->assertStatus(200)
             ->assertJsonStructure([
-                'user',
-                'role',
+                'message',
+                'data' => [
+                    'user' => [
+                        'id',
+                        'nama',
+                        'email',
+                        'role_id',
+                        'unit_id',
+                        'is_active',
+                        'role',
+                        'created_at',
+                        'updated_at',
+                    ],
+                    'role',
+                    'token',
+                    'token_type',
+                    'expires_at',
+                ],
+                'status',
             ])
-            ->assertJsonPath('role', 'admin')
-            ->assertJsonPath('user.id', $user->id)
-            ->assertJsonPath('user.email', 'admin@example.com');
+            ->assertJsonPath('status', 200)
+            ->assertJsonPath('message', 'Login berhasil.')
+            ->assertJsonPath('data.role', 'admin')
+            ->assertJsonPath('data.user.id', $user->id)
+            ->assertJsonPath('data.user.email', 'admin@example.com')
+            ->assertJsonPath('data.user.is_active', true);
 
         $this->assertAuthenticatedAs($user);
     }
@@ -54,12 +74,20 @@ class AuthApiTest extends TestCase
 
         $response->assertStatus(200)
             ->assertJsonStructure([
-                'user',
-                'role',
+                'message',
+                'data' => [
+                    'user',
+                    'role',
+                    'token',
+                    'token_type',
+                    'expires_at',
+                ],
+                'status',
             ])
-            ->assertJsonPath('role', 'pejabatpengadaan')
-            ->assertJsonPath('user.id', $user->id)
-            ->assertJsonPath('user.nama', 'pejabat1');
+            ->assertJsonPath('status', 200)
+            ->assertJsonPath('data.role', 'pejabatpengadaan')
+            ->assertJsonPath('data.user.id', $user->id)
+            ->assertJsonPath('data.user.nama', 'pejabat1');
 
         $this->assertAuthenticatedAs($user);
     }
@@ -77,7 +105,9 @@ class AuthApiTest extends TestCase
         ]);
 
         $response->assertStatus(422)
-            ->assertJsonValidationErrors(['login']);
+            ->assertJsonPath('status', 422)
+            ->assertJsonPath('message', 'Validasi gagal.')
+            ->assertJsonPath('data.errors.login.0', 'Kredensial tidak cocok dengan data kami.');
 
         $this->assertGuest();
     }
@@ -90,7 +120,15 @@ class AuthApiTest extends TestCase
         ]);
 
         $response->assertStatus(422)
-            ->assertJsonValidationErrors(['login', 'password']);
+            ->assertJsonPath('status', 422)
+            ->assertJsonPath('message', 'Validasi gagal.')
+            ->assertJsonStructure([
+                'message',
+                'data' => [
+                    'errors' => ['login', 'password'],
+                ],
+                'status',
+            ]);
 
         $this->assertGuest();
     }
@@ -101,7 +139,10 @@ class AuthApiTest extends TestCase
 
         $response = $this->actingAs($user, 'sanctum')->postJson('/api/v1/logout');
 
-        $response->assertStatus(204);
+        $response->assertStatus(200)
+            ->assertJsonPath('status', 200)
+            ->assertJsonPath('message', 'Logout berhasil.')
+            ->assertJsonPath('data', null);
         $this->assertGuest('web');
     }
 
@@ -122,7 +163,9 @@ class AuthApiTest extends TestCase
         $this->assertAuthenticatedAs($user);
 
         $logoutResponse = $this->postJson('/api/v1/logout');
-        $logoutResponse->assertStatus(204);
+        $logoutResponse->assertStatus(200)
+            ->assertJsonPath('status', 200)
+            ->assertJsonPath('data', null);
         $this->assertGuest('web');
     }
 
@@ -144,8 +187,9 @@ class AuthApiTest extends TestCase
         ]);
 
         $response->assertStatus(200)
-            ->assertJsonPath('role', 'admin')
-            ->assertJsonPath('user.id', $user->id);
+            ->assertJsonPath('status', 200)
+            ->assertJsonPath('data.role', 'admin')
+            ->assertJsonPath('data.user.id', $user->id);
 
         $this->assertAuthenticatedAs($user);
     }
@@ -154,7 +198,9 @@ class AuthApiTest extends TestCase
     {
         $response = $this->postJson('/api/v1/logout');
 
-        $response->assertStatus(401);
+        $response->assertStatus(401)
+            ->assertJsonPath('status', 401)
+            ->assertJsonPath('data', null);
     }
 
     public function test_deactivated_user_cannot_login(): void
@@ -173,8 +219,40 @@ class AuthApiTest extends TestCase
         ]);
 
         $response->assertStatus(422)
-            ->assertJsonValidationErrors(['login']);
+            ->assertJsonPath('status', 422)
+            ->assertJsonStructure([
+                'message',
+                'data' => [
+                    'errors' => ['login'],
+                ],
+                'status',
+            ]);
 
         $this->assertGuest();
+    }
+
+    public function test_login_rate_limit_returns_429_with_retry_after_header(): void
+    {
+        User::factory()->create([
+            'email' => 'throttle@example.com',
+            'password' => Hash::make('password123'),
+        ]);
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->postJson('/api/v1/login', [
+                'login' => 'throttle@example.com',
+                'password' => 'wrong-password',
+            ])->assertStatus(422);
+        }
+
+        $response = $this->postJson('/api/v1/login', [
+            'login' => 'throttle@example.com',
+            'password' => 'password123',
+        ]);
+
+        $response->assertStatus(429)
+            ->assertHeader('Retry-After')
+            ->assertJsonPath('status', 429)
+            ->assertJsonPath('data', null);
     }
 }

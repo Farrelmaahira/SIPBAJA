@@ -5,6 +5,7 @@ namespace Tests\Unit\Services;
 use App\Services\AuthService;
 use Database\Seeders\MasterDataSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -49,8 +50,9 @@ class AuthServiceTest extends TestCase
         try {
             $this->authService->attemptLogin('admin@pnj.ac.id', 'password123', '127.0.0.1');
             $this->fail('Seharusnya kena throttle.');
-        } catch (ValidationException $e) {
-            $this->assertStringContainsString('Terlalu banyak', $e->errors()['login'][0]);
+        } catch (ThrottleRequestsException $e) {
+            $this->assertStringContainsString('Terlalu banyak', $e->getMessage());
+            $this->assertArrayHasKey('Retry-After', $e->getHeaders());
         }
     }
 }

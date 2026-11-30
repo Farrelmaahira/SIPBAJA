@@ -22,7 +22,11 @@ class SanctumAuthTest extends TestCase
     {
         $user = User::factory()->create();
         $response = $this->actingAs($user, 'sanctum')->getJson('/api/user');
-        $response->assertStatus(200)->assertJsonPath('id', $user->id);
+        $response->assertStatus(200)
+            ->assertJsonPath('status', 200)
+            ->assertJsonPath('message', 'Data pengguna berhasil diambil.')
+            ->assertJsonPath('data.id', $user->id)
+            ->assertJsonPath('data.is_active', true);
     }
 
     public function test_authenticated_api_returns_user_with_role(): void
@@ -33,8 +37,21 @@ class SanctumAuthTest extends TestCase
         $response = $this->actingAs($user, 'sanctum')->getJson('/api/user');
 
         $response->assertStatus(200)
-            ->assertJsonPath('id', $user->id);
-        $this->assertTrue(isset($response->json()['role']) || isset($response->json()['Role']));
+            ->assertJsonPath('status', 200)
+            ->assertJsonPath('data.id', $user->id)
+            ->assertJsonPath('data.role.nama', 'Admin')
+            ->assertJsonPath('data.is_active', true);
+    }
+
+    public function test_inactive_user_on_api_user_returns_403(): void
+    {
+        $user = User::factory()->create(['isActive' => false]);
+
+        $response = $this->actingAs($user, 'sanctum')->getJson('/api/user');
+
+        $response->assertStatus(403)
+            ->assertJsonPath('status', 403)
+            ->assertJsonPath('data', null);
     }
 
     public function test_cors_headers_are_returned_for_allowed_origin(): void
@@ -63,15 +80,20 @@ class SanctumAuthTest extends TestCase
 
         $response->assertStatus(200)
             ->assertJsonStructure([
-                'user',
-                'role',
-                'token',
-                'token_type',
-                'expires_at',
+                'message',
+                'data' => [
+                    'user',
+                    'role',
+                    'token',
+                    'token_type',
+                    'expires_at',
+                ],
+                'status',
             ])
-            ->assertJsonPath('token_type', 'Bearer');
+            ->assertJsonPath('status', 200)
+            ->assertJsonPath('data.token_type', 'Bearer');
 
-        $this->assertNotEmpty($response->json('token'));
+        $this->assertNotEmpty($response->json('data.token'));
     }
 
     public function test_login_with_remember_me_sets_30_days_expiry(): void
@@ -90,7 +112,7 @@ class SanctumAuthTest extends TestCase
         ]);
 
         $response->assertStatus(200);
-        $expiresAt = Carbon::parse($response->json('expires_at'));
+        $expiresAt = Carbon::parse($response->json('data.expires_at'));
         $daysDiff = (int) round(now()->diffInDays($expiresAt, false));
 
         $this->assertGreaterThanOrEqual(29, $daysDiff);
@@ -113,7 +135,7 @@ class SanctumAuthTest extends TestCase
         ]);
 
         $response->assertStatus(200);
-        $expiresAt = Carbon::parse($response->json('expires_at'));
+        $expiresAt = Carbon::parse($response->json('data.expires_at'));
         $minutesDiff = (int) round(now()->diffInMinutes($expiresAt, false));
 
         $expectedMinutes = (int) config('session.lifetime', 60);
@@ -170,7 +192,7 @@ class SanctumAuthTest extends TestCase
             'login' => 'admin@test.com',
             'password' => 'password123',
         ]);
-        $token = $loginResponse->json('token');
+        $token = $loginResponse->json('data.token');
 
         $this->flushSession();
         $this->app['auth']->forgetGuards();
@@ -185,7 +207,9 @@ class SanctumAuthTest extends TestCase
         $logoutResponse = $this->withHeaders([
             'Authorization' => 'Bearer '.$token,
         ])->postJson('/api/v1/logout');
-        $logoutResponse->assertStatus(204);
+        $logoutResponse->assertStatus(200)
+            ->assertJsonPath('status', 200)
+            ->assertJsonPath('data', null);
 
         $this->flushSession();
         $this->app['auth']->forgetGuards();

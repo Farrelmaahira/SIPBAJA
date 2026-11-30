@@ -124,7 +124,7 @@ class NotificationService
         ?int $refId = null,
         string $channel = 'in_app'
     ): Notification {
-        return Notification::create([
+        $notification = Notification::create([
             'user_id' => $this->resolveUserId($user),
             'channel' => $channel,
             'judul' => $judul,
@@ -132,6 +132,8 @@ class NotificationService
             'ref_type' => $refType,
             'ref_id' => $refId,
         ]);
+
+        return $notification->refresh();
     }
 
     /**

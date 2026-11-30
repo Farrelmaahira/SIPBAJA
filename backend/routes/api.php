@@ -40,7 +40,11 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
         abort(403, 'Akun Anda telah dinonaktifkan. Silakan hubungi administrator.');
     }
 
-    return response()->json($user->load('Role'));
+    return response()->json([
+        'message' => 'Data pengguna berhasil diambil.',
+        'data' => AuthController::formatUser($user),
+        'status' => 200,
+    ], 200);
 });
 
 Route::prefix('v1')->group(function () {

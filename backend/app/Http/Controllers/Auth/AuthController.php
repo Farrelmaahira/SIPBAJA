@@ -4,19 +4,44 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Models\User;
 use App\Services\AuthService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Laravel\Sanctum\PersonalAccessToken;
 use Laravel\Sanctum\Sanctum;
 
 class AuthController extends Controller
 {
+    /**
+     * Format a User model into the standardized snake_case API payload.
+     *
+     * @return array<string, mixed>
+     */
+    public static function formatUser(User $user): array
+    {
+        $user->loadMissing('Role');
+
+        return [
+            'id' => $user->id,
+            'nama' => $user->nama,
+            'email' => $user->email,
+            'role_id' => $user->role_id,
+            'unit_id' => $user->unit_id,
+            'is_active' => (bool) ($user->isActive ?? true),
+            'role' => $user->Role ? [
+                'id' => $user->Role->id,
+                'nama' => $user->Role->nama,
+            ] : null,
+            'created_at' => $user->created_at?->toIso8601String(),
+            'updated_at' => $user->updated_at?->toIso8601String(),
+        ];
+    }
+
     public function show(): JsonResponse
     {
-        return response()->json(['message' => 'Please login via POST /api/v1/login']);
+        return $this->successResponse(null, 'Please login via POST /api/v1/login');
     }
 
     public function store(LoginRequest $request, AuthService $authService): JsonResponse
@@ -36,16 +61,16 @@ class AuthController extends Controller
             : now()->addMinutes((int) config('session.lifetime', 60));
         $token = $user->createToken('auth_token', ['*'], $expiresAt);
 
-        return response()->json([
-            'user' => $user->load('Role'),
+        return $this->successResponse([
+            'user' => self::formatUser($user),
             'role' => $role,
             'token' => $token->plainTextToken,
             'token_type' => 'Bearer',
             'expires_at' => $expiresAt->toIso8601String(),
-        ], 200);
+        ], 'Login berhasil.');
     }
 
-    public function destroy(Request $request): Response
+    public function destroy(Request $request): JsonResponse
     {
         $user = $request->user();
 
@@ -71,6 +96,6 @@ class AuthController extends Controller
             $request->session()->regenerateToken();
         }
 
-        return response()->noContent();
+        return $this->deletedResponse('Logout berhasil.');
     }
 }

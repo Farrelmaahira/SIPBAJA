@@ -21,6 +21,7 @@ export interface User {
   email: string;
   role_id?: number;
   unit_id?: number;
+  is_active?: boolean;
   role?: Role;
   Role?: Role;
   unit?: Unit;
