@@ -2,6 +2,7 @@ import type { FC, ReactNode } from 'react';
 import AppLayout from '../General/AppLayout';
 import Modal from '../../organisms/Modal';
 import SelectInput from '../../molecules/SelectInput';
+import FlashMessage from '../../molecules/FlashMessage';
 import PrimaryButton from '../../atoms/PrimaryButton';
 import normalizeOptions from '../../../utils/normalizeOptions';
 import { ADMIN_NAV_ITEMS } from '../../../constants/adminNav';
@@ -17,6 +18,9 @@ export interface RolePermissionTemplateProps {
   confirmOpen: boolean;
   onCancelConfirm: () => void;
   onConfirmRevokeAll: () => void;
+  flashType?: 'success' | 'error';
+  flashMessage?: string | null;
+  onDismissFlash?: () => void;
 }
 
 export const RolePermissionTemplate: FC<RolePermissionTemplateProps> = ({
@@ -30,6 +34,9 @@ export const RolePermissionTemplate: FC<RolePermissionTemplateProps> = ({
   confirmOpen,
   onCancelConfirm,
   onConfirmRevokeAll,
+  flashType = 'success',
+  flashMessage = null,
+  onDismissFlash,
 }) => {
   return (
     <AppLayout
@@ -41,6 +48,9 @@ export const RolePermissionTemplate: FC<RolePermissionTemplateProps> = ({
       profileHref="/admin/pengguna"
       notifikasiHref="/admin/dashboard"
     >
+      <div className="fixed top-5 right-6 lg:right-8 z-50">
+        <FlashMessage type={flashType} message={flashMessage} onClose={onDismissFlash} />
+      </div>
       <div className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>

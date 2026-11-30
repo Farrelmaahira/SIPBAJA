@@ -89,6 +89,24 @@ class AdminCrudApiTest extends TestCase
         $this->assertTrue($names->contains('Jurusan Unit Bidang'));
     }
 
+    public function test_admin_cannot_change_own_role(): void
+    {
+        $admin = $this->admin();
+        $otherRole = Role::where('id', '!=', $admin->role_id)->firstOrFail();
+
+        $response = $this->actingAs($admin, 'sanctum')
+            ->putJson("/api/v1/admin/pengguna/{$admin->id}", [
+                'nama' => $admin->nama,
+                'email' => $admin->email,
+                'role_id' => $otherRole->id,
+                'unit_id' => $admin->unit_id,
+            ]);
+
+        $response->assertStatus(422)
+            ->assertJsonPath('status', 422)
+            ->assertJsonStructure(['message', 'data' => ['errors' => ['role_id']], 'status']);
+    }
+
     public function test_admin_can_filter_pengguna_by_status(): void
     {
         $inactive = User::where('email', 'perencanaan@pnj.ac.id')->firstOrFail();

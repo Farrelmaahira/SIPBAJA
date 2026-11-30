@@ -11,6 +11,7 @@ use App\Services\UserService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class PenggunaController extends Controller
 {
@@ -58,7 +59,15 @@ class PenggunaController extends Controller
     {
         $this->authorize('update', $pengguna);
 
-        $user = $this->users->update($pengguna, $request->validated());
+        $validated = $request->validated();
+
+        if ($request->user()?->id === $pengguna->id && (int) ($validated['role_id'] ?? $pengguna->role_id) !== (int) $pengguna->role_id) {
+            throw ValidationException::withMessages([
+                'role_id' => ['Anda tidak dapat mengubah peran akun Anda sendiri.'],
+            ]);
+        }
+
+        $user = $this->users->update($pengguna, $validated);
 
         return $this->successResponse($this->mapUser($user), 'Pengguna berhasil diubah.');
     }

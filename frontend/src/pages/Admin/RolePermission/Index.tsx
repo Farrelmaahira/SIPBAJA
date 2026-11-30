@@ -19,6 +19,7 @@ export const RolePermissionIndex: FC = () => {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [flash, setFlash] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -79,8 +80,13 @@ export const RolePermissionIndex: FC = () => {
         [roleId]: checked,
       }));
       setConfirmOpen(false);
-    } catch (err) {
+      setFlash({ type: 'success', message: 'Hak akses berhasil disimpan.' });
+    } catch (err: any) {
       console.error('Failed to save permissions:', err);
+      setFlash({
+        type: 'error',
+        message: err?.response?.data?.message || 'Gagal menyimpan hak akses.',
+      });
     } finally {
       setSaving(false);
     }
@@ -105,6 +111,9 @@ export const RolePermissionIndex: FC = () => {
       confirmOpen={confirmOpen}
       onCancelConfirm={() => setConfirmOpen(false)}
       onConfirmRevokeAll={save}
+      flashType={flash?.type}
+      flashMessage={flash?.message ?? null}
+      onDismissFlash={() => setFlash(null)}
     >
       <PermissionMatrix
         groupedPermissions={groupedPermissions}
