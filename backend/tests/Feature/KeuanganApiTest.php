@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Mail\SipbajaNotificationMail;
 use App\Models\Dokumen;
 use App\Models\JenisPengadaan;
 use App\Models\Kontrak;
@@ -19,6 +20,7 @@ use App\Models\User;
 use Database\Seeders\MasterDataSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -289,6 +291,7 @@ class KeuanganApiTest extends TestCase
 
     public function test_keuangan_can_submit_bukti_pembayaran_and_returns_201_envelope(): void
     {
+        Mail::fake();
         Storage::fake('local');
         $pengadaan = $this->createPengadaanWithKontrak(['nominal_kontrak' => null]);
 
@@ -321,6 +324,12 @@ class KeuanganApiTest extends TestCase
         $uploadedFile = $response->json('data.uploaded_files.0');
         $this->assertIsInt($uploadedFile['ukuran_bytes']);
         $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T/', (string) $uploadedFile['tanggal_pembayaran']);
+        Mail::assertSent(SipbajaNotificationMail::class, fn (SipbajaNotificationMail $mail) => $mail->judul === 'Pengadaan dan Pembayaran Selesai' && $mail->hasTo('ppbj@pnj.ac.id'));
+        $this->assertDatabaseHas('notifications', [
+            'ref_type' => 'pengadaan',
+            'ref_id' => $pengadaan->id,
+            'judul' => 'Pengadaan dan Pembayaran Selesai',
+        ]);
 
         // Verifikasi detail setelah submit berstatus selesai
         $detailRes = $this->actingAs($this->keuanganUser(), 'sanctum')

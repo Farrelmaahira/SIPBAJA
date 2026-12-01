@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Models\Dokumen;
 use App\Models\Kontrak;
-use App\Models\Notification;
 use App\Models\Pembayaran;
 use App\Models\Pengadaan;
 use App\Models\RencanaPembayaran;
@@ -724,16 +723,15 @@ class KeuanganService
             $nomorKontrak = $kontrak->nomor ?: sprintf('PGD-%s-%04d', now()->format('Y'), $pengadaan->id);
             $judul = $pengadaan->Permohonan?->judul ?: 'Pengadaan Barang & Jasa';
 
+            $notificationService = app(NotificationService::class);
             foreach ($targetUsers as $targetUser) {
-                Notification::create([
-                    'user_id' => $targetUser->id,
-                    'channel' => 'in_app',
-                    'judul' => 'Pengadaan dan Pembayaran Selesai',
-                    'pesan' => "Pencairan pembayaran untuk paket {$nomorKontrak} ({$judul}) telah selesai diproses oleh Keuangan.",
-                    'ref_type' => 'pengadaan',
-                    'ref_id' => $pengadaan->id,
-                    'created_at' => now(),
-                ]);
+                $notificationService->send(
+                    $targetUser,
+                    'Pengadaan dan Pembayaran Selesai',
+                    "Pencairan pembayaran untuk paket {$nomorKontrak} ({$judul}) telah selesai diproses oleh Keuangan.",
+                    'pengadaan',
+                    $pengadaan->id
+                );
             }
 
             return [

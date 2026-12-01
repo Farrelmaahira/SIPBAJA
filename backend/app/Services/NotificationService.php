@@ -2,12 +2,16 @@
 
 namespace App\Services;
 
+use App\Mail\SipbajaNotificationMail;
 use App\Models\Notification;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 
 class NotificationService
 {
@@ -124,14 +128,32 @@ class NotificationService
         ?int $refId = null,
         string $channel = 'in_app'
     ): Notification {
+        $userId = $this->resolveUserId($user);
+        $recipient = $user instanceof User ? $user : User::find($userId);
+
         $notification = Notification::create([
-            'user_id' => $this->resolveUserId($user),
+            'user_id' => $userId,
             'channel' => $channel,
             'judul' => $judul,
             'pesan' => $pesan,
             'ref_type' => $refType,
             'ref_id' => $refId,
         ]);
+
+        if ($recipient && $recipient->email && filter_var($recipient->email, FILTER_VALIDATE_EMAIL)) {
+            DB::afterCommit(function () use ($recipient, $judul, $pesan): void {
+                try {
+                    Mail::to($recipient->email)->send(
+                        new SipbajaNotificationMail($judul, $pesan, $recipient->nama)
+                    );
+                } catch (\Throwable $e) {
+                    Log::warning('Gagal mengirim email notifikasi SIPBAJA.', [
+                        'user_id' => $recipient->id,
+                        'error' => $e->getMessage(),
+                    ]);
+                }
+            });
+        }
 
         return $notification->refresh();
     }

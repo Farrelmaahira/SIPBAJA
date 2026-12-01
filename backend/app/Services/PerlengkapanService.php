@@ -430,6 +430,27 @@ class PerlengkapanService
                 'created_at' => now(),
             ]);
 
+            $creatorId = $pengadaan->Permohonan?->created_by;
+            $targetUsers = User::where(function ($q) use ($creatorId): void {
+                $q->whereHas('Role', fn ($r) => $r->whereIn('nama', ['PPBJ', 'PPK']))
+                    ->when($creatorId, fn ($sub) => $sub->orWhere('id', $creatorId));
+            })
+                ->get()
+                ->unique('id');
+            $judul = $pengadaan->Permohonan?->judul ?: 'Pengadaan Barang & Jasa';
+            $nomorPengadaan = sprintf('PGD-%04d', $pengadaan->id);
+            $notificationService = app(NotificationService::class);
+
+            foreach ($targetUsers as $targetUser) {
+                $notificationService->send(
+                    $targetUser,
+                    'Penerimaan Barang Dicatat',
+                    "Dokumentasi penerimaan barang untuk paket {$nomorPengadaan} ({$judul}) telah dicatat oleh Perlengkapan.",
+                    'pengadaan',
+                    $pengadaan->id
+                );
+            }
+
             return [
                 'penerimaan_id' => $penerimaanId,
                 'dokumen_barang' => $savedDokumenBarang,

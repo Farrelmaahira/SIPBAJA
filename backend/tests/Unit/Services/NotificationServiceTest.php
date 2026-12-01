@@ -2,11 +2,15 @@
 
 namespace Tests\Unit\Services;
 
+use App\Mail\SipbajaNotificationMail;
 use App\Models\Notification;
 use App\Models\User;
 use App\Services\NotificationService;
 use Database\Seeders\MasterDataSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class NotificationServiceTest extends TestCase
@@ -139,5 +143,76 @@ class NotificationServiceTest extends TestCase
         $updatedCount = $this->notificationService->markAllAsRead($this->user);
         $this->assertEquals(3, $updatedCount);
         $this->assertEquals(0, $this->notificationService->getUnreadCount($this->user));
+    }
+
+    public function test_send_dispatches_email_after_commit(): void
+    {
+        Mail::fake();
+
+        $this->notificationService->send(
+            user: $this->user,
+            judul: 'Permohonan Disetujui',
+            pesan: 'Permohonan Anda telah disetujui.',
+            refType: 'permohonan',
+            refId: 5
+        );
+
+        Mail::assertSent(SipbajaNotificationMail::class, function (SipbajaNotificationMail $mail): bool {
+            return $mail->hasTo($this->user->email) && $mail->judul === 'Permohonan Disetujui';
+        });
+    }
+
+    public function test_send_does_not_dispatch_email_when_transaction_rolls_back(): void
+    {
+        Mail::fake();
+
+        try {
+            DB::transaction(function (): void {
+                $this->notificationService->send(
+                    user: $this->user,
+                    judul: 'Gagal Rollback',
+                    pesan: 'Tidak boleh terkirim.'
+                );
+                throw new \RuntimeException('Simulated failure');
+            });
+        } catch (\RuntimeException) {
+        }
+
+        Mail::assertNothingSent();
+    }
+
+    public function test_send_skips_email_when_user_has_no_valid_email(): void
+    {
+        Mail::fake();
+        $this->user->update(['email' => 'not-an-email']);
+
+        $notif = $this->notificationService->send(
+            user: $this->user->fresh(),
+            judul: 'Tanpa Email Valid',
+            pesan: 'Tetap tersimpan in-app.'
+        );
+
+        $this->assertDatabaseHas('notifications', ['id' => $notif->id]);
+        Mail::assertNothingSent();
+    }
+
+    public function test_send_logs_warning_and_returns_notification_when_smtp_fails(): void
+    {
+        Mail::shouldReceive('to')
+            ->once()
+            ->with($this->user->email)
+            ->andThrow(new \RuntimeException('SMTP connection refused'));
+
+        Log::shouldReceive('warning')
+            ->once()
+            ->withArgs(fn (string $msg, array $ctx) => str_contains($msg, 'Gagal mengirim email') && ($ctx['user_id'] ?? null) === $this->user->id);
+
+        $notif = $this->notificationService->send(
+            user: $this->user,
+            judul: 'SMTP Gagal',
+            pesan: 'Harus tetap tersimpan in-app.'
+        );
+
+        $this->assertDatabaseHas('notifications', ['id' => $notif->id]);
     }
 }

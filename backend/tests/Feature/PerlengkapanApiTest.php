@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Mail\SipbajaNotificationMail;
 use App\Models\Dokumen;
 use App\Models\JenisPengadaan;
 use App\Models\Kontrak;
@@ -17,6 +18,7 @@ use App\Models\User;
 use Database\Seeders\MasterDataSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -224,6 +226,7 @@ class PerlengkapanApiTest extends TestCase
 
     public function test_perlengkapan_can_store_penerimaan_barang_and_download_real_document(): void
     {
+        Mail::fake();
         Storage::fake('local');
         $pengadaan = $this->createPengadaan();
 
@@ -251,6 +254,12 @@ class PerlengkapanApiTest extends TestCase
 
         $dokumenId = $response->json('data.dokumen_barang.0.id');
         $this->assertIsInt($response->json('data.dokumen_barang.0.ukuran_bytes'));
+        Mail::assertSent(SipbajaNotificationMail::class, fn (SipbajaNotificationMail $mail) => $mail->judul === 'Penerimaan Barang Dicatat' && $mail->hasTo('ppbj@pnj.ac.id'));
+        $this->assertDatabaseHas('notifications', [
+            'ref_type' => 'pengadaan',
+            'ref_id' => $pengadaan->id,
+            'judul' => 'Penerimaan Barang Dicatat',
+        ]);
 
         // Detail berubah menjadi status selesai & penerimaan terisi dengan tanggal ISO 8601
         $detailRes = $this->actingAs($this->perlengkapanUser(), 'sanctum')

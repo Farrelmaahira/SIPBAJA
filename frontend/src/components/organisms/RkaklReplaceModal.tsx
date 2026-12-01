@@ -59,21 +59,7 @@ export const RkaklReplaceModal: FC<RkaklReplaceModalProps> = ({
           </button>
         </div>
 
-        {onTahunAnggaranChange && tahunAnggaran !== undefined && (
-          <div>
-            <label className="block text-xs font-bold text-[#14201C] mb-1.5">
-              Tahun Anggaran <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="number"
-              min={2020}
-              max={2099}
-              value={tahunAnggaran}
-              onChange={(e) => onTahunAnggaranChange(Number(e.target.value))}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-[#E4EBE8] text-xs font-semibold text-[#14201C] bg-[#FAFCFB] focus:bg-white focus:outline-none focus:border-[#0E7C5A]"
-            />
-          </div>
-        )}
+        {onTahunAnggaranChange && tahunAnggaran !== undefined && null}
 
         <input
           ref={fileInputRef}
