@@ -144,7 +144,12 @@ export const Bidang2PengadaanShowTemplate: FC<Bidang2PengadaanShowTemplateProps>
                 pengadaan?.kontrak?.nominal_kontrak ?? 0,
               )}
               statusPpLabel={pengadaan?.level?.perlu_review_pp ? 'Memerlukan Verifikasi PP' : 'Bypass PP'}
-              statusPengadaanPill={<StatusPill status={pengadaan?.status || 'review_pengajuan'} />}
+              statusPengadaanPill={
+                <StatusPill
+                  status={(pengadaan as { status_display?: string })?.status_display || pengadaan?.status || 'review_pengajuan'}
+                  label={(pengadaan as { status_label?: string })?.status_label}
+                />
+              }
             />
 
             {/* 2. TRACKING PROSES PENGADAAN (FR-05) */}

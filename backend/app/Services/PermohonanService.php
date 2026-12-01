@@ -532,6 +532,8 @@ class PermohonanService
             ];
         })->values()->all();
 
+        $mapped = RoleStatusMapper::mapPermohonan('Pemohon', $permohonan);
+
         return [
             'id' => (int) $permohonan->id,
             'nomor_surat' => (string) ($permohonan->nomor_surat ?? '-'),
@@ -540,6 +542,8 @@ class PermohonanService
             'estimasi_anggaran' => (int) ($permohonan->estimasi_anggaran ?? 0),
             'revisi_ke' => (int) ($permohonan->revisi_ke ?? 0),
             'status' => (string) $permohonan->status,
+            'status_display' => $mapped['status'],
+            'status_label' => $mapped['status_label'],
             'created_at' => $permohonan->created_at ? Carbon::parse($permohonan->created_at)->toIso8601String() : null,
             'unit_id' => (int) $permohonan->unit_id,
             'unit_nama' => (string) ($permohonan->Unit?->nama ?? '-'),
@@ -757,6 +761,8 @@ class PermohonanService
             ? trim($catatan)
             : 'Tidak ada catatan dari pihak perencanaan';
 
+        $mappedPpbj = RoleStatusMapper::mapPermohonan('PPBJ', $permohonan);
+
         return [
             'id' => (int) $permohonan->id,
             'nomor_surat' => (string) ($permohonan->nomor_surat ?? '-'),
@@ -766,6 +772,8 @@ class PermohonanService
             'estimasi_anggaran' => (int) ($permohonan->estimasi_anggaran ?? 0),
             'revisi_ke' => (int) ($permohonan->revisi_ke ?? 0),
             'status' => (string) ($permohonan->status ?? 'menunggu_persetujuan'),
+            'status_display' => $mappedPpbj['status'],
+            'status_label' => $mappedPpbj['status_label'],
             'tanggal_pengajuan' => $tanggalPengajuan,
             'created_at' => $tanggalPengajuan,
             'pembuat_nama' => (string) ($permohonan->Creator?->nama ?? $permohonan->Creator?->name ?? '-'),
@@ -1024,6 +1032,8 @@ class PermohonanService
         $actor = request()->user() ?? User::whereHas('Role', fn ($q) => $q->where('nama', 'Perencanaan'))->first() ?? $permohonan->Creator;
         $detailUtama = $this->detailPermohonan($actor, $permohonan);
 
+        $mappedPerencanaan = RoleStatusMapper::mapPermohonan('Perencanaan', $permohonan);
+
         $permohonanPayload = [
             'id' => (int) $permohonan->id,
             'unit_id' => (int) $permohonan->unit_id,
@@ -1048,6 +1058,8 @@ class PermohonanService
             'estimasi_anggaran' => (int) ($permohonan->estimasi_anggaran ?? 0),
             'revisi_ke' => (int) ($permohonan->revisi_ke ?? 0),
             'status' => (string) $permohonan->status,
+            'status_display' => $mappedPerencanaan['status'],
+            'status_label' => $mappedPerencanaan['status_label'],
             'created_at' => $permohonan->created_at?->toIso8601String(),
             'updated_at' => $permohonan->updated_at?->toIso8601String(),
             'permohonan_mak' => $permohonan->PermohonanMak->map(fn ($pm): array => [
@@ -1248,6 +1260,10 @@ class PermohonanService
                 ];
             }
         }
+
+        $mappedPpk = RoleStatusMapper::mapPermohonan('PPK', $permohonan);
+        $permohonan->setAttribute('status_display', $mappedPpk['status']);
+        $permohonan->setAttribute('status_label', $mappedPpk['status_label']);
 
         return [
             'permohonan' => $permohonan,

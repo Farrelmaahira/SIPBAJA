@@ -1,6 +1,7 @@
-import type { FC, FormEvent } from 'react';
-import { Upload, FileText, History, Loader2, Trash2 } from 'lucide-react';
+import { useState, type FC, type FormEvent } from 'react';
+import { Upload, FileText, History, Loader2, Trash2, Pencil } from 'lucide-react';
 import AppLayout from '../General/AppLayout';
+import Modal from '../../organisms/Modal';
 import DokumenListCard from '../../organisms/DokumenListCard';
 import RkaklReplaceModal from '../../organisms/RkaklReplaceModal';
 import { formatTanggalIndo } from '../../../utils/formatters';
@@ -72,6 +73,15 @@ export const PerencanaanRkaklTemplate: FC<PerencanaanRkaklTemplateProps> = ({
   previewDocId,
   isLoadingPreview = false,
 }) => {
+  const [confirmDeleteDocId, setConfirmDeleteDocId] = useState<number | string | null>(null);
+
+  const handleConfirmDelete = () => {
+    if (confirmDeleteDocId === null || !onDeleteDoc) return;
+    const id = confirmDeleteDocId;
+    setConfirmDeleteDocId(null);
+    onDeleteDoc(id);
+  };
+
   return (
     <AppLayout
       activeRoute="rkakl"
@@ -125,11 +135,19 @@ export const PerencanaanRkaklTemplate: FC<PerencanaanRkaklTemplateProps> = ({
               />
 
               {activeDocId && onDeleteDoc && (
-                <div className="flex justify-end">
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={onOpenReplaceModal}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[#DCE5E1] bg-white hover:bg-[#F4F8F6] text-xs font-bold text-[#14201C] transition-colors cursor-pointer"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                    <span>Edit Dokumen RKAKL</span>
+                  </button>
                   <button
                     type="button"
                     disabled={deletingDocId === activeDocId}
-                    onClick={() => onDeleteDoc(activeDocId)}
+                    onClick={() => setConfirmDeleteDocId(activeDocId)}
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[#FECDCA] bg-[#FEE4E2]/70 hover:bg-[#FEE4E2] text-xs font-bold text-[#D92D20] transition-colors cursor-pointer disabled:opacity-50"
                   >
                     {deletingDocId === activeDocId ? (
@@ -189,7 +207,7 @@ export const PerencanaanRkaklTemplate: FC<PerencanaanRkaklTemplateProps> = ({
                             <button
                               type="button"
                               disabled={deletingDocId === doc.id}
-                              onClick={() => onDeleteDoc(doc.id!)}
+                              onClick={() => setConfirmDeleteDocId(doc.id!)}
                               className="p-1.5 rounded-lg border border-[#FECDCA] hover:bg-[#FEE4E2] text-[#D92D20] transition-colors cursor-pointer disabled:opacity-50"
                               title="Hapus versi RKAKL ini"
                               aria-label="Hapus versi RKAKL"
@@ -222,6 +240,34 @@ export const PerencanaanRkaklTemplate: FC<PerencanaanRkaklTemplateProps> = ({
         onTahunAnggaranChange={onTahunAnggaranChange}
         onSubmit={onReplaceSubmit}
       />
+
+      <Modal
+        open={confirmDeleteDocId !== null}
+        onClose={() => setConfirmDeleteDocId(null)}
+        title="Konfirmasi Hapus RKAKL"
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setConfirmDeleteDocId(null)}
+              className="inline-flex items-center justify-center min-h-[44px] px-4 rounded-xl border border-[#E4EBE8] text-sm font-semibold text-[#5F6F6A] hover:bg-[#EEF5F2] transition-colors cursor-pointer"
+            >
+              Batal
+            </button>
+            <button
+              type="button"
+              onClick={handleConfirmDelete}
+              className="inline-flex items-center justify-center min-h-[44px] px-4 rounded-xl bg-[#E5484D] hover:bg-[#B42318] text-white text-sm font-semibold transition-colors cursor-pointer"
+            >
+              Ya, Hapus
+            </button>
+          </>
+        }
+      >
+        <p className="text-sm text-[#5F6F6A]">
+          Apakah Anda yakin ingin menghapus dokumen RKAKL ini? Tindakan ini tidak dapat dibatalkan.
+        </p>
+      </Modal>
     </AppLayout>
   );
 };

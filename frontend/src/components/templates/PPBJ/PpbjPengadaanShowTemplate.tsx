@@ -122,8 +122,8 @@ export const PpbjPengadaanShowTemplate: FC<PpbjPengadaanShowTemplateProps> = ({
                     Pengadaan #{pengadaan.id}
                   </span>
                   <StatusPill
-                    status={pengadaan.status}
-                    label={pengadaan.status === 'disetujui' ? 'Review PPBJ' : undefined}
+                    status={(pengadaan as { status_display?: string }).status_display || pengadaan.status}
+                    label={(pengadaan as { status_label?: string }).status_label}
                   />
                   {pengadaan.revisi_ke > 0 && (
                     <span className="inline-flex items-center text-xs font-semibold text-[#B54708] bg-[#FEF6EE] border border-[#FECDCA] px-2 py-0.5 rounded-full">
@@ -208,7 +208,12 @@ export const PpbjPengadaanShowTemplate: FC<PpbjPengadaanShowTemplateProps> = ({
                 levelPengadaan={pengadaan.level?.nama || '-'}
                 nominal={formatRupiah(pengadaan.nominal)}
                 statusPpLabel={pengadaan.level?.perlu_review_pp ? 'Memerlukan Verifikasi PP' : 'Bypass PP'}
-                statusPengadaanPill={<StatusPill status={pengadaan.status} label={pengadaan.status === 'disetujui' ? 'Review PPBJ' : undefined} />}
+                statusPengadaanPill={
+                  <StatusPill
+                    status={(pengadaan as { status_display?: string }).status_display || pengadaan.status}
+                    label={(pengadaan as { status_label?: string }).status_label}
+                  />
+                }
               />
             </div>
 

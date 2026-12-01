@@ -319,7 +319,10 @@ export const PerencanaanPengajuanShowTemplate: FC<PerencanaanPengajuanShowTempla
           title={
             <div className="flex flex-wrap items-center gap-3">
               <span>Detail Permohonan</span>
-              <StatusPill status={rawStatus} />
+              <StatusPill
+                status={(permohonan as { status_display?: string })?.status_display || rawStatus}
+                label={(permohonan as { status_label?: string })?.status_label}
+              />
             </div>
           }
           description={`Nomor ${permohonan?.nomor_surat || '111-FFF-111'} · Diajukan ${formatIsoDate(permohonan?.created_at ? String(permohonan.created_at) : undefined)}`}
@@ -339,6 +342,8 @@ export const PerencanaanPengajuanShowTemplate: FC<PerencanaanPengajuanShowTempla
             pembuat_nama: (permohonan as any)?.pembuat_nama || (permohonan as any)?.pemohon?.nama,
             estimasi_anggaran: permohonan?.estimasi_anggaran,
             status: rawStatus,
+            status_display: (permohonan as { status_display?: string })?.status_display,
+            status_label: (permohonan as { status_label?: string })?.status_label,
           }}
         />
 

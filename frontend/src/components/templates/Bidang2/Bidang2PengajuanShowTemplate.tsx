@@ -168,8 +168,8 @@ export const Bidang2PengajuanShowTemplate: FC<Bidang2PengajuanShowTemplateProps>
                 <div className="flex flex-wrap items-center gap-3">
                   <span>Detail Permohonan</span>
                   <StatusPill
-                    status={permohonan.status}
-                    label={permohonan.status === 'menunggu_bidang2' ? 'Review Permohonan' : undefined}
+                    status={(permohonan as { status_display?: string }).status_display || permohonan.status}
+                    label={(permohonan as { status_label?: string }).status_label}
                   />
                 </div>
               }
@@ -190,6 +190,8 @@ export const Bidang2PengajuanShowTemplate: FC<Bidang2PengajuanShowTemplateProps>
                 unit_nama: permohonan.unit_nama,
                 estimasi_anggaran: permohonan.estimasi_anggaran,
                 status: permohonan.status,
+                status_display: (permohonan as { status_display?: string }).status_display,
+                status_label: (permohonan as { status_label?: string }).status_label,
               }}
             />
 
@@ -255,6 +257,7 @@ export const Bidang2PengajuanShowTemplate: FC<Bidang2PengajuanShowTemplateProps>
                   onOpenSetujuModal={() => onToggleSetujuModal(true)}
                   status={permohonan.status}
                   keputusan={permohonan.keputusan_bidang2}
+                  rejectedBy={(permohonan as { catatan_penolakan?: { pemeriksa_peran?: string } | null })?.catatan_penolakan?.pemeriksa_peran}
                   isMakDetermined={Boolean(
                     permohonan.is_mak_determined ??
                     (permohonan.mak_list && permohonan.mak_list.length > 0)

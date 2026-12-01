@@ -17,6 +17,8 @@ interface PermohonanInfoData {
   pembuat_nama?: string | null;
   estimasi_anggaran?: number | string | null;
   status?: string | null;
+  status_display?: string | null;
+  status_label?: string | null;
 }
 
 interface PermohonanInfoSectionProps {
@@ -126,7 +128,10 @@ export const PermohonanInfoSection: FC<PermohonanInfoSectionProps> = ({ permohon
           </div>
           <div>
             <p className="text-xs text-[#5F6F6A] mb-1">Status</p>
-            <StatusPill status={permohonan.status || 'diajukan'} />
+            <StatusPill
+              status={permohonan.status_display || permohonan.status || 'diajukan'}
+              label={permohonan.status_label ?? undefined}
+            />
           </div>
         </div>
       </div>

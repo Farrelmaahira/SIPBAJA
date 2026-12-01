@@ -98,8 +98,8 @@ export const PpbjPermohonanShowTemplate: FC<PpbjPermohonanShowTemplateProps> = (
                 <div className="flex flex-wrap items-center gap-3">
                   <span className="text-xl md:text-2xl font-bold tracking-tight text-white">Detail Permohonan</span>
                   <StatusPill
-                    status={permohonan.status}
-                    label={permohonan.status === 'disetujui' ? 'Review PPBJ' : undefined}
+                    status={(permohonan as { status_display?: string }).status_display || permohonan.status}
+                    label={(permohonan as { status_label?: string }).status_label}
                   />
                   {isRevised && (
                     <span className="inline-flex items-center text-xs font-semibold text-[#B54708] bg-[#FEF6EE] border border-[#FECDCA] px-2 py-0.5 rounded-full">
@@ -125,6 +125,8 @@ export const PpbjPermohonanShowTemplate: FC<PpbjPermohonanShowTemplateProps> = (
                 pembuat_nama: permohonan.pembuat_nama,
                 estimasi_anggaran: permohonan.estimasi_anggaran,
                 status: permohonan.status,
+                status_display: (permohonan as { status_display?: string }).status_display,
+                status_label: (permohonan as { status_label?: string }).status_label,
               }}
             />
 

@@ -148,6 +148,8 @@ class Bidang2Service
             ? Carbon::parse($permohonan->created_at)->toIso8601String()
             : null;
 
+        $mapped = RoleStatusMapper::mapPermohonan('Bidang 2', $permohonan);
+
         return [
             'id' => $permohonan->id,
             'nomor_surat' => (string) ($permohonan->nomor_surat ?? '-'),
@@ -157,6 +159,8 @@ class Bidang2Service
             'estimasi_anggaran' => (int) ($permohonan->estimasi_anggaran ?? 0),
             'revisi_ke' => (int) ($permohonan->revisi_ke ?? 0),
             'status' => (string) ($permohonan->status ?? 'menunggu_persetujuan'),
+            'status_display' => $mapped['status'],
+            'status_label' => $mapped['status_label'],
             'tanggal_pengajuan' => $createdAtIso,
             'created_at' => $createdAtIso,
             'is_mak_determined' => $isMakDetermined,

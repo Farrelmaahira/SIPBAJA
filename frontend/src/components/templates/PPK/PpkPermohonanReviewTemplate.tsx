@@ -128,6 +128,8 @@ export const PpkPermohonanReviewTemplate: FC<PpkPermohonanReviewTemplateProps> =
                 unit_nama: viewModel.unitNama,
                 estimasi_anggaran: viewModel.estimasiAnggaran,
                 status: viewModel.status,
+                status_display: viewModel.statusDisplay,
+                status_label: viewModel.statusLabel,
               }}
             />
 

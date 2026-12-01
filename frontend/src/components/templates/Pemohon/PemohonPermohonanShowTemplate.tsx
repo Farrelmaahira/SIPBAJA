@@ -277,7 +277,10 @@ export const PemohonPermohonanShowTemplate: FC<
               title={
                 <div className="flex flex-wrap items-center gap-3">
                   <span>Detail Permohonan</span>
-                  <StatusPill status={permohonan.status} />
+                  <StatusPill
+                    status={(permohonan as { status_display?: string }).status_display || permohonan.status}
+                    label={(permohonan as { status_label?: string }).status_label}
+                  />
                 </div>
               }
               description={`Nomor ${permohonan.nomor_surat || '-'} · Diajukan ${formatIsoDate(permohonan.created_at)}`}

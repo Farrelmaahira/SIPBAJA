@@ -250,6 +250,11 @@ export const PpkPengadaanDetailTemplate: FC<PpkPengadaanDetailTemplateProps> = (
 
   // Status Badge UI
   const renderHeroStatusBadge = () => {
+    const mappedStatus = (pengadaan as { status_display?: string } | null)?.status_display;
+    const mappedLabel = (pengadaan as { status_label?: string } | null)?.status_label;
+    if (mappedStatus) {
+      return <StatusPill status={mappedStatus} label={mappedLabel} />;
+    }
     if (isDisetujui) {
       return (
         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#E8F5EF] text-[#0E7C5A] border border-[#A3D9C3]">

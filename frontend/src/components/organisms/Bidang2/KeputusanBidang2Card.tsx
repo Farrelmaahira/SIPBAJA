@@ -11,6 +11,7 @@ export interface KeputusanBidang2CardProps {
   status: string;
   keputusan?: KeputusanBidang2Data | null;
   isMakDetermined?: boolean;
+  rejectedBy?: string | null;
 }
 
 export const KeputusanBidang2Card: FC<KeputusanBidang2CardProps> = ({
@@ -21,6 +22,7 @@ export const KeputusanBidang2Card: FC<KeputusanBidang2CardProps> = ({
   status,
   keputusan,
   isMakDetermined = true,
+  rejectedBy = null,
 }) => {
   const isApproved = status === 'disetujui' || keputusan?.keputusan === 'disetujui';
   const isRejected = status === 'ditolak' || keputusan?.keputusan === 'ditolak';
@@ -85,7 +87,7 @@ export const KeputusanBidang2Card: FC<KeputusanBidang2CardProps> = ({
           <div className="flex items-center gap-2">
             <XCircle className="w-5 h-5 shrink-0" />
             <span className="text-xs md:text-sm font-bold">
-              Permohonan ini telah ditolak oleh Bidang 2
+              Permohonan ini telah ditolak oleh {rejectedBy || 'Bidang 2'}
             </span>
           </div>
           {keputusan?.alasan && (

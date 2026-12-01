@@ -23,6 +23,8 @@ export interface PpkPermohonanViewModel {
   tanggal: string | null;
   estimasiAnggaran: number;
   status: string;
+  statusDisplay?: string;
+  statusLabel?: string;
   makList: PpkPermohonanMakView[];
   dokumenList: DokumenItem[];
   canDecide: boolean;
@@ -142,6 +144,8 @@ export function normalizePpkPermohonanDetail(
     tanggal: permohonan.created_at ?? null,
     estimasiAnggaran: normalisasiNominal(permohonan.estimasi_anggaran),
     status: permohonan.status ?? '',
+    statusDisplay: (permohonan as { status_display?: string }).status_display,
+    statusLabel: (permohonan as { status_label?: string }).status_label,
     makList,
     dokumenList: detail.dokumen_permohonan ?? [],
     canDecide: decision.canDecide,

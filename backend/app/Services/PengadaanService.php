@@ -391,6 +391,13 @@ class PengadaanService
             ->values()
             ->all() ?? [];
 
+        $roleName = $actor?->Role?->nama ?? request()->user()?->Role?->nama;
+        if ($roleName) {
+            $mappedPengadaan = RoleStatusMapper::mapPengadaan($roleName, $pengadaan);
+            $pengadaan->setAttribute('status_display', $mappedPengadaan['status']);
+            $pengadaan->setAttribute('status_label', $mappedPengadaan['status_label']);
+        }
+
         return [
             'pengadaan' => $pengadaan,
             'dokumen_pengadaan' => $pengadaan->Dokumen,
@@ -695,6 +702,13 @@ class PengadaanService
                 'kode' => (string) ($assignedMak->Mak->kode ?? ''),
                 'nama' => (string) ($assignedMak->Mak->nama ?? '-'),
             ]];
+
+        $roleName = $actor?->Role?->nama ?? request()->user()?->Role?->nama;
+        if ($roleName) {
+            $mappedPengadaan = RoleStatusMapper::mapPengadaan($roleName, $pengadaan);
+            $pengadaan->setAttribute('status_display', $mappedPengadaan['status']);
+            $pengadaan->setAttribute('status_label', $mappedPengadaan['status_label']);
+        }
 
         return [
             'pengadaan' => $pengadaan,
@@ -1063,6 +1077,9 @@ class PengadaanService
         $isBarangDiterima = $pengadaan->Penerimaan !== null || in_array($pengadaan->status, ['barang_diterima', 'selesai'], true);
         $pengadaan->bisa_edit_draft = in_array($pengadaan->status, ['draft', 'ditolak'], true);
         $pengadaan->bisa_edit_kontrak = in_array($pengadaan->status, ['disetujui', 'siap_spk', 'kontrak_terbit', 'berjalan'], true) && ! $isBarangDiterima;
+        $mappedPpbj = RoleStatusMapper::mapPengadaan('PPBJ', $pengadaan);
+        $pengadaan->setAttribute('status_display', $mappedPpbj['status']);
+        $pengadaan->setAttribute('status_label', $mappedPpbj['status_label']);
 
         $kontrak = $pengadaan->Kontrak;
         $pengadaan->nominal = $kontrak?->nominal_kontrak !== null ? (int) $kontrak->nominal_kontrak : null;
