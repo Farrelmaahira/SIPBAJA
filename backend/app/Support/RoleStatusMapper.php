@@ -40,7 +40,7 @@ class RoleStatusMapper
 
         return match ($roleKey) {
             'bidang2' => self::mapBidang2Pengadaan($raw),
-            'ppk' => self::mapPpkPengadaan($raw),
+            'ppk' => self::mapPpkPengadaan($raw, $pengadaan),
             'pp' => self::mapPpPengadaan($raw),
             'ppbj' => self::mapPpbjPengadaan($raw, $pengadaan),
             'keuangan' => self::mapKeuanganPengadaan($raw, $pengadaan),
@@ -155,13 +155,17 @@ class RoleStatusMapper
 
         $hasMak = $permohonan->relationLoaded('PermohonanMak')
             ? $permohonan->PermohonanMak->isNotEmpty()
-            : false;
+            : ($permohonan->exists ? $permohonan->PermohonanMak()->exists() : false);
 
-        if (in_array($raw, ['diajukan', 'menunggu_verifikasi', 'menunggu_jenis_mak'], true) || (! $hasMak && $raw === 'diajukan')) {
+        if (in_array($raw, ['diajukan', 'menunggu_verifikasi', 'menunggu_jenis_mak'], true)) {
             return ['status' => 'menunggu_jenis_mak', 'status_label' => 'Menunggu Jenis MAK'];
         }
 
         if (in_array($raw, ['menunggu_persetujuan', 'diteruskan', 'menunggu_bidang2', 'review_surat_permohonan'], true)) {
+            if (! $hasMak) {
+                return ['status' => 'menunggu_jenis_mak', 'status_label' => 'Menunggu Jenis MAK'];
+            }
+
             return ['status' => 'membutuhkan_approval', 'status_label' => 'Membutuhkan Approval'];
         }
 
@@ -224,16 +228,50 @@ class RoleStatusMapper
     /**
      * @return array{status: string, status_label: string}
      */
-    private static function mapPpkPengadaan(string $raw): array
+    private static function mapPpkPengadaan(string $raw, Pengadaan $pengadaan): array
     {
-        return match ($raw) {
-            'review_ppk', 'diverifikasi_pp' => ['status' => 'membutuhkan_approval', 'status_label' => 'Membutuhkan Approval'],
-            'review_pp' => ['status' => 'menunggu_approval_pp', 'status_label' => 'Menunggu Approval PP'],
-            'review_pembayaran', 'diteruskan' => ['status' => 'menunggu_approval_pembayaran', 'status_label' => 'Menunggu Approval Pembayaran'],
-            'ditolak', 'ditolak_pp', 'ditolak_ppk', 'batal' => ['status' => 'ditolak', 'status_label' => 'Ditolak'],
-            'pembayaran_ditolak', 'revisi' => ['status' => 'revisi', 'status_label' => 'Revisi'],
-            default => ['status' => 'diproses', 'status_label' => 'Diproses'],
-        };
+        if (in_array($raw, ['ditolak', 'ditolak_pp', 'ditolak_ppk', 'batal'], true)) {
+            return ['status' => 'ditolak', 'status_label' => 'Ditolak'];
+        }
+
+        if (in_array($raw, ['pembayaran_ditolak', 'revisi'], true)) {
+            return ['status' => 'revisi', 'status_label' => 'Revisi'];
+        }
+
+        if ($raw === 'review_pp') {
+            return ['status' => 'menunggu_approval_pp', 'status_label' => 'Menunggu Approval PP'];
+        }
+
+        if (in_array($raw, ['review_ppk', 'diverifikasi_pp', 'diteruskan'], true)) {
+            return ['status' => 'membutuhkan_approval', 'status_label' => 'Membutuhkan Approval'];
+        }
+
+        if (in_array($raw, ['menunggu_review', 'menunggu_persetujuan'], true)) {
+            $pengadaan->loadMissing('Level');
+
+            return ($pengadaan->Level?->perlu_review_pp ?? false)
+                ? ['status' => 'menunggu_approval_pp', 'status_label' => 'Menunggu Approval PP']
+                : ['status' => 'membutuhkan_approval', 'status_label' => 'Membutuhkan Approval'];
+        }
+
+        if ($raw === 'review_pembayaran') {
+            return ['status' => 'menunggu_approval_pembayaran', 'status_label' => 'Menunggu Approval Pembayaran'];
+        }
+
+        if ($raw === 'pembayaran') {
+            $pengadaan->loadMissing('Kontrak.RencanaPembayaran.Pembayaran');
+            $pembayaranStatus = strtolower((string) ($pengadaan->Kontrak?->RencanaPembayaran?->first()?->Pembayaran?->status ?? ''));
+
+            if ($pembayaranStatus === 'perlu_revisi') {
+                return ['status' => 'revisi', 'status_label' => 'Revisi'];
+            }
+
+            if (in_array($pembayaranStatus, ['menunggu_verifikasi', 'menunggu_ppk', 'menunggu_bidang2'], true)) {
+                return ['status' => 'menunggu_approval_pembayaran', 'status_label' => 'Menunggu Approval Pembayaran'];
+            }
+        }
+
+        return ['status' => 'diproses', 'status_label' => 'Diproses'];
     }
 
     /**
@@ -242,7 +280,7 @@ class RoleStatusMapper
     private static function mapPpPengadaan(string $raw): array
     {
         return match ($raw) {
-            'review_pp', 'review_dokumen_pengadaan' => ['status' => 'membutuhkan_approval', 'status_label' => 'Membutuhkan Approval'],
+            'menunggu_review', 'menunggu_persetujuan', 'review_pp', 'review_dokumen_pengadaan' => ['status' => 'membutuhkan_approval', 'status_label' => 'Membutuhkan Approval'],
             'ditolak', 'ditolak_pp', 'ditolak_ppk', 'verifikasi_gagal', 'batal' => ['status' => 'ditolak', 'status_label' => 'Ditolak'],
             'selesai' => ['status' => 'selesai', 'status_label' => 'Selesai'],
             default => ['status' => 'diproses', 'status_label' => 'Diproses'],
@@ -262,16 +300,37 @@ class RoleStatusMapper
             return ['status' => 'menunggu_pp', 'status_label' => 'Menunggu PP'];
         }
 
-        if (in_array($raw, ['review_ppk', 'diverifikasi_pp'], true)) {
+        if (in_array($raw, ['menunggu_review', 'menunggu_persetujuan'], true)) {
+            $pengadaan->loadMissing('Level');
+
+            return ($pengadaan->Level?->perlu_review_pp ?? false)
+                ? ['status' => 'menunggu_pp', 'status_label' => 'Menunggu PP']
+                : ['status' => 'menunggu_ppk', 'status_label' => 'Menunggu PPK'];
+        }
+
+        if (in_array($raw, ['review_ppk', 'diverifikasi_pp', 'diteruskan'], true)) {
             return ['status' => 'menunggu_ppk', 'status_label' => 'Menunggu PPK'];
         }
 
-        if (in_array($raw, ['review_pembayaran', 'diteruskan'], true)) {
+        if ($raw === 'review_pembayaran') {
             return ['status' => 'menunggu_approval_pembayaran', 'status_label' => 'Menunggu Approval Pembayaran'];
         }
 
         if ($raw === 'pembayaran_ditolak') {
             return ['status' => 'revisi_pembayaran', 'status_label' => 'Revisi Pembayaran'];
+        }
+
+        if ($raw === 'pembayaran') {
+            $pengadaan->loadMissing('Kontrak.RencanaPembayaran.Pembayaran');
+            $pembayaranStatus = strtolower((string) ($pengadaan->Kontrak?->RencanaPembayaran?->first()?->Pembayaran?->status ?? ''));
+
+            if ($pembayaranStatus === 'perlu_revisi') {
+                return ['status' => 'revisi_pembayaran', 'status_label' => 'Revisi Pembayaran'];
+            }
+
+            if (in_array($pembayaranStatus, ['menunggu_verifikasi', 'menunggu_ppk', 'menunggu_bidang2'], true)) {
+                return ['status' => 'menunggu_approval_pembayaran', 'status_label' => 'Menunggu Approval Pembayaran'];
+            }
         }
 
         if ($raw === 'proses_pembayaran') {
@@ -343,8 +402,14 @@ class RoleStatusMapper
 
         if ($roleKey === 'bidang2') {
             match ($status) {
-                'menunggu_jenis_mak' => $q->whereIn('status', ['diajukan', 'menunggu_verifikasi', 'menunggu_jenis_mak']),
-                'membutuhkan_approval', 'review_surat_permohonan', 'review_permohonan' => $q->whereIn('status', ['menunggu_persetujuan', 'diteruskan', 'menunggu_bidang2', 'review_surat_permohonan']),
+                'menunggu_jenis_mak' => $q->where(fn (Builder $sub) => $sub
+                    ->whereIn('status', ['diajukan', 'menunggu_verifikasi', 'menunggu_jenis_mak'])
+                    ->orWhere(fn (Builder $noMak) => $noMak
+                        ->whereIn('status', ['menunggu_persetujuan', 'diteruskan', 'menunggu_bidang2', 'review_surat_permohonan'])
+                        ->whereDoesntHave('PermohonanMak'))),
+                'membutuhkan_approval', 'review_surat_permohonan', 'review_permohonan' => $q
+                    ->whereIn('status', ['menunggu_persetujuan', 'diteruskan', 'menunggu_bidang2', 'review_surat_permohonan'])
+                    ->whereHas('PermohonanMak'),
                 'selesai' => $q->whereIn('status', ['disetujui', 'pengadaan', 'selesai', 'menunggu_ppk']),
                 default => $q->where('status', $status),
             };
@@ -393,12 +458,18 @@ class RoleStatusMapper
 
         if ($roleKey === 'ppk') {
             match ($status) {
-                'membutuhkan_approval' => $q->whereIn('status', ['review_ppk', 'diverifikasi_pp']),
-                'menunggu_approval_pp' => $q->where('status', 'review_pp'),
-                'menunggu_approval_pembayaran' => $q->whereIn('status', ['review_pembayaran', 'diteruskan']),
+                'membutuhkan_approval' => $q->where(fn (Builder $sub) => $sub->whereIn('status', ['review_ppk', 'diverifikasi_pp', 'diteruskan'])
+                    ->orWhere(fn (Builder $s) => $s->whereIn('status', ['menunggu_review', 'menunggu_persetujuan'])->whereHas('Level', fn (Builder $l) => $l->where('perlu_review_pp', false)))),
+                'menunggu_approval_pp' => $q->where(fn (Builder $sub) => $sub->where('status', 'review_pp')
+                    ->orWhere(fn (Builder $s) => $s->whereIn('status', ['menunggu_review', 'menunggu_persetujuan'])->whereHas('Level', fn (Builder $l) => $l->where('perlu_review_pp', true)))),
+                'menunggu_approval_pembayaran' => $q->where(fn (Builder $sub) => $sub->where('status', 'review_pembayaran')
+                    ->orWhere(fn (Builder $s) => $s->where('status', 'pembayaran')->whereHas('Kontrak.RencanaPembayaran.Pembayaran', fn (Builder $p) => $p->whereIn('status', ['menunggu_verifikasi', 'menunggu_ppk', 'menunggu_bidang2'])))),
                 'ditolak' => $q->whereIn('status', ['ditolak', 'ditolak_pp', 'ditolak_ppk', 'batal']),
-                'revisi' => $q->whereIn('status', ['pembayaran_ditolak', 'revisi']),
-                'diproses' => $q->whereNotIn('status', ['review_ppk', 'diverifikasi_pp', 'review_pp', 'review_pembayaran', 'diteruskan', 'ditolak', 'ditolak_pp', 'ditolak_ppk', 'batal', 'pembayaran_ditolak', 'revisi']),
+                'revisi' => $q->where(fn (Builder $sub) => $sub->whereIn('status', ['pembayaran_ditolak', 'revisi'])
+                    ->orWhere(fn (Builder $s) => $s->where('status', 'pembayaran')->whereHas('Kontrak.RencanaPembayaran.Pembayaran', fn (Builder $p) => $p->where('status', 'perlu_revisi')))),
+                'diproses' => $q->whereNotIn('status', ['review_ppk', 'diverifikasi_pp', 'diteruskan', 'review_pp', 'menunggu_review', 'menunggu_persetujuan', 'review_pembayaran', 'ditolak', 'ditolak_pp', 'ditolak_ppk', 'batal', 'pembayaran_ditolak', 'revisi'])
+                    ->where(fn (Builder $sub) => $sub->where('status', '!=', 'pembayaran')
+                        ->orWhereDoesntHave('Kontrak.RencanaPembayaran.Pembayaran', fn (Builder $p) => $p->whereIn('status', ['menunggu_verifikasi', 'menunggu_ppk', 'menunggu_bidang2', 'perlu_revisi']))),
                 default => $q->where('status', $status),
             };
 
@@ -407,10 +478,10 @@ class RoleStatusMapper
 
         if ($roleKey === 'pp') {
             match ($status) {
-                'membutuhkan_approval', 'review_dokumen_pengadaan' => $q->whereIn('status', ['review_pp', 'review_dokumen_pengadaan']),
+                'membutuhkan_approval', 'review_dokumen_pengadaan' => $q->whereIn('status', ['menunggu_review', 'menunggu_persetujuan', 'review_pp', 'review_dokumen_pengadaan']),
                 'ditolak', 'verifikasi_gagal' => $q->whereIn('status', ['ditolak', 'ditolak_pp', 'ditolak_ppk', 'verifikasi_gagal', 'batal']),
                 'selesai' => $q->where('status', 'selesai'),
-                'diproses', 'terverifikasi' => $q->whereNotIn('status', ['review_pp', 'review_dokumen_pengadaan', 'ditolak', 'ditolak_pp', 'ditolak_ppk', 'verifikasi_gagal', 'batal', 'selesai']),
+                'diproses', 'terverifikasi' => $q->whereNotIn('status', ['menunggu_review', 'menunggu_persetujuan', 'review_pp', 'review_dokumen_pengadaan', 'ditolak', 'ditolak_pp', 'ditolak_ppk', 'verifikasi_gagal', 'batal', 'selesai']),
                 default => $q->where('status', $status),
             };
 
@@ -419,14 +490,20 @@ class RoleStatusMapper
 
         if ($roleKey === 'ppbj') {
             match ($status) {
-                'menunggu_pp' => $q->where('status', 'review_pp'),
-                'menunggu_ppk' => $q->whereIn('status', ['review_ppk', 'diverifikasi_pp']),
+                'menunggu_pp' => $q->where(fn (Builder $sub) => $sub->where('status', 'review_pp')
+                    ->orWhere(fn (Builder $s) => $s->whereIn('status', ['menunggu_review', 'menunggu_persetujuan'])->whereHas('Level', fn (Builder $l) => $l->where('perlu_review_pp', true)))),
+                'menunggu_ppk' => $q->where(fn (Builder $sub) => $sub->whereIn('status', ['review_ppk', 'diverifikasi_pp', 'diteruskan'])
+                    ->orWhere(fn (Builder $s) => $s->whereIn('status', ['menunggu_review', 'menunggu_persetujuan'])->whereHas('Level', fn (Builder $l) => $l->where('perlu_review_pp', false)))),
                 'menunggu_dokumentasi' => $q->where(fn (Builder $sub) => $sub->where('status', 'menunggu_perlengkapan')->orWhere(fn (Builder $s) => $s->where('status', 'proses_pengadaan')->whereHas('Kontrak')->whereDoesntHave('Penerimaan'))),
-                'menunggu_approval_pembayaran' => $q->whereIn('status', ['review_pembayaran', 'diteruskan']),
-                'revisi_pembayaran' => $q->where('status', 'pembayaran_ditolak'),
+                'menunggu_approval_pembayaran' => $q->where(fn (Builder $sub) => $sub->where('status', 'review_pembayaran')
+                    ->orWhere(fn (Builder $s) => $s->where('status', 'pembayaran')->whereHas('Kontrak.RencanaPembayaran.Pembayaran', fn (Builder $p) => $p->whereIn('status', ['menunggu_verifikasi', 'menunggu_ppk', 'menunggu_bidang2'])))),
+                'revisi_pembayaran' => $q->where(fn (Builder $sub) => $sub->where('status', 'pembayaran_ditolak')
+                    ->orWhere(fn (Builder $s) => $s->where('status', 'pembayaran')->whereHas('Kontrak.RencanaPembayaran.Pembayaran', fn (Builder $p) => $p->where('status', 'perlu_revisi')))),
                 'proses_pembayaran' => $q->where('status', 'proses_pembayaran'),
                 'selesai' => $q->where('status', 'selesai'),
-                'sedang_diproses' => $q->whereNotIn('status', ['review_pp', 'review_ppk', 'diverifikasi_pp', 'menunggu_perlengkapan', 'review_pembayaran', 'diteruskan', 'pembayaran_ditolak', 'proses_pembayaran', 'selesai']),
+                'sedang_diproses' => $q->whereNotIn('status', ['menunggu_review', 'menunggu_persetujuan', 'review_pp', 'review_ppk', 'diverifikasi_pp', 'diteruskan', 'menunggu_perlengkapan', 'review_pembayaran', 'pembayaran_ditolak', 'proses_pembayaran', 'selesai'])
+                    ->where(fn (Builder $sub) => $sub->where('status', '!=', 'pembayaran')
+                        ->orWhereDoesntHave('Kontrak.RencanaPembayaran.Pembayaran', fn (Builder $p) => $p->whereIn('status', ['menunggu_verifikasi', 'menunggu_ppk', 'menunggu_bidang2', 'perlu_revisi']))),
                 default => $q->where('status', $status),
             };
 

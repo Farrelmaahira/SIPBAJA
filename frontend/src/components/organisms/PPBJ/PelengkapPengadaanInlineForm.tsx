@@ -129,14 +129,18 @@ export const PelengkapPengadaanInlineForm: FC<PelengkapPengadaanInlineFormProps>
 
   // Helper mencari dokumen server yang cocok dengan slot
   const findExistingDoc = (slot: DocSlotConfig) => {
-    const foundInList = initialDokumenList.find((doc) =>
-      slot.matchTypes.some((mt) => doc.tipe_dokumen?.toLowerCase().includes(mt))
-    );
+    const foundInList = initialDokumenList.find((doc) => {
+      const tipe = doc.tipe_dokumen?.toLowerCase();
+      return Boolean(tipe && slot.matchTypes.some((mt) => tipe === mt || tipe.includes(mt)));
+    });
     if (foundInList) return foundInList;
 
-    // Fallback jika hanya ada 1 dokumen_kontrak default dan slot adalah surat_kontrak
+    // Fallback hanya jika existingSingleDokumen memang bertipe kontrak/surat_kontrak
     if (slot.key === 'surat_kontrak' && existingSingleDokumen) {
-      return existingSingleDokumen;
+      const tipe = existingSingleDokumen.tipe_dokumen?.toLowerCase();
+      if (!tipe || slot.matchTypes.some((mt) => tipe === mt || tipe.includes(mt))) {
+        return existingSingleDokumen;
+      }
     }
     return null;
   };

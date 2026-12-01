@@ -2,15 +2,17 @@ import { useMemo, type FC } from 'react';
 import { ArrowLeft, CheckCircle2, XCircle, AlertCircle, Clock } from 'lucide-react';
 import AppLayout, { type AppNavItem } from '../General/AppLayout';
 import HeroBanner from '../../organisms/HeroBanner';
+import StatusPill from '../../atoms/StatusPill';
 import { InformasiPengadaanCard } from '../../organisms/PP/InformasiPengadaanCard';
 import TrackingPengadaanCard from '../../organisms/TrackingPengadaanCard';
 import { CatatanRevisiCard } from '../../organisms/PP/CatatanRevisiCard';
-import { DokumenProsesCard } from '../../organisms/PP/DokumenProsesCard';
+import DocumentCard from '../../organisms/DocumentCard';
+import CatatanPerencanaanCard from '../../organisms/Bidang2/CatatanPerencanaanCard';
 import DokumenListCard from '../../organisms/DokumenListCard';
 import KonfirmasiApproveModal from '../../organisms/KonfirmasiApproveModal';
 import TolakPengadaanModal from '../../organisms/TolakPengadaanModal';
 import { formatCurrency } from '../../../utils/formatCurrency';
-import { formatTanggalIndo } from '../../../utils/formatters';
+import { formatTanggalIndo, formatBytes } from '../../../utils/formatters';
 import type {
   PpPengadaanDetailPayload,
   PpMakItem,
@@ -353,15 +355,66 @@ export const PpkPengadaanDetailTemplate: FC<PpkPengadaanDetailTemplateProps> = (
           />
         )}
 
-        <DokumenProsesCard
-          suratPermohonanDoc={suratPermohonanDoc}
-          memoBidang2Doc={memoBidang2Doc}
-          memoPpkDoc={memoPpkDoc}
-          makList={makList}
-          ppkNama={ppk?.nama}
-          onView={onViewDokumen}
-          onDownload={onDownloadDokumen}
-        />
+        {/* DOKUMEN PROSES SEBELUMNYA (Surat Permohonan, Memo Persetujuan & MAK terpisah seperti PPBJ) */}
+        <div className="space-y-4">
+          <DokumenListCard
+            title="Dokumen Proses Sebelumnya"
+            dokumenList={suratPermohonanDoc ? [suratPermohonanDoc] : []}
+            nomorSurat={permohonan?.nomor_surat}
+            judul={permohonan?.judul}
+            tanggal={permohonan?.tanggal_pengajuan}
+            onViewNewTab={onViewDokumen}
+            onDownload={onDownloadDokumen}
+            isDownloadingId={downloadingDocId}
+            emptyTitle="Belum ada surat permohonan"
+            emptyDescription="Surat permohonan dari pemohon akan muncul di sini."
+          />
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {memoBidang2Doc ? (
+              <DocumentCard
+                category="Memo Persetujuan Bidang 2"
+                filename={memoBidang2Doc.nama_asli}
+                size={`PDF • ${formatBytes(memoBidang2Doc.ukuran_bytes || 0)}`}
+                onView={() => onViewDokumen(memoBidang2Doc)}
+                onDownload={() => onDownloadDokumen(memoBidang2Doc)}
+              />
+            ) : (
+              <div className="p-4 rounded-2xl border border-dashed border-[#DCE5E1] bg-[#FAFCFB] text-xs text-[#5F6F6A]">
+                Belum ada memo persetujuan dari Bidang 2.
+              </div>
+            )}
+
+            {memoPpkDoc ? (
+              <DocumentCard
+                category="Memo Persetujuan PPK"
+                filename={memoPpkDoc.nama_asli}
+                size={`PDF • ${formatBytes(memoPpkDoc.ukuran_bytes || 0)}`}
+                onView={() => onViewDokumen(memoPpkDoc)}
+                onDownload={() => onDownloadDokumen(memoPpkDoc)}
+              />
+            ) : (
+              <div className="p-4 rounded-2xl border border-dashed border-[#DCE5E1] bg-[#FAFCFB] text-xs text-[#5F6F6A]">
+                Belum ada memo persetujuan dari PPK.
+              </div>
+            )}
+          </div>
+
+          {makList.length > 0 && (
+            <CatatanPerencanaanCard
+              catatan={{
+                catatan: (permohonan as { catatan_perencanaan?: string | null })?.catatan_perencanaan ?? null,
+                pemeriksa_peran: 'Tim Perencanaan',
+              }}
+              makList={makList.map((mak, index) => ({
+                id: `${mak.kode || mak.nama}-${index}`,
+                kode: mak.kode || '-',
+                nama: mak.nama,
+                ppk_nama: ppk?.nama ?? null,
+              }))}
+            />
+          )}
+        </div>
 
         {/* REVIEW BODY (DOKUMEN PENGADAAN FULL WIDTH & AKSI OTORISASI) */}
         <div className="space-y-6">

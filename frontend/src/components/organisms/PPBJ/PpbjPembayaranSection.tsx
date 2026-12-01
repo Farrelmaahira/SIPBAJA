@@ -74,6 +74,10 @@ export const PpbjPembayaranSection: FC<PpbjPembayaranSectionProps> = ({
     is_locked,
   } = context;
 
+  const hasPerlengkapanDocs = Boolean(
+    penerimaan?.bast_dokumen && (penerimaan?.foto_barang?.length ?? 0) > 0
+  );
+
   const handleTagihanSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!tagihanFile) return;
@@ -451,21 +455,23 @@ export const PpbjPembayaranSection: FC<PpbjPembayaranSectionProps> = ({
             <span>
               {is_locked
                 ? 'Dokumen tagihan telah dikunci karena proses pembayaran telah selesai.'
+                : !hasPerlengkapanDocs
+                ? 'Fitur pembayaran belum aktif. Menunggu bagian Perlengkapan mengunggah Dokumen Berita Acara Serah Terima (BAST) dan Dokumentasi Foto Barang.'
                 : 'Dokumen tagihan telah disetujui penuh oleh kedua peninjau (PPK & Bidang 2) dan tidak dapat diubah kembali.'}
             </span>
           </div>
         )}
       </section>
 
-      {/* 3. KARTU DOKUMEN LEGALITAS VENDOR (FR-43, FR-44, FR-45) */}
+      {/* 3. KARTU DOKUMEN LEGALITAS VENDOR (FR-43, FR-44, FR-45 - Opsional) */}
       <section className="bg-white rounded-3xl p-6 border border-[#E4EBE8] shadow-[0_4px_24px_rgba(13,51,38,0.04)]">
         <div className="pb-4 mb-5 border-b border-[#F0F4F2] flex items-center justify-between flex-wrap gap-2">
           <div>
             <h2 className="text-base font-bold text-[#14201C]">
-              Dokumen Legalitas Rekanan Vendor
+              Dokumen Legalitas Rekanan Vendor (Opsional)
             </h2>
             <p className="text-xs text-[#5F6F6A] mt-0.5">
-              Kelengkapan berkas legalitas rekanan (SIUP, NIB, NPWP, Akta) untuk pencairan dana oleh Keuangan
+              Kelengkapan berkas legalitas rekanan (SIUP, NIB, NPWP, Akta) bersifat opsional untuk pencairan dana oleh Keuangan
             </p>
           </div>
           {can_upload_legalitas ? (
@@ -512,12 +518,11 @@ export const PpbjPembayaranSection: FC<PpbjPembayaranSectionProps> = ({
           <form onSubmit={handleLegalitasSubmit} className="space-y-4">
             <div>
               <label className="block text-xs font-bold text-[#14201C] mb-1.5">
-                Pilih Berkas Bundel Legalitas Vendor (PDF maks 10MB) *
+                Pilih Berkas Bundel Legalitas Vendor (PDF maks 10MB, Opsional)
               </label>
               <input
                 type="file"
                 accept=".pdf,application/pdf"
-                required
                 onChange={(e: ChangeEvent<HTMLInputElement>) => {
                   if (e.target.files && e.target.files[0]) {
                     setLegalitasFile(e.target.files[0]);

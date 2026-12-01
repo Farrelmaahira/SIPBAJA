@@ -63,18 +63,7 @@ export const PemohonPermohonanShowTemplate: FC<
     const canModifyOrDelete = useMemo(() => {
       if (!permohonan) return false;
       const s = (permohonan.status || '').toLowerCase();
-      const nonModifiable = [
-        'menunggu_persetujuan',
-        'disetujui',
-        'diproses_ppbj',
-        'pengadaan',
-        'siap_spk',
-        'kontrak_terbit',
-        'berjalan',
-        'barang_diterima',
-        'selesai',
-      ];
-      return !nonModifiable.includes(s);
+      return ['diajukan', 'ditolak'].includes(s);
     }, [permohonan]);
 
     const [previewBlobUrl, setPreviewBlobUrl] = useState<string | null>(null);

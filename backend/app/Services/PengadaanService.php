@@ -765,7 +765,7 @@ class PengadaanService
                 'Metode',
                 'Ppk',
                 'Approvals.Actor',
-                'Kontrak',
+                'Kontrak.RencanaPembayaran.Pembayaran',
             ]);
     }
 
@@ -1099,7 +1099,9 @@ class PengadaanService
                 $kontrak->Dokumen->each(function (Dokumen $d) use ($pengadaan) {
                     $d->download_url = "/api/v1/ppbj/pengadaan/{$pengadaan->id}/dokumen/{$d->id}";
                 });
-                $kontrak->dokumen = $kontrak->Dokumen->first();
+                $kontrak->dokumen = $kontrak->Dokumen->first(
+                    fn (Dokumen $d) => in_array($d->tipe_dokumen, ['dokumen_kontrak', 'surat_kontrak', 'kontrak'], true)
+                );
                 $kontrak->dokumen_items = $kontrak->Dokumen->values();
             }
         }
@@ -1592,11 +1594,12 @@ class PengadaanService
 
         $bothMemosApproved = $ppkApproved && $bidang2Approved;
         $isLocked = ($pembayaran?->status === 'selesai' || $pengadaan->status === 'selesai');
+        $hasPerlengkapanDocs = $bastDoc !== null && count($fotoDocs) > 0;
 
-        // FR-42: Re-upload tagihan bisa selama BELUM disetujui final oleh kedua pihak
-        $canUploadTagihan = ! $bothMemosApproved && ! $isLocked;
+        // FR-42: Fitur pembayaran aktif setelah Perlengkapan mengunggah BAST & dokumentasi barang, dan selama BELUM disetujui final oleh kedua pihak
+        $canUploadTagihan = $hasPerlengkapanDocs && ! $bothMemosApproved && ! $isLocked;
 
-        // FR-43 & FR-45: Upload/re-upload legalitas hanya terbuka jika kedua memo disetujui DAN belum selesai di Keuangan
+        // FR-43 & FR-45: Upload/re-upload legalitas (opsional) terbuka jika kedua memo disetujui DAN belum selesai di Keuangan
         $canUploadLegalitas = $bothMemosApproved && ! $isLocked;
 
         return [
@@ -1671,8 +1674,13 @@ class PengadaanService
         $context = $this->getPembayaranContext($pengadaan);
 
         if (! $context['can_upload_tagihan']) {
+            $hasPerlengkapanDocs = ($context['penerimaan']['bast_dokumen'] ?? null) !== null
+                && count($context['penerimaan']['foto_barang'] ?? []) > 0;
+
             throw ValidationException::withMessages([
-                'dokumen_tagihan' => 'Dokumen tagihan tidak dapat diunggah ulang karena telah mendapatkan persetujuan final (memo) dari PPK dan Bidang 2.',
+                'dokumen_tagihan' => ! $hasPerlengkapanDocs
+                    ? 'Fitur pembayaran baru aktif setelah bagian Perlengkapan mengunggah Dokumen Berita Acara Serah Terima (BAST) dan Dokumentasi Foto Barang.'
+                    : 'Dokumen tagihan tidak dapat diunggah ulang karena telah mendapatkan persetujuan final (memo) dari PPK dan Bidang 2.',
             ]);
         }
 
