@@ -10,12 +10,13 @@ import AppLayout from '../General/AppLayout';
 import HeroBanner from '../../organisms/HeroBanner';
 import StatusPill from '../../atoms/StatusPill';
 import DokumenListCard from '../../organisms/DokumenListCard';
+import DocumentCard from '../../organisms/DocumentCard';
 import { PermohonanInfoSection } from '../../organisms/PermohonanInfoSection';
 import CatatanPerencanaanCard from '../../organisms/Bidang2/CatatanPerencanaanCard';
 import PermohonanShowPaketList from '../../molecules/PermohonanShowPaketList';
 import PengadaanSplitForm from '../../organisms/PengadaanSplitForm';
 import { PPBJ_NAV_ITEMS } from '../../../constants/ppbjNav';
-import { formatTanggalIndo } from '../../../utils/formatters';
+import { formatTanggalIndo, formatBytes } from '../../../utils/formatters';
 import type { PpbjPermohonanDetail } from '../../../types/ppbj';
 import type { DokumenItem } from '../../../types/dokumen';
 import type { AppTopbarUser } from '../../organisms/AppTopbar';
@@ -148,6 +149,36 @@ export const PpbjPermohonanShowTemplate: FC<PpbjPermohonanShowTemplateProps> = (
                 isLoadingPreview={isLoadingPreview}
               />
 
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {(permohonan.memo_list ?? []).length > 0 ? (
+                  (permohonan.memo_list ?? []).map((memo) => {
+                    const memoDoc: DokumenItem = {
+                      id: memo.id,
+                      nama_asli: memo.nama_asli,
+                      tipe_dokumen: 'memo_persetujuan',
+                      ukuran_bytes: memo.ukuran_bytes,
+                      mime_type: memo.mime_type,
+                      versi: memo.versi,
+                      download_url: memo.download_url,
+                    };
+                    return (
+                      <DocumentCard
+                        key={memo.id}
+                        category={memo.kategori}
+                        filename={memo.nama_asli}
+                        size={`PDF • ${formatBytes(memo.ukuran_bytes)}`}
+                        onView={onViewDokumen ? () => onViewDokumen(memoDoc) : undefined}
+                        onDownload={onDownloadDokumen ? () => onDownloadDokumen(memoDoc) : undefined}
+                      />
+                    );
+                  })
+                ) : (
+                  <div className="md:col-span-2 p-4 rounded-2xl border border-dashed border-[#DCE5E1] bg-[#FAFCFB] text-xs text-[#5F6F6A]">
+                    Belum ada memo persetujuan dari Bidang 2 atau PPK.
+                  </div>
+                )}
+              </div>
+
               <CatatanPerencanaanCard
                 catatan={{
                   catatan: permohonan.catatan_perencanaan ?? null,
@@ -164,7 +195,7 @@ export const PpbjPermohonanShowTemplate: FC<PpbjPermohonanShowTemplateProps> = (
 
             {/* Card 3: Dokumen Pengadaan */}
             <section
-              className="bg-white rounded-[22px] border border-[#E4EBE8] shadow-[0_4px_16px_rgba(13,51,38,0.05)] p-6 space-y-6"
+              className="bg-white rounded-[20px] border border-[#E4EBE8] shadow-[0_4px_16px_rgba(13,51,38,0.05)] p-5 space-y-4"
               aria-labelledby="heading-split"
             >
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-3 border-b border-[#F0F4F2] gap-3">

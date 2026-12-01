@@ -159,6 +159,16 @@ export interface PpbjPermohonanDetail {
   available_mak: PpbjAvailableMak[];
   reference_data: PpbjReferenceData;
   catatan_perencanaan?: string;
+  memo_list?: Array<{
+    id: number;
+    tahap: string;
+    kategori: string;
+    nama_asli: string;
+    ukuran_bytes: number;
+    mime_type: string;
+    versi: number;
+    download_url: string;
+  }>;
   dokumen_list?: Array<{
     id: number | string;
     nama_asli?: string;

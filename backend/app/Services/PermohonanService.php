@@ -691,7 +691,7 @@ class PermohonanService
             'Unit',
             'Creator',
             'Dokumen',
-            'Approvals',
+            'Approvals.Memo',
             'PermohonanMak.Mak',
             'Pengadaan.PermohonanMak.Mak.Ppk',
             'Pengadaan.Ppk',
@@ -756,6 +756,27 @@ class PermohonanService
                     && $app->keputusan === 'disetujui';
             });
 
+        $memoList = $permohonan->Approvals
+            ->filter(fn ($app) => $app->keputusan === 'disetujui' && $app->Memo !== null)
+            ->sortBy('id')
+            ->map(function ($app) use ($permohonan) {
+                $memo = $app->Memo;
+                $tahap = strtoupper((string) $app->tahap);
+
+                return [
+                    'id' => (int) $memo->id,
+                    'tahap' => $tahap,
+                    'kategori' => $tahap === 'BIDANG2' ? 'Memo Persetujuan Bidang 2' : 'Memo Persetujuan PPK',
+                    'nama_asli' => (string) $memo->nama_asli,
+                    'ukuran_bytes' => (int) ($memo->ukuran_bytes ?? 0),
+                    'mime_type' => (string) ($memo->mime_type ?? 'application/pdf'),
+                    'versi' => (int) ($memo->versi ?? 1),
+                    'download_url' => "/api/v1/ppbj/permohonan/{$permohonan->id}/dokumen?dokumen_id={$memo->id}",
+                ];
+            })
+            ->values()
+            ->all();
+
         $catatan = $approvalPerencanaan?->alasan;
         $catatanPerencanaan = (! empty($catatan) && trim($catatan) !== '')
             ? trim($catatan)
@@ -780,6 +801,7 @@ class PermohonanService
             'mak_list' => $makList,
             'paket_list' => $paketList,
             'dokumen_list' => $dokumenList,
+            'memo_list' => $memoList,
             'catatan_perencanaan' => $catatanPerencanaan,
         ];
     }
