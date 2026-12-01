@@ -41,31 +41,23 @@ export const LoginTemplate: FC<LoginTemplateProps> = ({ form, onSubmit }) => {
   return (
     <div className="min-h-screen w-full flex flex-col lg:flex-row bg-[#F3F6F5] font-sans antialiased text-[#14201C]">
       {/* Sisi Kiri: Panel Hero & Visual Branding */}
-      <div className="w-full lg:w-1/2 min-h-[500px] lg:min-h-screen bg-[#0E7C5A] relative overflow-hidden flex flex-col justify-between p-8 sm:p-12 lg:p-16 text-white shrink-0">
-        {/* Elemen Dekoratif Geometris */}
+      <div
+        className="w-full lg:w-1/2 min-h-[500px] lg:min-h-screen bg-[#0E7C5A] bg-cover bg-center relative overflow-hidden flex flex-col justify-between p-8 sm:p-12 lg:p-16 text-white shrink-0"
+        style={{ backgroundImage: "url('/assets/642a975c6f2da.jpg')" }}
+      >
+        {/* Overlay gelap agar teks di atas background image terbaca jelas */}
         <div
-          className="absolute -top-32 -right-32 w-[520px] h-[520px] rounded-full bg-[#0A5C43] opacity-60 pointer-events-none"
-          aria-hidden="true"
-        />
-        <div
-          className="absolute top-1/4 -right-16 w-[360px] h-[360px] rounded-full bg-[#12A06B] opacity-25 pointer-events-none"
-          aria-hidden="true"
-        />
-        <div
-          className="absolute -bottom-48 -left-48 w-[640px] h-[640px] rounded-full bg-[#074733] opacity-80 pointer-events-none"
-          aria-hidden="true"
-        />
-        {/* Aksen lingkaran putih melayang */}
-        <div
-          className="absolute top-[58%] right-10 w-11 h-11 rounded-full bg-white shadow-md pointer-events-none hidden xl:block"
+          className="absolute inset-0 bg-[#062E22]/75 pointer-events-none"
           aria-hidden="true"
         />
 
         {/* Header Brand */}
         <div className="flex items-center gap-3 relative z-10">
-          <div className="w-10 h-10 rounded-xl bg-white flex items-center justify-center text-[#0E7C5A] shadow-sm shrink-0">
-            <Package className="w-5 h-5 stroke-[2.2]" />
-          </div>
+          <img
+            src="/assets/Green.svg"
+            alt="SIPBAJA"
+            className="w-10 h-10 object-contain shrink-0"
+          />
           <div>
             <span className="block text-base font-bold text-white tracking-tight leading-tight">
               SIPBAJA
