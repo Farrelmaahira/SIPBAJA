@@ -5,6 +5,7 @@ import type { PerlengkapanDokumenItem } from '../../../types/perlengkapan';
 export interface PerlengkapanDokumentasiCardProps {
   pengadaanId?: number | string;
   isSelesai: boolean;
+  isLockedByPembayaran?: boolean;
   savedFotos?: PerlengkapanDokumenItem[];
   dokumentasiFotoFiles: File[];
   onAddDokumentasiFoto: (files: File[]) => void;
@@ -19,6 +20,7 @@ export interface PerlengkapanDokumentasiCardProps {
 export const PerlengkapanDokumentasiCard: FC<PerlengkapanDokumentasiCardProps> = ({
   pengadaanId,
   isSelesai,
+  isLockedByPembayaran = false,
   savedFotos,
   dokumentasiFotoFiles,
   onAddDokumentasiFoto,
@@ -117,8 +119,8 @@ export const PerlengkapanDokumentasiCard: FC<PerlengkapanDokumentasiCardProps> =
           </div>
         )}
 
-        {/* Dropzone Upload Foto (HANYA saat belum selesai) */}
-        {!isSelesai && (
+        {/* Dropzone Upload Foto (HANYA saat belum selesai & belum terkunci pembayaran) */}
+        {!isSelesai && !isLockedByPembayaran && (
           <>
             <input
               ref={fotoInputRef}

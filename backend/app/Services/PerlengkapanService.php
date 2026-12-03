@@ -14,6 +14,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class PerlengkapanService
 {
@@ -81,7 +82,7 @@ class PerlengkapanService
         $statuses = is_array($rawStatuses) ? $rawStatuses : ($rawStatuses !== '' ? explode(',', (string) $rawStatuses) : []);
         $statuses = array_values(array_filter(array_map('trim', $statuses)));
 
-        $query = Pengadaan::with(['Permohonan.Unit', 'Kontrak', 'Penerimaan'])
+        $query = Pengadaan::with(['Permohonan.Unit', 'Kontrak.RencanaPembayaran.Pembayaran.Dokumen', 'Penerimaan'])
             ->whereNotIn('status', ['ditolak', 'batal']);
 
         if ($search !== '') {
@@ -122,6 +123,7 @@ class PerlengkapanService
                 'nilai_pengajuan' => (int) ($item->nominal ?: ($item->Permohonan?->estimasi_anggaran ?? 0)),
                 'status' => $mapped['status'],
                 'status_label' => $mapped['status_label'],
+                'has_dokumen_pembayaran' => $this->hasDokumenPembayaran($item),
             ];
         });
     }
@@ -283,6 +285,7 @@ class PerlengkapanService
                 'timeline' => $timeline,
             ],
             'penerimaan' => $penerimaanData,
+            'has_dokumen_pembayaran' => $this->hasDokumenPembayaran($dbItem),
         ];
     }
 
@@ -303,6 +306,12 @@ class PerlengkapanService
     ): array {
         return DB::transaction(function () use ($pengadaanId, $data, $dokumenBarangFiles, $dokumentasiFotoFiles, $actor) {
             $pengadaan = Pengadaan::findOrFail($pengadaanId);
+
+            if ($this->hasDokumenPembayaran($pengadaan)) {
+                throw ValidationException::withMessages([
+                    'penerimaan' => 'Dokumen BAST dan dokumentasi barang tidak dapat diunggah atau diubah karena pengadaan sudah memiliki dokumen pembayaran.',
+                ]);
+            }
 
             $tanggalTerima = $data['tanggal_terima'] ?? now()->toDateString();
 
@@ -462,6 +471,24 @@ class PerlengkapanService
     /**
      * Format ukuran byte ke string human-readable.
      */
+    private function hasDokumenPembayaran(Pengadaan $pengadaan): bool
+    {
+        if (in_array($pengadaan->status, ['pembayaran', 'selesai'], true)) {
+            return true;
+        }
+
+        $pengadaan->loadMissing('Kontrak.RencanaPembayaran.Pembayaran.Dokumen');
+        $pembayaran = $pengadaan->Kontrak?->RencanaPembayaran?->first()?->Pembayaran;
+
+        if (! $pembayaran) {
+            return false;
+        }
+
+        return $pembayaran->Dokumen
+            ->whereIn('tipe_dokumen', ['dokumen_tagihan', 'bukti_bayar', 'pembayaran', 'tagihan'])
+            ->isNotEmpty();
+    }
+
     private function formatBytes(int $bytes): string
     {
         if ($bytes >= 1048576) {

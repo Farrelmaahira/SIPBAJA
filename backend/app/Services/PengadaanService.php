@@ -1599,8 +1599,8 @@ class PengadaanService
         // FR-42: Fitur pembayaran aktif setelah Perlengkapan mengunggah BAST & dokumentasi barang, dan selama BELUM disetujui final oleh kedua pihak
         $canUploadTagihan = $hasPerlengkapanDocs && ! $bothMemosApproved && ! $isLocked;
 
-        // FR-43 & FR-45: Upload/re-upload legalitas (opsional) terbuka jika kedua memo disetujui DAN belum selesai di Keuangan
-        $canUploadLegalitas = $bothMemosApproved && ! $isLocked;
+        // FR-43 & FR-45: Upload/re-upload legalitas (opsional) selalu terbuka selama belum selesai di Keuangan
+        $canUploadLegalitas = ! $isLocked;
 
         return [
             'penerimaan' => $penerimaan ? [
@@ -1750,23 +1750,34 @@ class PengadaanService
         $context = $this->getPembayaranContext($pengadaan);
 
         if (! $context['can_upload_legalitas']) {
-            $msg = $context['is_locked']
-                ? 'Dokumen legalitas vendor sudah dikunci karena proses pencairan dana telah diselesaikan oleh pihak Keuangan.'
-                : 'Dokumen legalitas vendor hanya dapat diunggah setelah memo persetujuan pembayaran dari PPK dan Bidang 2 disetujui secara lengkap.';
-
             throw ValidationException::withMessages([
-                'dokumen_legalitas' => $msg,
+                'dokumen_legalitas' => 'Dokumen legalitas vendor sudah dikunci karena proses pencairan dana telah diselesaikan oleh pihak Keuangan.',
             ]);
         }
 
         return DB::transaction(function () use ($pengadaan, $file, $actor) {
             $kontrak = $pengadaan->Kontrak;
-            $rencana = $kontrak?->RencanaPembayaran?->first();
-            $pembayaran = $rencana?->Pembayaran;
-
-            if (! $pembayaran) {
-                throw new \RuntimeException('Data pembayaran tidak ditemukan.');
+            if (! $kontrak) {
+                throw new \RuntimeException('Pengadaan belum memiliki kontrak/SPK aktif.');
             }
+
+            $rencana = $kontrak->RencanaPembayaran()->firstOrCreate(
+                [],
+                [
+                    'nominal_rencana' => $kontrak->nominal_kontrak ?: 0,
+                    'tanggal_jatuh_tempo' => now()->addDays(14),
+                    'status' => 'belum_lunas',
+                ]
+            );
+
+            $pembayaran = Pembayaran::firstOrCreate(
+                ['rencana_pembayaran_id' => $rencana->id],
+                [
+                    'nominal' => $kontrak->nominal_kontrak ?: 0,
+                    'status' => 'menunggu_persetujuan',
+                    'revisi_ke' => 0,
+                ]
+            );
 
             // Simpan / update dokumen legalitas vendor
             $doc = $this->dokumenService->simpanDokumen(
@@ -1779,8 +1790,8 @@ class PengadaanService
                 field: 'legalitas'
             );
 
-            // Jika status pembayaran belum siap bayar atau selesai, set ke siap_bayar
-            if ($pembayaran->status !== 'selesai') {
+            // Jika pembayaran sudah disetujui kedua pihak, tandai siap_bayar
+            if ($pembayaran->status === 'disetujui') {
                 $pembayaran->status = 'siap_bayar';
                 $pembayaran->save();
             }

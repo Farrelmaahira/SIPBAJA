@@ -6,6 +6,7 @@ export interface PerlengkapanDokumenBarangCardProps {
   pengadaanId?: number | string;
   nomorPengadaan?: string;
   isSelesai: boolean;
+  isLockedByPembayaran?: boolean;
   savedDocs?: PerlengkapanDokumenItem[];
   dokumenBarangFiles: File[];
   onAddDokumenBarang: (files: File[]) => void;
@@ -21,6 +22,7 @@ export const PerlengkapanDokumenBarangCard: FC<PerlengkapanDokumenBarangCardProp
   pengadaanId,
   nomorPengadaan,
   isSelesai,
+  isLockedByPembayaran = false,
   savedDocs,
   dokumenBarangFiles,
   onAddDokumenBarang,
@@ -132,8 +134,8 @@ export const PerlengkapanDokumenBarangCard: FC<PerlengkapanDokumenBarangCardProp
           </div>
         )}
 
-        {/* Dokumen Barang Baru yang Dipilih untuk Diunggah (HANYA saat belum selesai) */}
-        {!isSelesai && (
+        {/* Dokumen Barang Baru yang Dipilih untuk Diunggah (HANYA saat belum selesai & belum terkunci pembayaran) */}
+        {!isSelesai && !isLockedByPembayaran && (
           <>
             {dokumenBarangFiles.length > 0 && (
               <div className="mt-4 space-y-2.5 max-h-[220px] overflow-y-auto pr-1">

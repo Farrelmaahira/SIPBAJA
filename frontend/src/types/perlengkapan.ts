@@ -9,6 +9,7 @@ export interface PerlengkapanPengadaanItem {
   nilai_pengajuan: number;
   status: string;
   status_label?: string;
+  has_dokumen_pembayaran?: boolean;
   [key: string]: unknown;
 }
 
@@ -75,4 +76,5 @@ export interface PerlengkapanPengadaanDetail {
     timeline: PerlengkapanTimelineItem[];
   };
   penerimaan?: PerlengkapanPenerimaanInfo | null;
+  has_dokumen_pembayaran?: boolean;
 }

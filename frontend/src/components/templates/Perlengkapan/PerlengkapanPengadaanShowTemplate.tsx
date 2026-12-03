@@ -1,15 +1,20 @@
 import { useState, type FC } from 'react';
-import { Info, Loader2, CheckCircle2, Edit3 } from 'lucide-react';
+import { ArrowLeft, Info, Loader2, CheckCircle2, Edit3 } from 'lucide-react';
 import AppLayout, { type AppTopbarUser } from '../General/AppLayout';
+import StatusPill from '../../atoms/StatusPill';
+import HeroBanner from '../../organisms/HeroBanner';
+import TrackingPengadaanCard, {
+  type TrackingStepItem,
+  type TrackingTimelineEvent,
+} from '../../organisms/TrackingPengadaanCard';
 import DocumentPreviewModal from '../../organisms/DocumentPreviewModal';
 import KonfirmasiPenerimaanModal from '../../organisms/Perlengkapan/KonfirmasiPenerimaanModal';
-import PerlengkapanHeroCard from '../../organisms/Perlengkapan/PerlengkapanHeroCard';
-import PerlengkapanTrackingCard from '../../organisms/Perlengkapan/PerlengkapanTrackingCard';
 import PerlengkapanInformasiCard from '../../organisms/Perlengkapan/PerlengkapanInformasiCard';
 import PerlengkapanVendorDokumenCard from '../../organisms/Perlengkapan/PerlengkapanVendorDokumenCard';
 import PerlengkapanDokumenBarangCard from '../../organisms/Perlengkapan/PerlengkapanDokumenBarangCard';
 import PerlengkapanDokumentasiCard from '../../organisms/Perlengkapan/PerlengkapanDokumentasiCard';
 import { PERLENGKAPAN_NAV_ITEMS } from '../../../constants/perlengkapanNav';
+import { formatIsoDate } from '../../../utils/formatDate';
 import type {
   PerlengkapanPengadaanDetail,
   PerlengkapanDokumenItem,
@@ -94,6 +99,7 @@ export const PerlengkapanPengadaanShowTemplate: FC<PerlengkapanPengadaanShowTemp
   const handleCloseConfirm = onCloseConfirm || (() => setInternalConfirmOpen(false));
 
   const isSelesai = detail?.status === 'selesai' || detail?.status === 'barang_diterima' || detail?.penerimaan !== null;
+  const isLockedByPembayaran = Boolean(detail?.has_dokumen_pembayaran);
 
   if (isLoading && !detail) {
     return (
@@ -116,15 +122,35 @@ export const PerlengkapanPengadaanShowTemplate: FC<PerlengkapanPengadaanShowTemp
     );
   }
 
-  const stepperItems = detail?.tracking?.stepper || [
-    { key: 'permohonan', label: 'Permohonan', status: 'selesai' as const },
-    { key: 'pengadaan', label: 'Pengadaan', status: 'selesai' as const },
-    { key: 'pembelian_barang', label: 'Pembelian Barang', status: 'selesai' as const },
-    { key: 'penerimaan_barang', label: 'Penerimaan Barang', status: isSelesai ? ('selesai' as const) : ('sedang_diproses' as const) },
-    { key: 'selesai', label: 'Selesai', status: isSelesai ? ('selesai' as const) : ('belum_dimulai' as const) },
-  ];
+  const trackingStepper: TrackingStepItem[] = (detail?.tracking?.stepper || [
+    { key: 'permohonan', label: 'Permohonan', status: 'selesai' },
+    { key: 'pengadaan', label: 'Pengadaan', status: 'selesai' },
+    { key: 'pembelian_barang', label: 'Pembelian Barang', status: 'selesai' },
+    { key: 'penerimaan_barang', label: 'Penerimaan Barang', status: isSelesai ? 'selesai' : 'sedang_diproses' },
+    { key: 'selesai', label: 'Selesai', status: isSelesai ? 'selesai' : 'belum_dimulai' },
+  ]).map((step) => {
+    const isStepSelesai =
+      step.status === 'selesai' ||
+      (isSelesai && (step.key === 'penerimaan_barang' || step.key === 'selesai'));
+    return {
+      key: step.key,
+      label: step.label,
+      status: isStepSelesai
+        ? 'selesai'
+        : step.status === 'sedang_diproses'
+        ? 'sedang_berlangsung'
+        : 'belum_dimulai',
+    };
+  });
 
-  const timelineItems = detail?.tracking?.timeline || [];
+  const trackingTimeline: TrackingTimelineEvent[] = (detail?.tracking?.timeline || []).map(
+    (t, idx) => ({
+      id: idx,
+      tanggal: t.tanggal,
+      keterangan: t.keterangan,
+      aktif: t.aktif,
+    })
+  );
 
   return (
     <AppLayout
@@ -143,20 +169,30 @@ export const PerlengkapanPengadaanShowTemplate: FC<PerlengkapanPengadaanShowTemp
       ]}
     >
       <div className="space-y-6 pb-12">
-        <PerlengkapanHeroCard
-          nomorPengadaan={detail?.nomor_pengadaan}
-          tanggalPengajuan={detail?.tanggal_pengajuan}
-          status={detail?.status}
-          statusLabel={detail?.status_label}
-          isSelesai={isSelesai}
-          onBack={onBack}
-          onEdit={onEdit}
+        <HeroBanner
+          eyebrow="PENGADAAN"
+          title="Detail Pengadaan"
+          statusBadge={
+            <StatusPill
+              status={detail?.status || 'sedang_diproses'}
+              label={detail?.status_label || (isSelesai ? 'Selesai' : 'Sedang Diproses')}
+            />
+          }
+          description={`Nomor ${detail?.nomor_pengadaan || '-'} · Diajukan ${formatIsoDate(detail?.tanggal_pengajuan)}`}
+          ctaLabel="Kembali"
+          ctaIcon={ArrowLeft}
+          ctaVariant="translucent"
+          onCta={onBack}
         />
 
-        <PerlengkapanTrackingCard
-          stepperItems={stepperItems}
-          timelineItems={timelineItems}
-          isSelesai={isSelesai}
+        <TrackingPengadaanCard
+          nomorPengadaan={detail?.nomor_pengadaan}
+          judulPengadaan={detail?.judul}
+          nominal={detail?.nominal_kontrak ?? detail?.nominal}
+          statusPengadaan={detail?.status || (isSelesai ? 'barang_diterima' : 'berjalan')}
+          statusLabel={detail?.status_label || (isSelesai ? 'Selesai' : 'Sedang Diproses')}
+          stepper={trackingStepper}
+          timeline={trackingTimeline}
         />
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
@@ -174,6 +210,7 @@ export const PerlengkapanPengadaanShowTemplate: FC<PerlengkapanPengadaanShowTemp
             pengadaanId={detail?.id}
             nomorPengadaan={detail?.nomor_pengadaan}
             isSelesai={isSelesai}
+            isLockedByPembayaran={isLockedByPembayaran}
             savedDocs={detail?.penerimaan?.dokumen_barang}
             dokumenBarangFiles={dokumenBarangFiles}
             onAddDokumenBarang={onAddDokumenBarang}
@@ -187,6 +224,7 @@ export const PerlengkapanPengadaanShowTemplate: FC<PerlengkapanPengadaanShowTemp
           <PerlengkapanDokumentasiCard
             pengadaanId={detail?.id}
             isSelesai={isSelesai}
+            isLockedByPembayaran={isLockedByPembayaran}
             savedFotos={detail?.penerimaan?.dokumentasi_foto}
             dokumentasiFotoFiles={dokumentasiFotoFiles}
             onAddDokumentasiFoto={onAddDokumentasiFoto}
@@ -204,7 +242,9 @@ export const PerlengkapanPengadaanShowTemplate: FC<PerlengkapanPengadaanShowTemp
           <div className="flex items-center gap-2 text-xs text-[#5F6F6A]">
             <Info className="w-4 h-4 text-[#8A9A95] shrink-0" />
             <span>
-              {isSelesai
+              {isLockedByPembayaran
+                ? 'Pengadaan sudah memiliki dokumen pembayaran sehingga BAST dan dokumentasi barang tidak dapat diunggah atau diubah.'
+                : isSelesai
                 ? 'Seluruh berkas serah terima barang telah lengkap dan tersimpan secara permanen.'
                 : 'Pastikan dokumen barang/jasa sudah ditandatangani sebelum dikirim.'}
             </span>
@@ -217,25 +257,27 @@ export const PerlengkapanPengadaanShowTemplate: FC<PerlengkapanPengadaanShowTemp
               disabled={isSubmitting}
               className="px-5 py-2.5 min-h-[44px] rounded-xl border border-[#E4EBE8] text-xs font-semibold text-[#5F6F6A] hover:bg-[#EEF5F2] transition-colors cursor-pointer disabled:opacity-50"
             >
-              {isSelesai ? 'Kembali' : 'Batal'}
+              {isSelesai || isLockedByPembayaran ? 'Kembali' : 'Batal'}
             </button>
 
             {!isSelesai ? (
-              <button
-                type="button"
-                onClick={handleOpenConfirm}
-                disabled={isSubmitting || dokumenBarangFiles.length === 0}
-                className="inline-flex items-center justify-center gap-2 px-6 py-2.5 min-h-[44px] rounded-xl bg-[#0E7C5A] hover:bg-[#09573E] text-white text-xs font-bold transition-all shadow-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {isSubmitting ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Mengirim...</span>
-                  </>
-                ) : (
-                  <span>Kirim</span>
-                )}
-              </button>
+              !isLockedByPembayaran && (
+                <button
+                  type="button"
+                  onClick={handleOpenConfirm}
+                  disabled={isSubmitting || dokumenBarangFiles.length === 0}
+                  className="inline-flex items-center justify-center gap-2 px-6 py-2.5 min-h-[44px] rounded-xl bg-[#0E7C5A] hover:bg-[#09573E] text-white text-xs font-bold transition-all shadow-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Mengirim...</span>
+                    </>
+                  ) : (
+                    <span>Kirim</span>
+                  )}
+                </button>
+              )
             ) : (
               <div className="flex flex-wrap items-center gap-3">
                 <div className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#E4F6EC] text-[#0B7A4E] text-xs font-bold border border-[#BDE8D1]">
@@ -243,7 +285,7 @@ export const PerlengkapanPengadaanShowTemplate: FC<PerlengkapanPengadaanShowTemp
                   <span>Penerimaan Barang Selesai</span>
                 </div>
 
-                {onEdit && (
+                {onEdit && !isLockedByPembayaran && (
                   <button
                     type="button"
                     onClick={onEdit}
