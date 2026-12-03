@@ -62,6 +62,14 @@ function resolveRoleConfig(roleName?: string): RoleConfig {
       basePath: '/ppk',
     };
   }
+  if (normalized.includes('ppbj')) {
+    return {
+      initials: 'PB',
+      title: 'PPBJ',
+      subtitle: 'Pejabat Pengadaan Barang & Jasa',
+      basePath: '/ppbj',
+    };
+  }
   if (normalized.includes('pengadaan') || normalized === 'pp') {
     return {
       initials: 'PP',

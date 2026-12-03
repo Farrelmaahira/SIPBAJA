@@ -635,9 +635,9 @@ class PermohonanService
         }
 
         if (! empty($filters['statuses']) && is_array($filters['statuses'])) {
-            $query->whereIn('status', $filters['statuses']);
+            RoleStatusMapper::applyPermohonanFilter($query, 'PPBJ', $filters['statuses']);
         } elseif (! empty($filters['status']) && $filters['status'] !== 'semua') {
-            $query->where('status', (string) $filters['status']);
+            RoleStatusMapper::applyPermohonanFilter($query, 'PPBJ', [(string) $filters['status']]);
         }
 
         if (! empty($filters['bulan']) && is_numeric($filters['bulan'])) {

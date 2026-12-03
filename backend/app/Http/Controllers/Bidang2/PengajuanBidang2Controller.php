@@ -119,7 +119,7 @@ class PengajuanBidang2Controller extends Controller
         $statuses = $request->query('statuses');
         $perPage = $this->resolvePerPage($request);
 
-        $query = Pengadaan::with(['Permohonan.unit', 'Jenis', 'Metode', 'Level', 'Kontrak']);
+        $query = Pengadaan::with(['Permohonan.unit', 'Jenis', 'Metode', 'Level', 'Kontrak.RencanaPembayaran.Pembayaran']);
 
         if (is_array($statuses) && $statuses !== []) {
             RoleStatusMapper::applyPengadaanFilter($query, 'Bidang 2', $statuses);

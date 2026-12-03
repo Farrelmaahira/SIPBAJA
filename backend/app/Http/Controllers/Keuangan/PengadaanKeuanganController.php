@@ -56,6 +56,10 @@ class PengadaanKeuanganController extends Controller
      */
     public function storeBuktiBayar(Request $request, int|string $pengadaan): JsonResponse
     {
+        Pengadaan::findOrFail($pengadaan);
+
+        \App\Models\Pengadaan::findOrFail($pengadaan);
+
         $tanggalInput = $request->input('tanggal_pembayaran');
         if (is_array($tanggalInput)) {
             $tanggal = end($tanggalInput) ?: reset($tanggalInput);

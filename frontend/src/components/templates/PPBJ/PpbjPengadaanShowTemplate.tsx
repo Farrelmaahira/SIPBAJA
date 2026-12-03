@@ -94,6 +94,8 @@ export const PpbjPengadaanShowTemplate: FC<PpbjPengadaanShowTemplateProps> = ({
     <AppLayout
       activeRoute="pengadaan"
       navItems={PPBJ_NAV_ITEMS}
+      basePath="/ppbj"
+      notifikasiHref="/ppbj/notifikasi"
       roleInitials="PB"
       roleTitle="PPBJ"
       roleSubtitle="Pengadaan Barang & Jasa"

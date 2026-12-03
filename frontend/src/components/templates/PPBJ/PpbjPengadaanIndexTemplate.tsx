@@ -6,60 +6,9 @@ import StatusPill from "@/components/atoms/StatusPill";
 import { formatRupiah } from "@/utils/formatPermohonan";
 import { PPBJ_NAV_ITEMS } from "@/constants/ppbjNav";
 import HeroBanner from "@/components/organisms/HeroBanner";
-import TableToolbar from "@/components/molecules/TableToolbar";
+import { FilterStatusToolbar } from "@/components/molecules/FilterStatusToolbar";
 import TableFooter from "@/components/molecules/TableFooter";
-import FilterPengajuanModal, { type FilterStatusOption } from "@/components/organisms/FilterPengajuanModal";
-
-const PPBJ_PENGADAAN_STATUS_OPTIONS: FilterStatusOption[] = [
-    {
-        key: 'menunggu_pp',
-        label: 'Menunggu PP',
-        pillClass: 'bg-[#EFF4FE] text-[#2F68D6] border border-[#D0E1FD]',
-        dotClass: 'bg-[#2F68D6]',
-    },
-    {
-        key: 'menunggu_ppk',
-        label: 'Menunggu PPK',
-        pillClass: 'bg-[#FEF6EE] text-[#B54708] border border-[#F9DBAF]',
-        dotClass: 'bg-[#B54708]',
-    },
-    {
-        key: 'sedang_diproses',
-        label: 'Sedang Diproses',
-        pillClass: 'bg-[#EEF5F2] text-[#0E7C5A] border border-[#C8E6C9]',
-        dotClass: 'bg-[#0E7C5A]',
-    },
-    {
-        key: 'menunggu_dokumentasi',
-        label: 'Menunggu Dokumentasi',
-        pillClass: 'bg-[#FEF6EE] text-[#B54708] border border-[#F9DBAF]',
-        dotClass: 'bg-[#B54708]',
-    },
-    {
-        key: 'menunggu_approval_pembayaran',
-        label: 'Menunggu Approval Pembayaran',
-        pillClass: 'bg-[#EFF4FE] text-[#2F68D6] border border-[#D0E1FD]',
-        dotClass: 'bg-[#2F68D6]',
-    },
-    {
-        key: 'revisi_pembayaran',
-        label: 'Revisi Pembayaran',
-        pillClass: 'bg-[#FDECEC] text-[#E5484D] border border-[#FECDCA]',
-        dotClass: 'bg-[#E5484D]',
-    },
-    {
-        key: 'proses_pembayaran',
-        label: 'Proses Pembayaran',
-        pillClass: 'bg-[#E6F4F1] text-[#0E7090] border border-[#BAE6FD]',
-        dotClass: 'bg-[#0E7090]',
-    },
-    {
-        key: 'selesai',
-        label: 'Selesai',
-        pillClass: 'bg-[#E8F5E9] text-[#0E7C5A] border border-[#C8E6C9]',
-        dotClass: 'bg-[#0E7C5A]',
-    },
-];
+import { PPBJ_PENGADAAN_STATUS_OPTIONS } from "@/constants/statusFilters";
 
 
 interface PpbjPengadaanIndexTemplateProps {
@@ -177,6 +126,8 @@ export const PpbjPengadaanIndexTemplate: FC<PpbjPengadaanIndexTemplateProps> = (
                 user={user}
                 activeRoute="pengadaan"
                 navItems={PPBJ_NAV_ITEMS}
+                basePath="/ppbj"
+                notifikasiHref="/ppbj/notifikasi"
                 roleInitials="PB"
                 roleTitle="PPBJ"
                 roleSubtitle="Penyelenggara Pengadaan Barang & Jasa"
@@ -201,12 +152,16 @@ export const PpbjPengadaanIndexTemplate: FC<PpbjPengadaanIndexTemplateProps> = (
                         emptyDescription="Belum ada permohonan pengadaan yang sesuai dengan pencarian Anda."
                         className="border-none shadow-none rounded-xl"
                         toolbar={
-                            <TableToolbar
-                                filterStatusCount={selectedStatuses.length}
-                                onFilterStatusClick={onOpenFilterModal}
+                            <FilterStatusToolbar
                                 searchValue={searchQuery}
-                                onSearchChange={onSearchChange}
+                                onSearchChange={(val) => onSearchChange?.(val)}
                                 onSearchSubmit={onSearchSubmit}
+                                selectedStatuses={selectedStatuses}
+                                filterOpen={filterModalOpen}
+                                onToggleFilter={(open) => (open ? onOpenFilterModal?.() : onCloseFilterModal?.())}
+                                onApplyFilters={(statuses) => onApplyFilter?.(statuses)}
+                                options={PPBJ_PENGADAAN_STATUS_OPTIONS}
+                                statusSectionTitle="STATUS PENGADAAN"
                                 selectedBulan={selectedBulan}
                                 onBulanChange={onBulanChange}
                                 selectedTahun={selectedTahun}
@@ -221,7 +176,7 @@ export const PpbjPengadaanIndexTemplate: FC<PpbjPengadaanIndexTemplateProps> = (
                                         onApplyFilter?.([]);
                                     }
                                 }}
-                                total={totalCount > 0 ? `${totalCount} permohonan` : undefined}
+                                total={totalCount > 0 ? `${totalCount} pengadaan` : undefined}
                             />
                         }
                         actions={[
@@ -244,14 +199,6 @@ export const PpbjPengadaanIndexTemplate: FC<PpbjPengadaanIndexTemplateProps> = (
                 </div>
 
             </AppLayout>
-
-            <FilterPengajuanModal
-                isOpen={filterModalOpen}
-                onClose={() => onCloseFilterModal?.()}
-                selectedStatuses={selectedStatuses}
-                onApply={(statuses) => onApplyFilter?.(statuses)}
-                options={PPBJ_PENGADAAN_STATUS_OPTIONS}
-            />
         </>
     )
 }
