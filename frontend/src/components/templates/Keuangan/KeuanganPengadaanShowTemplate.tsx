@@ -190,6 +190,7 @@ export const KeuanganPengadaanShowTemplate: FC<KeuanganPengadaanShowTemplateProp
           isSelesai={isSelesai}
           isEditing={isEditing}
           isSubmitting={isSubmitting}
+          canInputPembayaran={Boolean(detail.pembayaran?.can_input_pembayaran)}
           pembayaranTanggal={detail.pembayaran?.tanggal_pembayaran}
           savedDocs={detail.pembayaran?.dokumen_bukti_bayar}
           buktiBayarItems={buktiBayarItems}

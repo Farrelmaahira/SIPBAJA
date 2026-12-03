@@ -14,6 +14,7 @@ use Carbon\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class KeuanganService
 {
@@ -545,6 +546,7 @@ class KeuanganService
             'pembayaran' => [
                 'status' => $isSelesai ? 'selesai' : 'menunggu_keuangan',
                 'status_label' => $isSelesai ? 'Selesai' : 'Menunggu Pembayaran',
+                'can_input_pembayaran' => in_array($pembayaran?->status, ['menunggu_keuangan', 'siap_bayar', 'selesai'], true),
                 'tanggal_pembayaran' => $rencana?->tanggal_jatuh_tempo
                     ? Carbon::parse($rencana->tanggal_jatuh_tempo)->toIso8601String()
                     : null,
@@ -567,7 +569,13 @@ class KeuanganService
         User $actor
     ): array {
         return DB::transaction(function () use ($pengadaanId, $data, $buktiBayarFiles, $actor) {
-            $pengadaan = Pengadaan::findOrFail($pengadaanId);
+            $pengadaan = Pengadaan::with('Kontrak.RencanaPembayaran.Pembayaran')->findOrFail($pengadaanId);
+            $existingPembayaran = $pengadaan->Kontrak?->RencanaPembayaran?->first()?->Pembayaran;
+            if (! $existingPembayaran || ! in_array($existingPembayaran->status, ['menunggu_keuangan', 'siap_bayar', 'selesai'], true)) {
+                throw ValidationException::withMessages([
+                    'pembayaran' => 'Form pembayaran masih dikunci. Menunggu pihak PPBJ melanjutkan pembayaran ke Keuangan.',
+                ]);
+            }
 
             $kontrak = $pengadaan->Kontrak ?? Kontrak::firstOrCreate(
                 ['pengadaan_id' => $pengadaan->id],

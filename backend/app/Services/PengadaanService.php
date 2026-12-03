@@ -1601,6 +1601,8 @@ class PengadaanService
 
         // FR-43 & FR-45: Upload/re-upload legalitas (opsional) selalu terbuka selama belum selesai di Keuangan
         $canUploadLegalitas = ! $isLocked;
+        $isForwardedToKeuangan = in_array($pembayaran?->status, ['menunggu_keuangan', 'siap_bayar', 'selesai'], true);
+        $canForwardToKeuangan = $bothMemosApproved && ! $isLocked && ! $isForwardedToKeuangan;
 
         return [
             'penerimaan' => $penerimaan ? [
@@ -1625,6 +1627,8 @@ class PengadaanService
             ],
             'can_upload_tagihan' => $canUploadTagihan,
             'can_upload_legalitas' => $canUploadLegalitas,
+            'can_forward_to_keuangan' => $canForwardToKeuangan,
+            'is_forwarded_to_keuangan' => $isForwardedToKeuangan,
             'dokumen_legalitas' => $dokumenLegalitas,
             'is_locked' => $isLocked,
             'dokumen_riwayat' => [
@@ -1810,6 +1814,61 @@ class PengadaanService
             return [
                 'pembayaran' => $pembayaran->fresh(['Dokumen', 'Approvals']),
                 'dokumen' => $doc,
+            ];
+        });
+    }
+
+    /**
+     * Meneruskan pembayaran yang sudah disetujui PPK & Bidang 2 ke Keuangan.
+     */
+    public function teruskanPembayaranKeKeuangan(Pengadaan $pengadaan, User $actor): array
+    {
+        $context = $this->getPembayaranContext($pengadaan);
+
+        if (! $context['can_forward_to_keuangan']) {
+            $msg = $context['is_forwarded_to_keuangan']
+                ? 'Pembayaran sudah diteruskan ke bagian Keuangan.'
+                : 'Pembayaran hanya dapat diteruskan ke Keuangan setelah disetujui oleh PPK dan Bidang 2.';
+
+            throw ValidationException::withMessages([
+                'pembayaran' => $msg,
+            ]);
+        }
+
+        return DB::transaction(function () use ($pengadaan, $actor) {
+            $pembayaran = $pengadaan->Kontrak?->RencanaPembayaran?->first()?->Pembayaran;
+            if (! $pembayaran) {
+                throw new \RuntimeException('Data pembayaran tidak ditemukan.');
+            }
+
+            $pembayaran->status = 'menunggu_keuangan';
+            $pembayaran->save();
+
+            StatusHistory::create([
+                'ref_type' => 'pengadaan',
+                'ref_id' => $pengadaan->id,
+                'status_lama' => $pengadaan->status,
+                'status_baru' => $pengadaan->status,
+                'actor_id' => $actor->id,
+                'catatan' => 'PPBJ meneruskan dokumen pembayaran ke bagian Keuangan untuk pencairan dana',
+                'created_at' => now(),
+            ]);
+
+            $keuanganUsers = User::whereHas('Role', fn ($q) => $q->where('nama', 'Keuangan'))->get();
+            $judul = $pengadaan->Permohonan?->judul ?? 'Pengadaan';
+            $nomor = $pengadaan->Kontrak?->nomor ?? "PGD-{$pengadaan->id}";
+            foreach ($keuanganUsers as $targetUser) {
+                $this->notificationService->send(
+                    user: $targetUser,
+                    judul: 'Pembayaran Siap Diproses Keuangan',
+                    pesan: "Pembayaran untuk paket {$nomor} ({$judul}) telah diteruskan oleh PPBJ ke bagian Keuangan.",
+                    refType: 'pengadaan',
+                    refId: $pengadaan->id
+                );
+            }
+
+            return [
+                'pembayaran' => $pembayaran->fresh(['Dokumen', 'Approvals']),
             ];
         });
     }

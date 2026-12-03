@@ -283,6 +283,22 @@ class PengadaanController extends Controller
     }
 
     /**
+     * Meneruskan pembayaran pengadaan dari PPBJ ke Keuangan setelah disetujui PPK dan Bidang 2.
+     */
+    public function teruskanPembayaranKeKeuangan(Request $request, string $id): JsonResponse
+    {
+        $pengadaan = Pengadaan::findOrFail((int) $id);
+        $result = $this->pengadaanService->teruskanPembayaranKeKeuangan(
+            pengadaan: $pengadaan,
+            actor: $request->user()
+        );
+
+        $normalized = $this->normalizeNominalsToInt(json_decode(json_encode($result), true) ?? []);
+
+        return $this->successResponse($normalized, 'Pembayaran berhasil diteruskan ke bagian Keuangan.');
+    }
+
+    /**
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */

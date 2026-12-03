@@ -182,6 +182,7 @@ Route::prefix('v1')->group(function () {
             Route::get('pengadaan/{id}/pembayaran-context', [PengadaanController::class, 'pembayaranContext'])->name('api.ppbj.pengadaan.pembayaranContext');
             Route::post('pengadaan/{id}/dokumen-tagihan', [PengadaanController::class, 'uploadDokumenTagihan'])->name('api.ppbj.pengadaan.uploadTagihan');
             Route::post('pengadaan/{id}/legalitas-vendor', [PengadaanController::class, 'uploadLegalitasVendor'])->name('api.ppbj.pengadaan.uploadLegalitas');
+            Route::post('pengadaan/{id}/pembayaran/teruskan', [PengadaanController::class, 'teruskanPembayaranKeKeuangan'])->name('api.ppbj.pengadaan.teruskanPembayaran');
             Route::post('pengadaan/{id}/kontrak', [PengadaanController::class, 'storeKontrak'])->name('api.ppbj.pengadaan.kontrak.store');
             Route::put('pengadaan/{id}/kontrak', [PengadaanController::class, 'updateKontrak'])->name('api.ppbj.pengadaan.kontrak.update');
             Route::get('permohonan/{permohonan}/dokumen', [PpbjPermohonanController::class, 'downloadDokumen'])->name('api.ppbj.permohonan.dokumen.download');

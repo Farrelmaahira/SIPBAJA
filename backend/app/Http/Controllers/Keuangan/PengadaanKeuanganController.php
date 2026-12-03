@@ -66,7 +66,8 @@ class PengadaanKeuanganController extends Controller
         $hasExisting = $request->has('existing_items') && ! empty($request->input('existing_items'));
 
         $rules = [
-            'tanggal_pembayaran' => ['required'],
+            'tanggal_pembayaran' => ['required', 'date', 'before_or_equal:today'],
+            'tanggal_pembayaran_list.*' => ['nullable', 'date', 'before_or_equal:today'],
         ];
 
         if ($isEdit && $hasExisting) {
@@ -77,7 +78,10 @@ class PengadaanKeuanganController extends Controller
             $rules['bukti_bayar.*'] = ['file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'];
         }
 
-        $request->validate($rules);
+        $request->validate($rules, [
+            'tanggal_pembayaran.before_or_equal' => 'Tanggal pembayaran tidak boleh melebihi tanggal hari ini.',
+            'tanggal_pembayaran_list.*.before_or_equal' => 'Tanggal pembayaran tidak boleh melebihi tanggal hari ini.',
+        ]);
 
         $buktiFiles = $request->file('bukti_bayar') ?: [];
         if (! is_array($buktiFiles)) {

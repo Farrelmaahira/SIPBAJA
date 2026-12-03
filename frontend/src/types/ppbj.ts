@@ -369,6 +369,8 @@ export interface PpbjPembayaranContext {
   };
   can_upload_tagihan: boolean;
   can_upload_legalitas: boolean;
+  can_forward_to_keuangan?: boolean;
+  is_forwarded_to_keuangan?: boolean;
   dokumen_legalitas: PpbjDokumenItem | null;
   is_locked: boolean;
   dokumen_riwayat?: {

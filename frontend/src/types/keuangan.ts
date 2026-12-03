@@ -105,6 +105,7 @@ export interface KeuanganPembayaranDetail {
   status: string;
   status_label?: string;
   tanggal_pembayaran?: string | null;
+  can_input_pembayaran?: boolean;
   dokumen_bukti_bayar?: KeuanganBuktiBayarItem[];
 }
 

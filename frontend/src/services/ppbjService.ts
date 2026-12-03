@@ -287,6 +287,11 @@ export const ppbjService = {
     );
     return response.data;
   },
+
+  async teruskanPembayaranKeKeuangan(id: number | string): Promise<ApiEnvelope<unknown>> {
+    const response = await api.post<ApiEnvelope<unknown>>(`/v1/ppbj/pengadaan/${id}/pembayaran/teruskan`);
+    return response.data;
+  },
 };
 
 export default ppbjService;

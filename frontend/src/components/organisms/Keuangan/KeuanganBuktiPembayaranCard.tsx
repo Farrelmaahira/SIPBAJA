@@ -23,6 +23,7 @@ export interface KeuanganBuktiPembayaranCardProps {
   isSelesai: boolean;
   isEditing: boolean;
   isSubmitting: boolean;
+  canInputPembayaran?: boolean;
   pembayaranTanggal?: string | null;
   savedDocs?: KeuanganBuktiBayarItem[];
   buktiBayarItems: BuktiBayarFormItem[];
@@ -52,6 +53,7 @@ export const KeuanganBuktiPembayaranCard: FC<KeuanganBuktiPembayaranCardProps> =
   isSelesai,
   isEditing,
   isSubmitting,
+  canInputPembayaran = false,
   pembayaranTanggal,
   savedDocs = [],
   buktiBayarItems,
@@ -67,6 +69,9 @@ export const KeuanganBuktiPembayaranCard: FC<KeuanganBuktiPembayaranCardProps> =
 }) => {
   const [formError, setFormError] = useState<string | null>(null);
 
+  const now = new Date();
+  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
   const handleFormSubmitClick = (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
@@ -77,6 +82,11 @@ export const KeuanganBuktiPembayaranCard: FC<KeuanganBuktiPembayaranCardProps> =
     const hasEmptyDate = buktiBayarItems.some((item) => !item.tanggal_pembayaran);
     if (hasEmptyDate) {
       setFormError('Silakan lengkapi tanggal pembayaran untuk semua bukti pembayaran.');
+      return;
+    }
+    const hasFutureDate = buktiBayarItems.some((item) => item.tanggal_pembayaran > todayStr);
+    if (hasFutureDate) {
+      setFormError('Tanggal pembayaran tidak boleh melebihi tanggal hari ini.');
       return;
     }
     const hasEmptyFile = buktiBayarItems.some((item) => !item.file && !item.existing_file);
@@ -98,7 +108,14 @@ export const KeuanganBuktiPembayaranCard: FC<KeuanganBuktiPembayaranCardProps> =
               : 'Lengkapi tanggal pembayaran dan unggah bukti pembayaran'}
           </p>
         </div>
-        {isSelesai && !isEditing ? (
+        {!isSelesai && !canInputPembayaran ? (
+        <div className="p-4 rounded-2xl bg-[#F8FAF9] border border-[#E4EBE8] flex items-center gap-3 text-xs text-[#5F6F6A]">
+          <Info className="w-4 h-4 text-[#8A9A95] shrink-0" />
+          <span>
+            Form bukti pembayaran masih dikunci. Menunggu pihak PPBJ melanjutkan pembayaran ke bagian Keuangan setelah persetujuan PPK dan Bidang 2.
+          </span>
+        </div>
+      ) : isSelesai && !isEditing ? (
           onStartEdit && (
             <button
               type="button"
@@ -116,7 +133,14 @@ export const KeuanganBuktiPembayaranCard: FC<KeuanganBuktiPembayaranCardProps> =
         )}
       </div>
 
-      {isSelesai && !isEditing ? (
+      {!isSelesai && !canInputPembayaran ? (
+        <div className="p-4 rounded-2xl bg-[#F8FAF9] border border-[#E4EBE8] flex items-center gap-3 text-xs text-[#5F6F6A]">
+          <Info className="w-4 h-4 text-[#8A9A95] shrink-0" />
+          <span>
+            Form bukti pembayaran masih dikunci. Menunggu pihak PPBJ melanjutkan pembayaran ke bagian Keuangan setelah persetujuan PPK dan Bidang 2.
+          </span>
+        </div>
+      ) : isSelesai && !isEditing ? (
         <div className="space-y-4">
           <div className="bg-[#E4F6EC] border border-[#BDE8D1] rounded-2xl p-4 flex items-center gap-3">
             <CheckCircle2 className="w-6 h-6 text-[#0E7C5A] shrink-0" />
@@ -277,6 +301,7 @@ export const KeuanganBuktiPembayaranCard: FC<KeuanganBuktiPembayaranCardProps> =
                     </p>
                     <input
                       type="date"
+                      max={todayStr}
                       value={item.tanggal_pembayaran}
                       onChange={(e) => onUpdateBuktiBayarItem(idx, 'tanggal_pembayaran', e.target.value)}
                       className="w-full px-3.5 py-2.5 bg-white border border-[#E2E8F0] rounded-xl text-xs text-[#14201C] focus:outline-none focus:border-[#0E7C5A] focus:ring-1 focus:ring-[#0E7C5A] transition-colors"

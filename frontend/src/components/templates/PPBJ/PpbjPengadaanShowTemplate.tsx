@@ -57,6 +57,7 @@ export interface PpbjPengadaanShowTemplateProps {
   isLoadingPembayaran?: boolean;
   onUploadTagihan?: (file: File, nominal?: number, catatan?: string) => Promise<void>;
   onUploadLegalitas?: (file: File) => Promise<void>;
+  onForwardToKeuangan?: () => Promise<void>;
 }
 
 export const PpbjPengadaanShowTemplate: FC<PpbjPengadaanShowTemplateProps> = ({
@@ -82,6 +83,7 @@ export const PpbjPengadaanShowTemplate: FC<PpbjPengadaanShowTemplateProps> = ({
   isLoadingPembayaran = false,
   onUploadTagihan = async () => {},
   onUploadLegalitas = async () => {},
+  onForwardToKeuangan = async () => {},
 }) => {
   const navigate = useNavigate();
 
@@ -302,6 +304,7 @@ export const PpbjPengadaanShowTemplate: FC<PpbjPengadaanShowTemplateProps> = ({
                 isLoading={isLoadingPembayaran}
                 onUploadTagihan={onUploadTagihan}
                 onUploadLegalitas={onUploadLegalitas}
+                onForwardToKeuangan={onForwardToKeuangan}
                 onViewDokumen={(doc) => {
                   onViewDokumen?.({
                     id: doc.id,
