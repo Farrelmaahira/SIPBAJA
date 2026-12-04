@@ -246,11 +246,18 @@ export const PerlengkapanPengadaanShowTemplate: FC<PerlengkapanPengadaanShowTemp
                 ? 'Pengadaan sudah memiliki dokumen pembayaran sehingga BAST dan dokumentasi barang tidak dapat diunggah atau diubah.'
                 : isSelesai
                 ? 'Seluruh berkas serah terima barang telah lengkap dan tersimpan secara permanen.'
-                : 'Pastikan dokumen barang/jasa sudah ditandatangani sebelum dikirim.'}
+                : 'Pastikan dokumen barang/jasa dan minimal 1 foto dokumentasi sudah diunggah sebelum dikirim.'}
             </span>
           </div>
 
-          <div className="flex items-center justify-end gap-3 shrink-0">
+          <div className="flex flex-wrap items-center justify-end gap-3 shrink-0">
+            {isSelesai && (
+              <div className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#E4F6EC] text-[#0B7A4E] text-xs font-bold border border-[#BDE8D1]">
+                <CheckCircle2 className="w-4 h-4" />
+                <span>Penerimaan Barang Selesai</span>
+              </div>
+            )}
+
             <button
               type="button"
               onClick={onBack}
@@ -265,7 +272,7 @@ export const PerlengkapanPengadaanShowTemplate: FC<PerlengkapanPengadaanShowTemp
                 <button
                   type="button"
                   onClick={handleOpenConfirm}
-                  disabled={isSubmitting || dokumenBarangFiles.length === 0}
+                  disabled={isSubmitting || dokumenBarangFiles.length === 0 || dokumentasiFotoFiles.length === 0}
                   className="inline-flex items-center justify-center gap-2 px-6 py-2.5 min-h-[44px] rounded-xl bg-[#0E7C5A] hover:bg-[#09573E] text-white text-xs font-bold transition-all shadow-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {isSubmitting ? (
@@ -279,24 +286,18 @@ export const PerlengkapanPengadaanShowTemplate: FC<PerlengkapanPengadaanShowTemp
                 </button>
               )
             ) : (
-              <div className="flex flex-wrap items-center gap-3">
-                <div className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#E4F6EC] text-[#0B7A4E] text-xs font-bold border border-[#BDE8D1]">
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>Penerimaan Barang Selesai</span>
-                </div>
-
-                {onEdit && !isLockedByPembayaran && (
-                  <button
-                    type="button"
-                    onClick={onEdit}
-                    className="inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] rounded-xl bg-[#0E7C5A] hover:bg-[#09573E] text-white text-xs font-bold transition-all shadow-sm cursor-pointer"
-                    title="Edit dokumen atau penerimaan pengadaan ini"
-                  >
-                    <Edit3 className="w-4 h-4" />
-                    <span>Edit Pengadaan</span>
-                  </button>
-                )}
-              </div>
+              onEdit &&
+              !isLockedByPembayaran && (
+                <button
+                  type="button"
+                  onClick={onEdit}
+                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] rounded-xl bg-[#0E7C5A] hover:bg-[#09573E] text-white text-xs font-bold transition-all shadow-sm cursor-pointer"
+                  title="Edit dokumen atau penerimaan pengadaan ini"
+                >
+                  <Edit3 className="w-4 h-4" />
+                  <span>Edit Pengadaan</span>
+                </button>
+              )
             )}
           </div>
         </div>

@@ -71,9 +71,10 @@ export const DocumentPreviewPage: FC = () => {
       setErrorMessage(null);
 
       try {
-        const targetUrl = urlParam.includes('disposition=')
-          ? urlParam
-          : `${urlParam}${urlParam.includes('?') ? '&' : '?'}disposition=inline`;
+        const cleanedUrl = urlParam.startsWith('/api/') ? urlParam.replace(/^\/api/, '') : urlParam;
+        const targetUrl = cleanedUrl.includes('disposition=')
+          ? cleanedUrl
+          : `${cleanedUrl}${cleanedUrl.includes('?') ? '&' : '?'}disposition=inline`;
 
         const res = await api.get(targetUrl, {
           responseType: 'blob',

@@ -161,7 +161,8 @@ export const PerlengkapanPengadaanEditTemplate: FC<PerlengkapanPengadaanEditTemp
 
   const timelineItems = detail?.tracking?.timeline || [];
   const totalDokumenBarang = existingDokumenBarang.length + newDokumenBarangFiles.length;
-  const canSubmit = totalDokumenBarang > 0 && !isSubmitting;
+  const totalDokumentasiFoto = existingDokumentasiFoto.length + newDokumentasiFotoFiles.length;
+  const canSubmit = totalDokumenBarang > 0 && totalDokumentasiFoto > 0 && !isSubmitting;
 
   if (isLoading) {
     return (

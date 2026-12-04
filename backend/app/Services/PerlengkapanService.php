@@ -192,6 +192,8 @@ class PerlengkapanService
                 'id' => $doc->id,
                 'nama' => $doc->nama_asli,
                 'label' => $label,
+                'tipe_dokumen' => $doc->tipe_dokumen,
+                'mime_type' => $doc->mime_type,
                 'tipe' => strtoupper(pathinfo($doc->nama_asli, PATHINFO_EXTENSION) ?: 'PDF'),
                 'ukuran' => $this->formatBytes((int) ($doc->ukuran_bytes ?? 0)),
                 'ukuran_bytes' => (int) ($doc->ukuran_bytes ?? 0),

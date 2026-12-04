@@ -110,36 +110,40 @@ class PengadaanPerlengkapanController extends Controller
             return $this->errorResponse('Dokumen tidak berkaitan dengan pengadaan ini.', 404);
         }
 
-        $possiblePaths = [
+        $possiblePaths = array_unique(array_filter([
             $dokumen->nama_hash,
             $dokumen->ref_type === 'penerimaan_barang' ? "dokumen/penerimaan/{$dokumen->nama_hash}" : null,
             $dokumen->ref_type === 'kontrak' ? "dokumen/kontrak/{$dokumen->nama_hash}" : null,
             "dokumen/pengadaan/{$dokumen->nama_hash}",
+            "dokumen_pengadaan/{$dokumen->nama_hash}",
             "dokumen/permohonan/{$dokumen->nama_hash}",
+            "dokumen_permohonan/{$dokumen->nama_hash}",
             "dokumen/penerimaan/{$dokumen->nama_hash}",
-        ];
+        ]));
 
-        foreach (array_filter($possiblePaths) as $path) {
-            if (Storage::disk('local')->exists($path)) {
-                $fullPath = Storage::disk('local')->path($path);
+        foreach ($possiblePaths as $path) {
+            foreach (['local', 'public'] as $disk) {
+                if (Storage::disk($disk)->exists($path)) {
+                    $fullPath = Storage::disk($disk)->path($path);
 
-                if ($disposition === 'inline') {
-                    return response()->file(
-                        $fullPath,
+                    if ($disposition === 'inline') {
+                        return response()->file(
+                            $fullPath,
+                            [
+                                'Content-Type' => $dokumen->mime_type ?: 'application/pdf',
+                                'Content-Disposition' => 'inline; filename="'.($dokumen->nama_asli ?: 'dokumen.pdf').'"',
+                            ]
+                        );
+                    }
+
+                    return Storage::disk($disk)->download(
+                        $path,
+                        $dokumen->nama_asli ?: 'dokumen.pdf',
                         [
                             'Content-Type' => $dokumen->mime_type ?: 'application/pdf',
-                            'Content-Disposition' => 'inline; filename="'.($dokumen->nama_asli ?: 'dokumen.pdf').'"',
                         ]
                     );
                 }
-
-                return Storage::disk('local')->download(
-                    $path,
-                    $dokumen->nama_asli ?: 'dokumen.pdf',
-                    [
-                        'Content-Type' => $dokumen->mime_type ?: 'application/pdf',
-                    ]
-                );
             }
         }
 

@@ -272,29 +272,40 @@ export const PpbjPengadaanShowTemplate: FC<PpbjPengadaanShowTemplateProps> = ({
             ) : (
               /* Ketika barang sudah diterima perlengkapan / read-only */
               pengadaan.kontrak && (
-                <KontrakVendorCard
-                  tipe={pengadaan.kontrak.tipe}
-                  nomor={pengadaan.kontrak.nomor}
-                  tanggal={pengadaan.kontrak.tanggal}
-                  vendorNama={pengadaan.kontrak.vendor_nama}
-                  nominalKontrak={pengadaan.kontrak.nominal_kontrak}
-                  tanggalJatuhTempo={pengadaan.kontrak.tanggal_jatuh_tempo}
-                  tanggalReminder={pengadaan.kontrak.tanggal_reminder}
-                  dokumenNama={pengadaan.kontrak.dokumen?.nama_asli}
-                  bisaEdit={false}
-                  onPreviewDokumen={() => {
-                    if (pengadaan.kontrak?.dokumen) {
-                      onViewDokumen?.({
-                        id: pengadaan.kontrak.dokumen.id,
-                        nama_asli: pengadaan.kontrak.dokumen.nama_asli,
-                        tipe_dokumen: 'dokumen_kontrak',
-                        ukuran_bytes: 0,
-                        mime_type: 'application/pdf',
-                        download_url: pengadaan.kontrak.dokumen.download_url,
-                      });
-                    }
-                  }}
-                />
+                <div className="space-y-6">
+                  <KontrakVendorCard
+                    tipe={pengadaan.kontrak.tipe}
+                    nomor={pengadaan.kontrak.nomor}
+                    tanggal={pengadaan.kontrak.tanggal}
+                    vendorNama={pengadaan.kontrak.vendor_nama}
+                    nominalKontrak={pengadaan.kontrak.nominal_kontrak}
+                    tanggalJatuhTempo={pengadaan.kontrak.tanggal_jatuh_tempo}
+                    tanggalReminder={pengadaan.kontrak.tanggal_reminder}
+                    dokumenNama={pengadaan.kontrak.dokumen?.nama_asli}
+                    bisaEdit={false}
+                    onPreviewDokumen={() => {
+                      if (pengadaan.kontrak?.dokumen) {
+                        onViewDokumen?.({
+                          id: pengadaan.kontrak.dokumen.id,
+                          nama_asli: pengadaan.kontrak.dokumen.nama_asli,
+                          tipe_dokumen: 'dokumen_kontrak',
+                          ukuran_bytes: 0,
+                          mime_type: 'application/pdf',
+                          download_url: pengadaan.kontrak.dokumen.download_url,
+                        });
+                      }
+                    }}
+                  />
+                  {pengadaan.kontrak.dokumen_items && pengadaan.kontrak.dokumen_items.length > 0 && (
+                    <DokumenListCard
+                      title="Dokumen Kontrak & Pembelian"
+                      dokumenList={pengadaan.kontrak.dokumen_items}
+                      onViewNewTab={onViewDokumen}
+                      onDownload={onDownloadDokumen}
+                      autoExpand={false}
+                    />
+                  )}
+                </div>
               )
             )}
 
