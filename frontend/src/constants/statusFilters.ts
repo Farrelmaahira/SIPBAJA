@@ -30,6 +30,7 @@ export const PERENCANAAN_STATUS_OPTIONS: FilterStatusOption[] = [
 export const BIDANG2_PERMOHONAN_STATUS_OPTIONS: FilterStatusOption[] = [
   { key: 'menunggu_jenis_mak', label: 'Menunggu Jenis MAK', pillClass: 'bg-[#FEF6EE] text-[#B54708]', dotClass: 'bg-[#F79009]' },
   { key: 'membutuhkan_approval', label: 'Membutuhkan Approval', pillClass: 'bg-[#EFF8FF] text-[#175CD3]', dotClass: 'bg-[#2E90FA]' },
+  { key: 'ditolak', label: 'Ditolak', pillClass: 'bg-[#FDECEC] text-[#B42318]', dotClass: 'bg-[#E5484D]' },
   { key: 'selesai', label: 'Selesai', pillClass: 'bg-[#E4F6EC] text-[#0B7A4E]', dotClass: 'bg-[#12A06B]' },
 ];
 
@@ -41,7 +42,7 @@ export const BIDANG2_PENGADAAN_STATUS_OPTIONS: FilterStatusOption[] = [
 ];
 
 export const PPK_PERMOHONAN_STATUS_OPTIONS: FilterStatusOption[] = [
-  { key: 'diajukan', label: 'Diajukan', pillClass: 'bg-[#FEF6EE] text-[#B54708]', dotClass: 'bg-[#F79009]' },
+  { key: 'menunggu_jenis_mak', label: 'Menunggu Jenis MAK', pillClass: 'bg-[#FEF6EE] text-[#B54708]', dotClass: 'bg-[#F79009]' },
   { key: 'membutuhkan_approval', label: 'Membutuhkan Approval', pillClass: 'bg-[#EFF8FF] text-[#175CD3]', dotClass: 'bg-[#2E90FA]' },
   { key: 'ditolak', label: 'Ditolak', pillClass: 'bg-[#FDECEC] text-[#B42318]', dotClass: 'bg-[#E5484D]' },
   { key: 'selesai', label: 'Selesai', pillClass: 'bg-[#E4F6EC] text-[#0B7A4E]', dotClass: 'bg-[#12A06B]' },

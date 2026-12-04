@@ -103,7 +103,7 @@ export const PelengkapPengadaanInlineForm: FC<PelengkapPengadaanInlineFormProps>
   const [vendorNama, setVendorNama] = useState<string>(initialVendorNama);
   const [biayaRiil, setBiayaRiil] = useState<number | string>(initialBiayaRiil || '');
   const [tanggalPengingat, setTanggalPengingat] = useState<string>(
-    toDateInputValue(initialTanggalPengingat)
+    isUpdate ? toDateInputValue(initialTanggalPengingat) : ''
   );
 
   // Files terpilih (baru)
@@ -200,6 +200,10 @@ export const PelengkapPengadaanInlineForm: FC<PelengkapPengadaanInlineFormProps>
     const nominalNum = Number(biayaRiil);
     if (!nominalNum || nominalNum <= 0) {
       setErrorMessage('Biaya Riil Pengadaan wajib diisi dan bernilai lebih dari 0.');
+      return;
+    }
+    if (!tanggalPengingat) {
+      setErrorMessage('Tanggal Pengingat wajib diisi.');
       return;
     }
 
@@ -437,7 +441,9 @@ export const PelengkapPengadaanInlineForm: FC<PelengkapPengadaanInlineFormProps>
             {/* Slot 6: Tanggal Pengingat */}
             <div className="rounded-2xl border border-[#E4EBE8] bg-white p-4 flex flex-col justify-between shadow-[0_2px_8px_rgba(13,51,38,0.03)] hover:border-[#CFDDD7] transition-all">
               <div>
-                <h4 className="text-sm font-bold text-[#14201C] mb-1">Tanggal Pengingat</h4>
+                <h4 className="text-sm font-bold text-[#14201C] mb-1">
+                  Tanggal Pengingat <span className="text-[#D92D20]">*</span>
+                </h4>
                 <p className="text-[11px] text-[#5F6F6A] mb-3">
                   Atur pengingat untuk masa berlaku kontrak
                 </p>
@@ -453,6 +459,7 @@ export const PelengkapPengadaanInlineForm: FC<PelengkapPengadaanInlineFormProps>
                     value={tanggalPengingat}
                     onChange={(e) => setTanggalPengingat(e.target.value)}
                     disabled={isSubmitting}
+                    required
                     className="w-full pl-9 pr-3 py-2 rounded-lg border border-[#D0DDD7] bg-white text-xs font-semibold text-[#14201C] focus:outline-none focus:border-[#0E7C5A] focus:ring-2 focus:ring-[#0E7C5A]/10 transition-all cursor-pointer"
                   />
                 </div>

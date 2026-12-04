@@ -86,7 +86,7 @@ class AllRoleFilterConsistencyTest extends TestCase
             'Pemohon' => ['diajukan', 'sedang_dalam_proses', 'ditolak', 'selesai'],
             'Perencanaan' => ['diajukan', 'selesai', 'ditolak'],
             'Bidang 2' => ['menunggu_jenis_mak', 'membutuhkan_approval', 'selesai', 'ditolak'],
-            'PPK' => ['diajukan', 'membutuhkan_approval', 'ditolak', 'selesai'],
+            'PPK' => ['menunggu_jenis_mak', 'membutuhkan_approval', 'ditolak', 'selesai'],
             'PPBJ' => ['diajukan', 'selesai'],
         ];
 

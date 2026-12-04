@@ -182,7 +182,7 @@ class RoleStatusMapper
         }
 
         if (in_array($raw, ['diajukan', 'menunggu_verifikasi', 'menunggu_jenis_mak'], true)) {
-            return ['status' => 'diajukan', 'status_label' => 'Diajukan'];
+            return ['status' => 'menunggu_jenis_mak', 'status_label' => 'Menunggu Jenis MAK'];
         }
 
         if (in_array($raw, ['menunggu_persetujuan', 'diteruskan', 'menunggu_ppk', 'review_surat_permohonan'], true)) {

@@ -1075,7 +1075,7 @@ class PengadaanService
         ])->findOrFail($pengadaanId);
 
         $isBarangDiterima = $pengadaan->Penerimaan !== null || in_array($pengadaan->status, ['barang_diterima', 'selesai'], true);
-        $pengadaan->bisa_edit_draft = in_array($pengadaan->status, ['draft', 'ditolak'], true);
+        $pengadaan->bisa_edit_draft = in_array($pengadaan->status, ['draft', 'ditolak', 'menunggu_review', 'menunggu_persetujuan', 'review_pp', 'review_ppk'], true);
         $pengadaan->bisa_edit_kontrak = in_array($pengadaan->status, ['disetujui', 'siap_spk', 'kontrak_terbit', 'berjalan'], true) && ! $isBarangDiterima;
         $mappedPpbj = RoleStatusMapper::mapPengadaan('PPBJ', $pengadaan);
         $pengadaan->setAttribute('status_display', $mappedPpbj['status']);
@@ -1157,9 +1157,9 @@ class PengadaanService
 
     public function updateKlasifikasiPengadaan(Pengadaan $pengadaan, array $data, ?UploadedFile $fileDokumen, User $user): Pengadaan
     {
-        if (! in_array($pengadaan->status, ['draft', 'ditolak'], true)) {
+        if (! in_array($pengadaan->status, ['draft', 'ditolak', 'menunggu_review', 'menunggu_persetujuan', 'review_pp', 'review_ppk'], true)) {
             throw ValidationException::withMessages([
-                'status' => 'Klasifikasi pengadaan hanya dapat diperbarui jika berstatus draf atau revisi/ditolak.',
+                'status' => 'Data pengadaan hanya dapat diperbarui sebelum disetujui oleh PP/PPK atau saat berstatus ditolak.',
             ]);
         }
 
@@ -1255,8 +1255,8 @@ class PengadaanService
             $kontrak->save();
 
             // Simpan / update rencana pembayaran termin 1 jika tanggal tersedia
-            $tanggalJatuhTempo = $data['tanggal_jatuh_tempo'] ?? ($kontrak->tanggal ?: now()->toDateString());
-            $tanggalReminder = $data['tanggal_reminder'] ?? $tanggalJatuhTempo;
+            $tanggalReminder = $data['tanggal_reminder'];
+            $tanggalJatuhTempo = $data['tanggal_jatuh_tempo'] ?? $tanggalReminder;
 
             $rencana = $kontrak->RencanaPembayaran()->firstOrNew([]);
             $rencana->nominal_rencana = $data['nominal_kontrak'];

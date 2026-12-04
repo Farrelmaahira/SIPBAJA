@@ -183,18 +183,6 @@ export const PpbjPengadaanShowTemplate: FC<PpbjPengadaanShowTemplateProps> = ({
 
             {/* Card 1: Informasi Paket & Klasifikasi */}
             <div className="relative">
-              {pengadaan.bisa_edit_draft && onOpenEditKlasifikasi && (
-                <div className="flex justify-end mb-3">
-                  <button
-                    type="button"
-                    onClick={onOpenEditKlasifikasi}
-                    className="px-4 py-2 rounded-xl border border-[#0E7C5A] text-[#0E7C5A] hover:bg-[#F7FBF9] text-xs font-semibold transition-colors cursor-pointer inline-flex items-center gap-1.5 shadow-xs"
-                  >
-                    <Edit className="w-3.5 h-3.5" />
-                    <span>{isDitolak ? 'Revisi Dokumen Pengadaan' : 'Perbarui Klasifikasi'}</span>
-                  </button>
-                </div>
-              )}
               <InformasiPengadaanCard
                 judul={pengadaan.permohonan?.judul || 'Pengadaan Barang & Jasa'}
                 unitNama={pengadaan.permohonan?.unit_nama || 'Unit Kerja'}
@@ -342,6 +330,19 @@ export const PpbjPengadaanShowTemplate: FC<PpbjPengadaanShowTemplateProps> = ({
                 previewDocId={previewDocId}
                 isLoadingPreview={isLoadingPreview}
               />
+            )}
+
+            {pengadaan.bisa_edit_draft && onOpenEditKlasifikasi && (
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={onOpenEditKlasifikasi}
+                  className="px-4 py-2 rounded-xl border border-[#0E7C5A] text-[#0E7C5A] hover:bg-[#F7FBF9] text-xs font-semibold transition-colors cursor-pointer inline-flex items-center gap-1.5 shadow-xs"
+                >
+                  <Edit className="w-3.5 h-3.5" />
+                  <span>{isDitolak ? 'Revisi Dokumen Pengadaan' : 'Perbarui Klasifikasi'}</span>
+                </button>
+              </div>
             )}
 
             {/* Modal Edit Klasifikasi Pengadaan (FR-36) */}

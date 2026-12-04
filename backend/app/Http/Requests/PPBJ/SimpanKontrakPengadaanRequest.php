@@ -20,7 +20,7 @@ class SimpanKontrakPengadaanRequest extends FormRequest
             'vendor_nama' => ['required', 'string', 'max:255'],
             'nominal_kontrak' => ['required', 'numeric', 'min:1'],
             'tanggal_jatuh_tempo' => ['nullable', 'date'],
-            'tanggal_reminder' => ['nullable', 'date'],
+            'tanggal_reminder' => ['required', 'date'],
             'dokumen' => ['nullable', 'file', 'mimes:pdf', 'max:20480'],
             // Multi dokumen instrumen pembelian (FR-37)
             'dokumen_surat_kontrak' => ['nullable', 'file', 'mimes:pdf', 'max:20480'],

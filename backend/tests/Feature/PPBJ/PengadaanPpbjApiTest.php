@@ -309,4 +309,47 @@ class PengadaanPpbjApiTest extends TestCase
             ->assertJsonPath('status', 404)
             ->assertJsonPath('data', null);
     }
+
+    public function test_ppbj_dapat_memperbarui_data_pengadaan_sebelum_disetujui_pp_atau_ppk(): void
+    {
+        $pengadaan = Pengadaan::firstOrFail();
+        $pengadaan->status = 'menunggu_review';
+        $pengadaan->save();
+
+        $mak = PermohonanMak::where('permohonan_id', $pengadaan->permohonan_id)->firstOrFail();
+        $jenis = JenisPengadaan::firstOrFail();
+        $metode = MetodePengadaan::firstOrFail();
+        $level = LevelPengadaan::firstOrFail();
+
+        $this->actingAs($this->ppbjUser)->putJson("/api/v1/ppbj/pengadaan/{$pengadaan->id}", [
+            'permohonan_mak_id' => $mak->id,
+            'jenis_id' => $jenis->id,
+            'metode_id' => $metode->id,
+            'level_id' => $level->id,
+        ])->assertOk();
+
+        $this->actingAs($this->ppbjUser)
+            ->getJson("/api/v1/ppbj/pengadaan/{$pengadaan->id}")
+            ->assertOk()
+            ->assertJsonPath('data.bisa_edit_draft', true);
+    }
+
+    public function test_ppbj_gagal_simpan_kontrak_tanpa_tanggal_reminder(): void
+    {
+        $pengadaan = Pengadaan::firstOrFail();
+        $pengadaan->Kontrak()?->delete();
+        $pengadaan->status = 'disetujui';
+        $pengadaan->save();
+
+        $response = $this->actingAs($this->ppbjUser)->postJson("/api/v1/ppbj/pengadaan/{$pengadaan->id}/kontrak", [
+            'tipe' => 'SPK',
+            'nomor' => 'SPK-2026-999',
+            'tanggal' => '2026-11-20',
+            'vendor_nama' => 'PT Mitra Sejahtera Abadi',
+            'nominal_kontrak' => 42000000,
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['tanggal_reminder'], 'data.errors');
+    }
 }
