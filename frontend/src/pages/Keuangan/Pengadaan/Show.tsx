@@ -53,7 +53,7 @@ export const KeuanganPengadaanShow: FC = () => {
       setBuktiBayarItems([
         {
           id: 'item-1',
-          tanggal_pembayaran: defaultTanggal,
+          tanggal_pembayaran: '',
           file: null,
         },
       ]);
@@ -68,7 +68,7 @@ export const KeuanganPengadaanShow: FC = () => {
     setBuktiBayarItems([
       {
         id: 'item-1',
-        tanggal_pembayaran: toDateInputValue(detail?.pembayaran?.tanggal_pembayaran),
+        tanggal_pembayaran: '',
         file: null,
       },
     ]);
@@ -94,13 +94,6 @@ export const KeuanganPengadaanShow: FC = () => {
           );
         }
         setIsEditing(true);
-      } else if (defaultTanggal) {
-        setBuktiBayarItems((prev) => {
-          if (prev.length === 1 && !prev[0].tanggal_pembayaran && !prev[0].file) {
-            return [{ ...prev[0], tanggal_pembayaran: defaultTanggal }];
-          }
-          return prev;
-        });
       }
     } catch (err: unknown) {
       if (axios.isCancel(err) || signal?.aborted) return;
@@ -123,7 +116,7 @@ export const KeuanganPengadaanShow: FC = () => {
       ...prev,
       {
         id: `item-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
-        tanggal_pembayaran: prev[prev.length - 1]?.tanggal_pembayaran || '',
+        tanggal_pembayaran: '',
         file: null,
       },
     ]);
@@ -151,7 +144,8 @@ export const KeuanganPengadaanShow: FC = () => {
   const handleViewDokumen = async (doc: KeuanganDokumenItem) => {
     if (!doc.url) return;
     try {
-      const res = await api.get(doc.url, {
+      const requestUrl = doc.url.replace(/^\/api(?=\/)/, '');
+      const res = await api.get(requestUrl, {
         params: { disposition: 'inline' },
         responseType: 'blob',
       });
@@ -178,7 +172,8 @@ export const KeuanganPengadaanShow: FC = () => {
   const handleDownloadDokumen = async (doc: KeuanganDokumenItem) => {
     if (!doc.url) return;
     try {
-      const res = await api.get(doc.url, {
+      const requestUrl = doc.url.replace(/^\/api(?=\/)/, '');
+      const res = await api.get(requestUrl, {
         params: { disposition: 'attachment' },
         responseType: 'blob',
       });

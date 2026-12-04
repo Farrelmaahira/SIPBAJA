@@ -1341,8 +1341,8 @@ class PengadaanService
     public function buildTrackingData(Pengadaan $pengadaan): array
     {
         $status = $pengadaan->status;
-        $isSelesai = $status === 'selesai' || $status === 'barang_diterima' || $pengadaan->Penerimaan !== null;
-        $isKontrak = in_array($status, ['kontrak_terbit', 'siap_spk', 'berjalan', 'barang_diterima', 'selesai'], true);
+        $isSelesai = in_array($status, ['selesai', 'barang_diterima', 'pembayaran'], true) || $pengadaan->Penerimaan !== null;
+        $isKontrak = in_array($status, ['kontrak_terbit', 'siap_spk', 'berjalan', 'barang_diterima', 'pembayaran', 'selesai'], true) || $pengadaan->Kontrak !== null;
         $isReview = in_array($status, ['menunggu_review', 'menunggu_persetujuan', 'diteruskan', 'disetujui'], true);
 
         // 1. Evaluasi 5 tahapan stepper
@@ -1534,7 +1534,7 @@ class PengadaanService
         $dokumenLegalitas = null;
 
         if ($pembayaran) {
-            foreach ($pembayaran->Dokumen as $pDoc) {
+            foreach ($pembayaran->Dokumen->sortBy('id') as $pDoc) {
                 $pDocItem = [
                     'id' => (int) $pDoc->id,
                     'nama_asli' => $pDoc->nama_asli,
@@ -1562,7 +1562,11 @@ class PengadaanService
         $bidang2Approved = false;
 
         if ($pembayaran) {
+            $currentRevisi = (int) ($pembayaran->revisi_ke ?? 0);
             foreach ($pembayaran->Approvals as $appr) {
+                if ((int) ($appr->revisi_ke ?? 0) !== $currentRevisi) {
+                    continue;
+                }
                 $apprData = [
                     'id' => (int) $appr->id,
                     'tahap' => $appr->tahap,
@@ -1705,7 +1709,7 @@ class PengadaanService
             );
 
             $pembayaran = Pembayaran::firstOrNew(['rencana_pembayaran_id' => $rencana->id]);
-            $isRevisi = $pembayaran->exists && $pembayaran->status === 'perlu_revisi';
+            $isRevisi = $pembayaran->exists && in_array($pembayaran->status, ['perlu_revisi', 'ditolak'], true);
             $pembayaran->nominal = $nominal ?: ($pembayaran->nominal ?: ($kontrak->nominal_kontrak ?: 0));
             $pembayaran->status = 'menunggu_persetujuan';
             if ($isRevisi) {

@@ -15,6 +15,7 @@ import {
 import type { PpbjPembayaranContext, PpbjDokumenItem } from '@/types/ppbj';
 import type { DokumenItem } from '@/types/dokumen';
 import { DokumenListCard } from '@/components/organisms/DokumenListCard';
+import { MoneyInput } from '@/components/molecules/MoneyInput';
 import { formatRupiah, formatTanggalIndo } from '@/utils/formatters';
 
 export interface PpbjPembayaranSectionProps {
@@ -44,7 +45,7 @@ export const PpbjPembayaranSection: FC<PpbjPembayaranSectionProps> = ({
   isLoadingPreview,
 }) => {
   const [tagihanFile, setTagihanFile] = useState<File | null>(null);
-  const [nominalTagihan, setNominalTagihan] = useState<string>('');
+  const [nominalTagihan, setNominalTagihan] = useState<number | ''>('');
   const [catatanTagihan, setCatatanTagihan] = useState<string>('');
   const [isUploadingTagihan, setIsUploadingTagihan] = useState<boolean>(false);
 
@@ -88,9 +89,10 @@ export const PpbjPembayaranSection: FC<PpbjPembayaranSectionProps> = ({
     if (!tagihanFile) return;
     setIsUploadingTagihan(true);
     try {
-      const numNominal = nominalTagihan ? parseFloat(nominalTagihan) : undefined;
+      const numNominal = typeof nominalTagihan === 'number' ? nominalTagihan : undefined;
       await onUploadTagihan(tagihanFile, numNominal, catatanTagihan);
       setTagihanFile(null);
+      setNominalTagihan('');
       setCatatanTagihan('');
     } finally {
       setIsUploadingTagihan(false);
@@ -493,15 +495,15 @@ export const PpbjPembayaranSection: FC<PpbjPembayaranSectionProps> = ({
           <form onSubmit={handleTagihanSubmit} className="space-y-4 pt-2">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-[#14201C] mb-1.5">
+                <label htmlFor="nominal_tagihan" className="block text-xs font-bold text-[#14201C] mb-1.5">
                   Nominal Tagihan (Opsional)
                 </label>
-                <input
-                  type="number"
+                <MoneyInput
+                  id="nominal_tagihan"
+                  name="nominal_tagihan"
                   value={nominalTagihan}
-                  onChange={(e) => setNominalTagihan(e.target.value)}
-                  placeholder="Contoh: 50000000 (biarkan kosong jika sesuai kontrak)"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E4EBE8] text-xs text-[#14201C] focus:ring-2 focus:ring-[#0E7C5A] outline-none"
+                  onChange={setNominalTagihan}
+                  placeholder="Contoh: 50.000.000 (kosongkan jika sesuai kontrak)"
                 />
               </div>
               <div>

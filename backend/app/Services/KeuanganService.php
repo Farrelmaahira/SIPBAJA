@@ -301,27 +301,24 @@ class KeuanganService
             ];
         }
 
-        // 4. Dokumen Pembayaran dari Database
+        // 4. Dokumen Pembayaran dari Database (Tagihan + Memo Persetujuan Pembayaran Bidang 2 & PPK)
         $dokumenPembayaran = [];
+        $seenPembayaranDocIds = [];
+
         $dbPembayaranDocs = $pembayaran
             ? Dokumen::where('ref_type', 'pembayaran')
                 ->where('ref_id', $pembayaran->id)
-                ->where('tipe_dokumen', '!=', 'bukti_bayar')
+                ->whereNotIn('tipe_dokumen', ['bukti_bayar', 'dokumen_legalitas_vendor'])
                 ->orderBy('id', 'asc')
                 ->get()
             : collect();
 
-        $dbMemoPersetujuan = Dokumen::where('ref_type', 'pengadaan')
-            ->where('ref_id', $dbItem->id)
-            ->whereIn('tipe_dokumen', ['memo_persetujuan_pembayaran', 'memo_persetujuan_bidang2', 'memo_persetujuan_ppk'])
-            ->orderBy('id', 'asc')
-            ->get();
-
-        foreach ($dbPembayaranDocs->concat($dbMemoPersetujuan) as $doc) {
+        foreach ($dbPembayaranDocs as $doc) {
+            $seenPembayaranDocIds[] = (int) $doc->id;
             $label = match (strtolower($doc->tipe_dokumen ?? '')) {
-                'dokumen_pembayaran', 'pembayaran' => 'Dokumen Pembayaran',
-                'memo_persetujuan_bidang2', 'memo_pembayaran_bidang2' => 'Memo Persetujuan Bidang 2',
-                'memo_persetujuan_ppk', 'memo_pembayaran_ppk', 'memo_persetujuan_pembayaran' => 'Memo Persetujuan PPK',
+                'dokumen_pembayaran', 'dokumen_tagihan', 'pembayaran' => 'Dokumen Tagihan Pembayaran',
+                'memo_persetujuan_bidang2', 'memo_pembayaran_bidang2' => 'Memo Persetujuan Pembayaran Bidang 2',
+                'memo_persetujuan_ppk', 'memo_pembayaran_ppk', 'memo_persetujuan_pembayaran' => 'Memo Persetujuan Pembayaran PPK',
                 default => ucwords(str_replace('_', ' ', $doc->tipe_dokumen ?? 'Dokumen Pembayaran')),
             };
             $dokumenPembayaran[] = [
@@ -336,15 +333,88 @@ class KeuanganService
             ];
         }
 
-        // 5. Dokumen Vendor dari Database
+        // Memo Persetujuan Pembayaran dari ApprovalPembayaran (tahap BIDANG2 / PPK)
+        if ($pembayaran) {
+            $pembayaran->loadMissing('Approvals.Memo');
+            $currentRevisi = (int) ($pembayaran->revisi_ke ?? 0);
+            foreach ($pembayaran->Approvals as $appr) {
+                if ((int) ($appr->revisi_ke ?? 0) !== $currentRevisi) {
+                    continue;
+                }
+                if ($appr->keputusan !== 'disetujui' || ! $appr->Memo) {
+                    continue;
+                }
+                $memoDoc = $appr->Memo;
+                if (in_array((int) $memoDoc->id, $seenPembayaranDocIds, true)) {
+                    continue;
+                }
+                $seenPembayaranDocIds[] = (int) $memoDoc->id;
+                $tahapUpper = strtoupper((string) $appr->tahap);
+                $label = str_contains($tahapUpper, 'BIDANG')
+                    ? 'Memo Persetujuan Pembayaran Bidang 2'
+                    : 'Memo Persetujuan Pembayaran PPK';
+
+                $dokumenPembayaran[] = [
+                    'id' => $memoDoc->id,
+                    'tipe' => $label,
+                    'kategori' => 'pembayaran',
+                    'nama' => $memoDoc->nama_asli,
+                    'ukuran' => $this->formatBytes((int) ($memoDoc->ukuran_bytes ?? 0)),
+                    'ukuran_bytes' => (int) ($memoDoc->ukuran_bytes ?? 0),
+                    'url' => "/api/v1/keuangan/pengadaan/{$dbItem->id}/dokumen/{$memoDoc->id}",
+                    'is_image' => str_starts_with($memoDoc->mime_type ?? '', 'image/'),
+                ];
+            }
+        }
+
+        $dbMemoPersetujuan = Dokumen::where(function ($q) use ($dbItem, $pembayaran) {
+            $q->where(fn ($sub) => $sub->where('ref_type', 'pengadaan')->where('ref_id', $dbItem->id))
+                ->orWhere(fn ($sub) => $sub->where('ref_type', 'approval_pembayaran')->where('ref_id', $dbItem->id));
+            if ($pembayaran) {
+                $q->orWhere(fn ($sub) => $sub->where('ref_type', 'approval_pembayaran')->where('ref_id', $pembayaran->id));
+            }
+        })
+            ->whereIn('tipe_dokumen', ['memo_persetujuan_pembayaran', 'memo_persetujuan_bidang2', 'memo_persetujuan_ppk'])
+            ->orderBy('id', 'asc')
+            ->get();
+
+        foreach ($dbMemoPersetujuan as $doc) {
+            if (in_array((int) $doc->id, $seenPembayaranDocIds, true)) {
+                continue;
+            }
+            $seenPembayaranDocIds[] = (int) $doc->id;
+            $label = match (strtolower($doc->tipe_dokumen ?? '')) {
+                'memo_persetujuan_bidang2', 'memo_pembayaran_bidang2' => 'Memo Persetujuan Pembayaran Bidang 2',
+                default => 'Memo Persetujuan Pembayaran PPK',
+            };
+            $dokumenPembayaran[] = [
+                'id' => $doc->id,
+                'tipe' => $label,
+                'kategori' => 'pembayaran',
+                'nama' => $doc->nama_asli,
+                'ukuran' => $this->formatBytes((int) ($doc->ukuran_bytes ?? 0)),
+                'ukuran_bytes' => (int) ($doc->ukuran_bytes ?? 0),
+                'url' => "/api/v1/keuangan/pengadaan/{$dbItem->id}/dokumen/{$doc->id}",
+                'is_image' => str_starts_with($doc->mime_type ?? '', 'image/'),
+            ];
+        }
+
+        // 5. Dokumen Vendor dari Database (kontrak maupun pembayaran dokumen_legalitas_vendor)
         $dokumenVendor = [];
-        $dbVendorDocs = $kontrak
-            ? Dokumen::where('ref_type', 'kontrak')
-                ->where('ref_id', $kontrak->id)
-                ->whereIn('tipe_dokumen', ['legalitas', 'legalitas_vendor', 'dokumen_legalitas_vendor', 'vendor', 'akta', 'nib', 'npwp', 'siup'])
-                ->orderBy('id', 'asc')
-                ->get()
-            : collect();
+        $dbVendorDocs = Dokumen::where(function ($q) use ($kontrak, $pembayaran) {
+            if ($kontrak) {
+                $q->orWhere(fn ($sub) => $sub->where('ref_type', 'kontrak')
+                    ->where('ref_id', $kontrak->id)
+                    ->whereIn('tipe_dokumen', ['legalitas', 'legalitas_vendor', 'dokumen_legalitas_vendor', 'vendor', 'akta', 'nib', 'npwp', 'siup']));
+            }
+            if ($pembayaran) {
+                $q->orWhere(fn ($sub) => $sub->where('ref_type', 'pembayaran')
+                    ->where('ref_id', $pembayaran->id)
+                    ->where('tipe_dokumen', 'dokumen_legalitas_vendor'));
+            }
+        })
+            ->orderBy('id', 'asc')
+            ->get();
 
         foreach ($dbVendorDocs as $kDoc) {
             $dokumenVendor[] = [

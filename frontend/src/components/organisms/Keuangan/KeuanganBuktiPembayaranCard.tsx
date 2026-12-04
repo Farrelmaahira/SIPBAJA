@@ -108,14 +108,7 @@ export const KeuanganBuktiPembayaranCard: FC<KeuanganBuktiPembayaranCardProps> =
               : 'Lengkapi tanggal pembayaran dan unggah bukti pembayaran'}
           </p>
         </div>
-        {!isSelesai && !canInputPembayaran ? (
-        <div className="p-4 rounded-2xl bg-[#F8FAF9] border border-[#E4EBE8] flex items-center gap-3 text-xs text-[#5F6F6A]">
-          <Info className="w-4 h-4 text-[#8A9A95] shrink-0" />
-          <span>
-            Form bukti pembayaran masih dikunci. Menunggu pihak PPBJ melanjutkan pembayaran ke bagian Keuangan setelah persetujuan PPK dan Bidang 2.
-          </span>
-        </div>
-      ) : isSelesai && !isEditing ? (
+        {isSelesai && !isEditing ? (
           onStartEdit && (
             <button
               type="button"
@@ -126,7 +119,7 @@ export const KeuanganBuktiPembayaranCard: FC<KeuanganBuktiPembayaranCardProps> =
               <span>Edit Bukti Pembayaran</span>
             </button>
           )
-        ) : (
+        ) : !isSelesai && !canInputPembayaran ? null : (
           <span className="text-xs font-semibold px-2.5 py-1 bg-[#EEF5F2] text-[#0E7C5A] rounded-full self-start sm:self-auto">
             {buktiBayarItems.length} Bukti Pembayaran
           </span>

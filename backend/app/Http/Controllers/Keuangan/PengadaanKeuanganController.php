@@ -58,7 +58,7 @@ class PengadaanKeuanganController extends Controller
     {
         Pengadaan::findOrFail($pengadaan);
 
-        \App\Models\Pengadaan::findOrFail($pengadaan);
+        Pengadaan::findOrFail($pengadaan);
 
         $tanggalInput = $request->input('tanggal_pembayaran');
         if (is_array($tanggalInput)) {
@@ -152,37 +152,47 @@ class PengadaanKeuanganController extends Controller
             return $this->errorResponse('Dokumen tidak berkaitan dengan pengadaan ini.', 404);
         }
 
-        $possiblePaths = [
+        $namaHash = basename((string) $dokumen->nama_hash);
+        $possiblePaths = array_values(array_unique(array_filter([
+            $dokumen->path ?? null,
             $dokumen->nama_hash,
-            "docs/{$dokumen->nama_hash}",
-            "dokumen/pembayaran/{$dokumen->nama_hash}",
-            "dokumen/kontrak/{$dokumen->nama_hash}",
-            "dokumen/pengadaan/{$dokumen->nama_hash}",
-            "dokumen/permohonan/{$dokumen->nama_hash}",
-            "dokumen/memo/{$dokumen->nama_hash}",
-        ];
+            "docs/{$namaHash}",
+            "dokumen/pembayaran/{$namaHash}",
+            "dokumen/pembayaran/tagihan/{$namaHash}",
+            "dokumen/pembayaran/legalitas/{$namaHash}",
+            "dokumen/pembayaran/memo/{$namaHash}",
+            "dokumen/kontrak/{$namaHash}",
+            "dokumen/penerimaan/{$namaHash}",
+            "dokumen/pengadaan/{$namaHash}",
+            "dokumen_pengadaan/{$namaHash}",
+            "dokumen/permohonan/{$namaHash}",
+            "dokumen/permohonan/memo/{$namaHash}",
+            "dokumen/memo/{$namaHash}",
+        ])));
 
-        foreach ($possiblePaths as $path) {
-            if (Storage::disk('local')->exists($path)) {
-                $fullPath = Storage::disk('local')->path($path);
+        foreach (['local', 'public'] as $disk) {
+            foreach ($possiblePaths as $path) {
+                if (Storage::disk($disk)->exists($path)) {
+                    $fullPath = Storage::disk($disk)->path($path);
 
-                if ($disposition === 'inline') {
-                    return response()->file(
-                        $fullPath,
+                    if ($disposition === 'inline') {
+                        return response()->file(
+                            $fullPath,
+                            [
+                                'Content-Type' => $dokumen->mime_type ?: 'application/pdf',
+                                'Content-Disposition' => 'inline; filename="'.($dokumen->nama_asli ?: 'dokumen.pdf').'"',
+                            ]
+                        );
+                    }
+
+                    return Storage::disk($disk)->download(
+                        $path,
+                        $dokumen->nama_asli ?: 'dokumen.pdf',
                         [
                             'Content-Type' => $dokumen->mime_type ?: 'application/pdf',
-                            'Content-Disposition' => 'inline; filename="'.($dokumen->nama_asli ?: 'dokumen.pdf').'"',
                         ]
                     );
                 }
-
-                return Storage::disk('local')->download(
-                    $path,
-                    $dokumen->nama_asli ?: 'dokumen.pdf',
-                    [
-                        'Content-Type' => $dokumen->mime_type ?: 'application/pdf',
-                    ]
-                );
             }
         }
 

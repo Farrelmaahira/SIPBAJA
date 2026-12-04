@@ -9,6 +9,7 @@ use App\Models\LevelPengadaan;
 use App\Models\Mak;
 use App\Models\MetodePengadaan;
 use App\Models\Pembayaran;
+use App\Models\PenerimaanBarang;
 use App\Models\Pengadaan;
 use App\Models\Permohonan;
 use App\Models\PermohonanMak;
@@ -257,5 +258,91 @@ class PimpinanPembayaranApiTest extends TestCase
                 ],
                 'status',
             ]);
+    }
+
+    public function test_both_actors_must_reapprove_after_rejection_and_ppbj_revision(): void
+    {
+        // Siapkan BAST & foto barang agar PPBJ bisa mengunggah ulang dokumen tagihan
+        $penerimaan = PenerimaanBarang::create([
+            'pengadaan_id' => $this->pengadaan->id,
+            'tanggal_terima' => now(),
+            'diterima_oleh' => $this->ppbjUser->id,
+        ]);
+        Dokumen::create([
+            'ref_type' => 'penerimaan_barang',
+            'ref_id' => $penerimaan->id,
+            'tipe_dokumen' => 'bast',
+            'versi' => 1,
+            'nama_asli' => 'BAST.pdf',
+            'nama_hash' => 'dokumen/bast/bast.pdf',
+            'mime_type' => 'application/pdf',
+            'ukuran_bytes' => 1024,
+            'uploaded_by' => $this->ppbjUser->id,
+        ]);
+        Dokumen::create([
+            'ref_type' => 'penerimaan_barang',
+            'ref_id' => $penerimaan->id,
+            'tipe_dokumen' => 'foto_barang',
+            'versi' => 1,
+            'nama_asli' => 'foto.jpg',
+            'nama_hash' => 'dokumen/foto/foto.jpg',
+            'mime_type' => 'image/jpeg',
+            'ukuran_bytes' => 1024,
+            'uploaded_by' => $this->ppbjUser->id,
+        ]);
+
+        // 1. Bidang 2 menyetujui pada revisi_ke = 0
+        $this->actingAs($this->bidang2User)->postJson(
+            route('api.bidang2.pengadaan.pembayaran.approve', ['pengadaan' => $this->pengadaan->id]),
+            ['memo' => UploadedFile::fake()->create('memo_b2_v0.pdf', 100, 'application/pdf')]
+        )->assertOk();
+
+        // 2. PPK menolak pada revisi_ke = 0 -> status menjadi perlu_revisi
+        $this->actingAs($this->ppkUser)->postJson(
+            route('api.ppk.pengajuan.pembayaran.reject', ['pengadaan' => $this->pengadaan->id]),
+            ['alasan' => 'Nominal termin belum sesuai kontrak.']
+        )->assertOk();
+
+        // 3. PPBJ mengunggah ulang dokumen tagihan revisi -> revisi_ke naik ke 1
+        $this->actingAs($this->ppbjUser)->postJson(
+            "/api/v1/ppbj/pengadaan/{$this->pengadaan->id}/dokumen-tagihan",
+            ['dokumen_tagihan' => UploadedFile::fake()->create('tagihan_revisi.pdf', 100, 'application/pdf')]
+        )->assertOk();
+
+        $this->pembayaran->refresh();
+        $this->assertSame(1, (int) $this->pembayaran->revisi_ke);
+        $this->assertSame('menunggu_persetujuan', $this->pembayaran->status);
+
+        // 4. Context review harus mereset approval PPK dan Bidang 2 untuk revisi_ke = 1
+        $this->actingAs($this->bidang2User)
+            ->getJson(route('api.bidang2.pengadaan.pembayaran.review', ['pengadaan' => $this->pengadaan->id]))
+            ->assertOk()
+            ->assertJsonPath('data.approvals.ppk', null)
+            ->assertJsonPath('data.approvals.bidang2', null)
+            ->assertJsonPath('data.can_forward_to_keuangan', false);
+
+        // 5. PPK menyetujui revisi_ke = 1 -> masih menunggu_bidang2 karena Bidang 2 belum approve ulang
+        $this->actingAs($this->ppkUser)->postJson(
+            route('api.ppk.pengajuan.pembayaran.approve', ['pengadaan' => $this->pengadaan->id]),
+            ['memo' => UploadedFile::fake()->create('memo_ppk_v1.pdf', 100, 'application/pdf')]
+        )->assertOk();
+
+        $this->pembayaran->refresh();
+        $this->assertSame('menunggu_bidang2', $this->pembayaran->status);
+
+        $this->actingAs($this->bidang2User)
+            ->getJson(route('api.bidang2.pengadaan.pembayaran.review', ['pengadaan' => $this->pengadaan->id]))
+            ->assertOk()
+            ->assertJsonPath('data.approvals.bidang2', null)
+            ->assertJsonPath('data.can_forward_to_keuangan', false);
+
+        // 6. Bidang 2 menyetujui ulang revisi_ke = 1 -> baru menjadi disetujui
+        $this->actingAs($this->bidang2User)->postJson(
+            route('api.bidang2.pengadaan.pembayaran.approve', ['pengadaan' => $this->pengadaan->id]),
+            ['memo' => UploadedFile::fake()->create('memo_b2_v1.pdf', 100, 'application/pdf')]
+        )->assertOk();
+
+        $this->pembayaran->refresh();
+        $this->assertSame('disetujui', $this->pembayaran->status);
     }
 }

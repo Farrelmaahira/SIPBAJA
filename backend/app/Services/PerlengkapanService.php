@@ -37,7 +37,7 @@ class PerlengkapanService
      */
     public function getDashboardData(): array
     {
-        $baseQuery = Pengadaan::with(['Permohonan.Unit', 'Kontrak', 'Penerimaan'])
+        $baseQuery = Pengadaan::with(['Permohonan.Unit', 'Kontrak.RencanaPembayaran.Pembayaran', 'Penerimaan'])
             ->whereDoesntHave('Penerimaan')
             ->whereNotIn('status', ['barang_diterima', 'selesai', 'ditolak', 'batal']);
 
@@ -56,7 +56,7 @@ class PerlengkapanService
                 'nomor_permohonan' => $nomorPermohonan,
                 'judul' => $item->Permohonan?->judul ?? 'Pengadaan Barang & Jasa',
                 'diajukan_oleh' => $item->Permohonan?->Unit?->nama ?? '-',
-                'nilai_pengajuan' => (int) ($item->nominal ?: ($item->Permohonan?->estimasi_anggaran ?? 0)),
+                'nilai_pengajuan' => $this->resolveNilaiRiil($item),
                 'status' => 'menunggu_input',
                 'status_label' => 'Menunggu Input',
             ];
@@ -120,7 +120,7 @@ class PerlengkapanService
                 'nomor_permohonan' => $nomorPermohonan,
                 'judul' => $item->Permohonan?->judul ?? 'Pengadaan Barang & Jasa',
                 'diajukan_oleh' => $item->Permohonan?->Unit?->nama ?? '-',
-                'nilai_pengajuan' => (int) ($item->nominal ?: ($item->Permohonan?->estimasi_anggaran ?? 0)),
+                'nilai_pengajuan' => $this->resolveNilaiRiil($item),
                 'status' => $mapped['status'],
                 'status_label' => $mapped['status_label'],
                 'has_dokumen_pembayaran' => $this->hasDokumenPembayaran($item),
@@ -257,7 +257,7 @@ class PerlengkapanService
             ];
         })->values()->all();
 
-        $nominalFix = (int) ($dbItem->Kontrak?->nominal_kontrak ?: ($dbItem->nominal ?: ($dbItem->Permohonan?->estimasi_anggaran ?? 0)));
+        $nominalFix = $this->resolveNilaiRiil($dbItem);
 
         return [
             'id' => $dbItem->id,
@@ -487,6 +487,13 @@ class PerlengkapanService
         return $pembayaran->Dokumen
             ->whereIn('tipe_dokumen', ['dokumen_tagihan', 'bukti_bayar', 'pembayaran', 'tagihan'])
             ->isNotEmpty();
+    }
+
+    private function resolveNilaiRiil(Pengadaan $item): int
+    {
+        $pembayaranNominal = $item->Kontrak?->RencanaPembayaran?->first()?->Pembayaran?->nominal;
+
+        return (int) ($item->Kontrak?->nominal_kontrak ?: ($pembayaranNominal ?: 0));
     }
 
     private function formatBytes(int $bytes): string

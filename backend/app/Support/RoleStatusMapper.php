@@ -217,6 +217,10 @@ class RoleStatusMapper
      */
     private static function mapBidang2Pengadaan(string $raw, Pengadaan $pengadaan): array
     {
+        if ($raw === 'selesai') {
+            return ['status' => 'selesai', 'status_label' => 'Selesai'];
+        }
+
         if (in_array($raw, ['ditolak', 'ditolak_pp', 'ditolak_ppk', 'batal'], true)) {
             return ['status' => 'ditolak', 'status_label' => 'Ditolak'];
         }
@@ -234,6 +238,10 @@ class RoleStatusMapper
                 $pengadaan->load('Kontrak.RencanaPembayaran.Pembayaran');
             }
             $pembayaranStatus = strtolower((string) ($pengadaan->Kontrak?->RencanaPembayaran?->first()?->Pembayaran?->status ?? ''));
+
+            if ($pembayaranStatus === 'selesai') {
+                return ['status' => 'selesai', 'status_label' => 'Selesai'];
+            }
 
             if ($pembayaranStatus === 'perlu_revisi') {
                 return ['status' => 'revisi', 'status_label' => 'Revisi'];
@@ -287,6 +295,10 @@ class RoleStatusMapper
                 $pengadaan->load('Kontrak.RencanaPembayaran.Pembayaran');
             }
             $pembayaranStatus = strtolower((string) ($pengadaan->Kontrak?->RencanaPembayaran?->first()?->Pembayaran?->status ?? ''));
+
+            if ($pembayaranStatus === 'selesai') {
+                return ['status' => 'selesai', 'status_label' => 'Selesai'];
+            }
 
             if ($pembayaranStatus === 'perlu_revisi') {
                 return ['status' => 'revisi', 'status_label' => 'Revisi'];
@@ -353,6 +365,10 @@ class RoleStatusMapper
                 $pengadaan->load('Kontrak.RencanaPembayaran.Pembayaran');
             }
             $pembayaranStatus = strtolower((string) ($pengadaan->Kontrak?->RencanaPembayaran?->first()?->Pembayaran?->status ?? ''));
+
+            if ($pembayaranStatus === 'selesai') {
+                return ['status' => 'selesai', 'status_label' => 'Selesai'];
+            }
 
             if ($pembayaranStatus === 'perlu_revisi') {
                 return ['status' => 'revisi_pembayaran', 'status_label' => 'Revisi Pembayaran'];
@@ -497,9 +513,12 @@ class RoleStatusMapper
                 'revisi' => $q->where(fn (Builder $sub) => $sub
                     ->whereIn('status', ['pembayaran_ditolak', 'revisi'])
                     ->orWhere(fn (Builder $s) => $s->where('status', 'pembayaran')->whereHas('Kontrak.RencanaPembayaran.Pembayaran', fn (Builder $p) => $p->where('status', 'perlu_revisi')))),
-                'diproses' => $q->whereNotIn('status', ['review_pembayaran', 'diteruskan', 'ditolak', 'ditolak_pp', 'ditolak_ppk', 'batal', 'pembayaran_ditolak', 'revisi'])
+                'selesai' => $q->where(fn (Builder $sub) => $sub
+                    ->where('status', 'selesai')
+                    ->orWhere(fn (Builder $s) => $s->where('status', 'pembayaran')->whereHas('Kontrak.RencanaPembayaran.Pembayaran', fn (Builder $p) => $p->where('status', 'selesai')))),
+                'diproses' => $q->whereNotIn('status', ['selesai', 'review_pembayaran', 'diteruskan', 'ditolak', 'ditolak_pp', 'ditolak_ppk', 'batal', 'pembayaran_ditolak', 'revisi'])
                     ->where(fn (Builder $sub) => $sub->where('status', '!=', 'pembayaran')
-                        ->orWhereDoesntHave('Kontrak.RencanaPembayaran.Pembayaran', fn (Builder $p) => $p->whereIn('status', ['menunggu_persetujuan', 'menunggu_verifikasi', 'menunggu_ppk', 'menunggu_bidang2', 'perlu_revisi']))),
+                        ->orWhereDoesntHave('Kontrak.RencanaPembayaran.Pembayaran', fn (Builder $p) => $p->whereIn('status', ['menunggu_persetujuan', 'menunggu_verifikasi', 'menunggu_ppk', 'menunggu_bidang2', 'perlu_revisi', 'selesai']))),
                 default => $q->where('status', $status),
             };
 

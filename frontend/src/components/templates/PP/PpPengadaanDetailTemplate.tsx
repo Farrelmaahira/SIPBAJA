@@ -1,15 +1,15 @@
 import { useState, useEffect, useMemo, type FC } from 'react';
 import {
   ArrowLeft,
-  Tag,
   CheckCircle2,
   XCircle,
   AlertCircle,
-  UserCheck,
 } from 'lucide-react';
 import AppLayout, { type AppNavItem as PpNavItem } from '../General/AppLayout';
 import HeroBanner from '../../organisms/HeroBanner';
 import DokumenListCard from '../../organisms/DokumenListCard';
+import TrackingPengadaanCard from '../../organisms/TrackingPengadaanCard';
+import CatatanPerencanaanCard from '../../organisms/Bidang2/CatatanPerencanaanCard';
 import { InformasiPengadaanCard } from '../../organisms/PP/InformasiPengadaanCard';
 import { CatatanRevisiCard } from '../../organisms/PP/CatatanRevisiCard';
 import DocumentCard from '../../organisms/DocumentCard';
@@ -411,6 +411,13 @@ export const PpPengadaanDetailTemplate: FC<PpPengadaanDetailTemplateProps> = ({
           statusPengadaanPill={renderStatusPengadaanPill()}
         />
 
+        {/* TRACKING PROSES (FR-05) - Tepat di bawah Informasi Pengadaan */}
+        <TrackingPengadaanCard
+          statusPengadaan={rawStatus}
+          stepper={detail?.tracking?.stepper as any}
+          timeline={detail?.tracking?.timeline as any}
+        />
+
         {/* CARD CATATAN REVISI */}
         {isDitolak && (
           <CatatanRevisiCard
@@ -420,153 +427,125 @@ export const PpPengadaanDetailTemplate: FC<PpPengadaanDetailTemplateProps> = ({
           />
         )}
 
-        {/* CARD DOKUMEN PROSES SEBELUMNYA */}
-        <div className="bg-white rounded-[22px] p-6 border border-[#E4EBE8] shadow-[0_4px_16px_rgba(13,51,38,0.04)]">
-          <div className="pb-4 mb-5 border-b border-[#F0F4F2]">
-            <h3 className="text-base font-bold text-[#14201C]">Dokumen Proses Sebelumnya</h3>
-            <p className="text-xs text-[#8A9A95] mt-0.5">
-              Surat permohonan, memo persetujuan, dan jenis MAK dari Perencanaan
-            </p>
-          </div>
+        {/* DOKUMEN PROSES SEBELUMNYA (Terpisah seperti PPK) */}
+        <div className="space-y-4">
+          <DokumenListCard
+            title="Dokumen Proses Sebelumnya"
+            dokumenList={suratPermohonanDoc ? [suratPermohonanDoc] : []}
+            nomorSurat={permohonan.nomor_surat}
+            judul={permohonan.judul}
+            tanggal={permohonan.tanggal_pengajuan}
+            onViewNewTab={handleViewNewTab}
+            onDownload={handleDownload}
+            isDownloadingId={downloadingDocId}
+            emptyTitle="Belum ada surat permohonan"
+            emptyDescription="Surat permohonan dari pemohon akan muncul di sini."
+          />
 
-          {/* Document Rows: Surat Permohonan (Full Width) & Memo Persetujuan (2 Kolom) */}
-          <div className="space-y-4 mb-6">
-            {/* Baris 1: Surat Permohonan (Lebar Penuh) */}
-            <DocumentCard
-              category="Surat Permohonan"
-              filename={suratPermohonanDoc?.nama_asli || 'Surat_Permohonan.pdf'}
-              size={
-                suratPermohonanDoc?.ukuran_bytes
-                  ? `PDF • ${formatBytes(suratPermohonanDoc.ukuran_bytes)}`
-                  : 'PDF • Tersedia'
-              }
-              onView={
-                suratPermohonanDoc?.download_url
-                  ? () => handleViewNewTab(suratPermohonanDoc)
-                  : undefined
-              }
-              onDownload={
-                suratPermohonanDoc?.download_url
-                  ? () => handleDownload(suratPermohonanDoc)
-                  : undefined
-              }
-            />
-
-            {/* Baris 2: Memo Persetujuan (2 Kolom) */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {memoBidang2Doc ? (
               <DocumentCard
                 category="Memo Persetujuan Bidang 2"
-                filename={memoBidang2Doc?.nama_asli || 'Memo_Persetujuan_Bidang2.pdf'}
+                filename={memoBidang2Doc.nama_asli}
                 size={
-                  memoBidang2Doc?.ukuran_bytes
+                  memoBidang2Doc.ukuran_bytes
                     ? `PDF • ${formatBytes(memoBidang2Doc.ukuran_bytes)}`
                     : 'PDF • Tersedia'
                 }
                 onView={
-                  memoBidang2Doc?.download_url
+                  memoBidang2Doc.download_url
                     ? () => handleViewNewTab(memoBidang2Doc)
                     : undefined
                 }
                 onDownload={
-                  memoBidang2Doc?.download_url
+                  memoBidang2Doc.download_url
                     ? () => handleDownload(memoBidang2Doc)
                     : undefined
                 }
               />
+            ) : (
+              <div className="p-4 rounded-2xl border border-dashed border-[#DCE5E1] bg-[#FAFCFB] text-xs text-[#5F6F6A]">
+                Belum ada memo persetujuan dari Bidang 2.
+              </div>
+            )}
 
+            {memoPpkDoc ? (
               <DocumentCard
                 category="Memo Persetujuan PPK"
-                filename={memoPpkDoc?.nama_asli || 'Memo_Persetujuan_PPK.pdf'}
+                filename={memoPpkDoc.nama_asli}
                 size={
-                  memoPpkDoc?.ukuran_bytes
+                  memoPpkDoc.ukuran_bytes
                     ? `PDF • ${formatBytes(memoPpkDoc.ukuran_bytes)}`
                     : 'PDF • Tersedia'
                 }
                 onView={
-                  memoPpkDoc?.download_url
+                  memoPpkDoc.download_url
                     ? () => handleViewNewTab(memoPpkDoc)
                     : undefined
                 }
                 onDownload={
-                  memoPpkDoc?.download_url
+                  memoPpkDoc.download_url
                     ? () => handleDownload(memoPpkDoc)
                     : undefined
                 }
               />
-            </div>
+            ) : (
+              <div className="p-4 rounded-2xl border border-dashed border-[#DCE5E1] bg-[#FAFCFB] text-xs text-[#5F6F6A]">
+                Belum ada memo persetujuan dari PPK.
+              </div>
+            )}
           </div>
 
-          {/* Baris Jenis MAK dari Perencanaan */}
-          <div className="p-4 rounded-xl bg-[#F4F7F5] border border-[#E4EBE8] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-[#E8F5EF] text-[#0E7C5A] flex items-center justify-center shrink-0">
-                <Tag className="w-4 h-4" />
-              </div>
-              <div>
-                <span className="text-[11px] font-medium text-[#8A9A95] block">
-                  Jenis MAK dari Perencanaan
-                </span>
-                <span className="text-xs font-bold text-[#14201C] block mt-0.5">
-                  {makList.length > 0
-                    ? makList.map((m) => (m.kode ? `${m.kode} \u00b7 ${m.nama}` : m.nama)).join(', ')
-                    : '-'}
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 text-xs text-[#5F6F6A] pl-11 sm:pl-0">
-              <UserCheck className="w-4 h-4 text-[#0E7C5A] shrink-0" />
-              <span className="text-[#8A9A95]">Penanggung Jawab MAK:</span>
-              <span className="font-bold text-[#14201C]">
-                {ppk?.nama ? `${ppk.nama} \u00b7 PPK` : '-'}
-              </span>
-            </div>
-          </div>
+          {makList.length > 0 && (
+            <CatatanPerencanaanCard
+              catatan={{
+                catatan: (permohonan as { catatan_perencanaan?: string | null })?.catatan_perencanaan ?? null,
+                pemeriksa_peran: 'Tim Perencanaan',
+              }}
+              makList={makList.map((mak, index) => ({
+                id: `${mak.kode || mak.nama}-${index}`,
+                kode: mak.kode || '-',
+                nama: mak.nama,
+                ppk_nama: ppk?.nama ?? null,
+              }))}
+            />
+          )}
         </div>
 
-        {/* REVIEW BODY (2 KOLOM: DOKUMEN PENGADAAN & SIDE COLUMN) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Kolom Kiri: Card Dokumen Pengadaan & Live Iframe Preview */}
-          <div className="lg:col-span-8 bg-white rounded-[22px] p-6 border border-[#E4EBE8] shadow-[0_4px_16px_rgba(13,51,38,0.04)] space-y-5">
-            <DokumenListCard
-              title="Dokumen Pengadaan"
-              dokumenList={rawDokumenPengadaan}
-              nomorSurat={permohonan.nomor_surat}
-              judul={permohonan.judul}
-              unitNama={unit?.nama}
-              tanggal={pengadaan.created_at || permohonan.created_at}
-              onViewNewTab={handleViewNewTab}
-              onDownload={handleDownload}
-              isDownloadingId={downloadingDocId}
-              previewBlobUrl={pengadaanBlobUrl}
-              previewDocId={primaryDokumenPengadaan?.id}
-              isLoadingPreview={loadingPengadaanBlob}
-            />
-          </div>
+        {/* REVIEW BODY (DOKUMEN PENGADAAN FULL WIDTH & AKSI KEPUTUSAN PP) */}
+        <div className="space-y-6">
+          <DokumenListCard
+            title="Dokumen Pengadaan"
+            dokumenList={rawDokumenPengadaan}
+            nomorSurat={permohonan.nomor_surat}
+            judul={permohonan.judul}
+            unitNama={unit?.nama}
+            tanggal={pengadaan.created_at || permohonan.created_at}
+            onViewNewTab={handleViewNewTab}
+            onDownload={handleDownload}
+            isDownloadingId={downloadingDocId}
+            previewBlobUrl={pengadaanBlobUrl}
+            previewDocId={primaryDokumenPengadaan?.id}
+            isLoadingPreview={loadingPengadaanBlob}
+            autoExpand={true}
+          />
 
-          <div className="lg:col-span-4 space-y-6">
-
-            {/* Box Keputusan PP (Tampil aktif jika Menunggu Review) */}
-            {isMenungguReview ? (
-              <div className="bg-white rounded-[22px] p-6 border border-[#E4EBE8] shadow-[0_4px_16px_rgba(13,51,38,0.04)]">
-                <div className="pb-3.5 mb-4 border-b border-[#F0F4F2]">
+          {/* Box Keputusan PP (Full Width) */}
+          {isMenungguReview ? (
+            <div className="w-full bg-white rounded-[22px] p-6 border border-[#E4EBE8] shadow-[0_4px_16px_rgba(13,51,38,0.04)]">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 mb-4 border-b border-[#F0F4F2]">
+                <div>
                   <h3 className="text-base font-bold text-[#14201C]">{keputusanTitle}</h3>
                   <p className="text-xs text-[#8A9A95] mt-0.5">
                     Tinjau dokumen pengadaan, lalu setujui atau tolak
                   </p>
                 </div>
-
-                <div className="p-3.5 rounded-2xl bg-[#F4F7F5] border border-[#E4EBE8] flex items-start gap-2.5 mb-5 text-xs text-[#5F6F6A]">
-                  <AlertCircle className="w-4 h-4 text-[#5F6F6A] shrink-0 mt-0.5" />
-                  <p className="leading-relaxed">{keputusanNote}</p>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
+                <div className="flex items-center gap-3 shrink-0">
                   <button
                     type="button"
                     disabled={submitting}
                     onClick={onOpenReject}
-                    className="py-3 px-3 rounded-xl border border-[#FECDCA] bg-[#FEE4E2]/70 hover:bg-[#FEE4E2] text-xs font-bold text-[#D92D20] disabled:opacity-50 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="py-2.5 px-4 rounded-xl border border-[#FECDCA] bg-[#FEE4E2]/70 hover:bg-[#FEE4E2] text-xs font-bold text-[#D92D20] disabled:opacity-50 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <XCircle className="w-4 h-4 shrink-0" />
                     <span>Tolak Dokumen Pengadaan</span>
@@ -575,59 +554,64 @@ export const PpPengadaanDetailTemplate: FC<PpPengadaanDetailTemplateProps> = ({
                     type="button"
                     disabled={submitting}
                     onClick={onOpenConfirmApprove}
-                    className="py-3 px-3 rounded-xl bg-[#0E7C5A] hover:bg-[#0A5C43] text-xs font-bold text-white disabled:opacity-50 transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
+                    className="py-2.5 px-4 rounded-xl bg-[#0E7C5A] hover:bg-[#0A5C43] text-xs font-bold text-white disabled:opacity-50 transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
                   >
                     <CheckCircle2 className="w-4 h-4 shrink-0" />
                     <span>Setujui Dokumen Pengadaan</span>
                   </button>
                 </div>
               </div>
-            ) : isDraft ? (
-              <div className="bg-white rounded-[22px] p-6 border border-[#E4EBE8] shadow-[0_4px_16px_rgba(13,51,38,0.04)]">
-                <div className="pb-3.5 mb-3 border-b border-[#F0F4F2]">
-                  <h3 className="text-base font-bold text-[#14201C]">Dokumen Masih Draft</h3>
-                  <p className="text-xs text-[#8A9A95] mt-0.5">
-                    Paket pengadaan belum diajukan ke reviewer
-                  </p>
-                </div>
-                <div className="p-4 rounded-xl bg-[#F0F4F2] text-[#5F6F6A] border border-[#CFDAD6] text-xs space-y-2">
-                  <div className="flex items-center gap-2 font-bold">
-                    <AlertCircle className="w-4 h-4 shrink-0 text-[#5F6F6A]" />
-                    <span>Menunggu Pengajuan PPBJ</span>
-                  </div>
-                  <p className="text-[11px] leading-relaxed">
-                    Paket pengadaan ini masih berupa draf pada PPBJ dan belum disubmit ke tahapan review.
-                  </p>
-                </div>
+
+              <div className="p-3.5 rounded-2xl bg-[#F4F7F5] border border-[#E4EBE8] flex items-start gap-2.5 text-xs text-[#5F6F6A]">
+                <AlertCircle className="w-4 h-4 text-[#5F6F6A] shrink-0 mt-0.5" />
+                <p className="leading-relaxed">{keputusanNote}</p>
               </div>
-            ) : isTerverifikasi ? (
-              <div className="bg-white rounded-[22px] p-6 border border-[#E4EBE8] shadow-[0_4px_16px_rgba(13,51,38,0.04)]">
-                <div className="pb-3.5 mb-3 border-b border-[#F0F4F2]">
-                  <h3 className="text-base font-bold text-[#14201C]">Keputusan Review Selesai</h3>
-                  <p className="text-xs text-[#8A9A95] mt-0.5">
-                    Dokumen pengadaan ini telah diproses review oleh Pejabat Pengadaan.
-                  </p>
-                </div>
-                <div className="p-4 rounded-xl text-xs font-medium flex items-center gap-3 bg-[#E8F5EF] text-[#0E7C5A] border border-[#A3D9C3]">
-                  <CheckCircle2 className="w-5 h-5 shrink-0" />
-                  <span>Dokumen telah diverifikasi dan diteruskan ke PPK.</span>
-                </div>
+            </div>
+          ) : isDraft ? (
+            <div className="w-full bg-white rounded-[22px] p-6 border border-[#E4EBE8] shadow-[0_4px_16px_rgba(13,51,38,0.04)]">
+              <div className="pb-3.5 mb-3 border-b border-[#F0F4F2]">
+                <h3 className="text-base font-bold text-[#14201C]">Dokumen Masih Draft</h3>
+                <p className="text-xs text-[#8A9A95] mt-0.5">
+                  Paket pengadaan belum diajukan ke reviewer
+                </p>
               </div>
-            ) : isDitolak ? (
-              <div className="bg-white rounded-[22px] p-6 border border-[#E4EBE8] shadow-[0_4px_16px_rgba(13,51,38,0.04)]">
-                <div className="pb-3.5 mb-3 border-b border-[#F0F4F2]">
-                  <h3 className="text-base font-bold text-[#14201C]">Keputusan Review Selesai</h3>
-                  <p className="text-xs text-[#8A9A95] mt-0.5">
-                    Dokumen pengadaan ini telah diproses review oleh Pejabat Pengadaan.
-                  </p>
+              <div className="p-4 rounded-xl bg-[#F0F4F2] text-[#5F6F6A] border border-[#CFDAD6] text-xs space-y-2">
+                <div className="flex items-center gap-2 font-bold">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-[#5F6F6A]" />
+                  <span>Menunggu Pengajuan PPBJ</span>
                 </div>
-                <div className="p-4 rounded-xl text-xs font-medium flex items-center gap-3 bg-[#FEF3F2] text-[#B42318] border border-[#FECDCA]">
-                  <XCircle className="w-5 h-5 shrink-0" />
-                  <span>Dokumen dikembalikan ke PPBJ untuk direvisi.</span>
-                </div>
+                <p className="text-[11px] leading-relaxed">
+                  Paket pengadaan ini masih berupa draf pada PPBJ dan belum disubmit ke tahapan review.
+                </p>
               </div>
-            ) : null}
-          </div>
+            </div>
+          ) : isTerverifikasi ? (
+            <div className="w-full bg-white rounded-[22px] p-6 border border-[#E4EBE8] shadow-[0_4px_16px_rgba(13,51,38,0.04)]">
+              <div className="pb-3.5 mb-3 border-b border-[#F0F4F2]">
+                <h3 className="text-base font-bold text-[#14201C]">Keputusan Review Selesai</h3>
+                <p className="text-xs text-[#8A9A95] mt-0.5">
+                  Dokumen pengadaan ini telah diproses review oleh Pejabat Pengadaan.
+                </p>
+              </div>
+              <div className="p-4 rounded-xl text-xs font-medium flex items-center gap-3 bg-[#E8F5EF] text-[#0E7C5A] border border-[#A3D9C3]">
+                <CheckCircle2 className="w-5 h-5 shrink-0" />
+                <span>Dokumen telah diverifikasi dan diteruskan ke PPK.</span>
+              </div>
+            </div>
+          ) : isDitolak ? (
+            <div className="w-full bg-white rounded-[22px] p-6 border border-[#E4EBE8] shadow-[0_4px_16px_rgba(13,51,38,0.04)]">
+              <div className="pb-3.5 mb-3 border-b border-[#F0F4F2]">
+                <h3 className="text-base font-bold text-[#14201C]">Keputusan Review Selesai</h3>
+                <p className="text-xs text-[#8A9A95] mt-0.5">
+                  Dokumen pengadaan ini telah diproses review oleh Pejabat Pengadaan.
+                </p>
+              </div>
+              <div className="p-4 rounded-xl text-xs font-medium flex items-center gap-3 bg-[#FEF3F2] text-[#B42318] border border-[#FECDCA]">
+                <XCircle className="w-5 h-5 shrink-0" />
+                <span>Dokumen dikembalikan ke PPBJ untuk direvisi.</span>
+              </div>
+            </div>
+          ) : null}
         </div>
 
         {/* MODAL KONFIRMASI APPROVE */}

@@ -50,8 +50,8 @@ export const TrackingPengadaanCard: FC<TrackingPengadaanCardProps> = ({
 }) => {
   const [isExpanded, setIsExpanded] = useState<boolean>(true);
 
-  const isSelesai = statusPengadaan === 'selesai' || statusPengadaan === 'barang_diterima';
-  const isKontrak = ['kontrak_terbit', 'siap_spk', 'berjalan', 'barang_diterima', 'selesai'].includes(statusPengadaan);
+  const isSelesai = ['selesai', 'barang_diterima', 'pembayaran'].includes(statusPengadaan);
+  const isKontrak = ['kontrak_terbit', 'siap_spk', 'berjalan', 'barang_diterima', 'pembayaran', 'selesai'].includes(statusPengadaan);
   const isReviewAtauLebih = !['draft', 'menunggu_review'].includes(statusPengadaan);
 
   const defaultStepper: TrackingStepItem[] = [
