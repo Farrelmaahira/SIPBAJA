@@ -1103,6 +1103,8 @@ class PengadaanService
                     fn (Dokumen $d) => in_array($d->tipe_dokumen, ['dokumen_kontrak', 'surat_kontrak', 'kontrak'], true)
                 );
                 $kontrak->dokumen_items = $kontrak->Dokumen->values();
+                // Hindari relasi Dokumen menimpa atribut `dokumen` (objek/null) menjadi array saat serialisasi JSON
+                $kontrak->unsetRelation('Dokumen');
             }
         }
 

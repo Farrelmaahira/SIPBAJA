@@ -135,10 +135,15 @@ export const PelengkapPengadaanInlineForm: FC<PelengkapPengadaanInlineFormProps>
     });
     if (foundInList) return foundInList;
 
-    // Fallback hanya jika existingSingleDokumen memang bertipe kontrak/surat_kontrak
-    if (slot.key === 'surat_kontrak' && existingSingleDokumen) {
+    // Fallback hanya jika existingSingleDokumen berupa objek dokumen valid bertipe kontrak/surat_kontrak
+    if (
+      slot.key === 'surat_kontrak' &&
+      existingSingleDokumen &&
+      !Array.isArray(existingSingleDokumen) &&
+      existingSingleDokumen.id
+    ) {
       const tipe = existingSingleDokumen.tipe_dokumen?.toLowerCase();
-      if (!tipe || slot.matchTypes.some((mt) => tipe === mt || tipe.includes(mt))) {
+      if (tipe && slot.matchTypes.some((mt) => tipe === mt || tipe.includes(mt))) {
         return existingSingleDokumen;
       }
     }

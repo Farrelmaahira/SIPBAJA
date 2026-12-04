@@ -299,7 +299,7 @@ export const PpbjPengadaanShowTemplate: FC<PpbjPengadaanShowTemplateProps> = ({
             )}
 
             {/* Section Pembayaran, BAST Perlengkapan, dan Legalitas Vendor (FR-40 s.d. FR-45) */}
-            {pengadaan.kontrak && (
+            {pengadaan.kontrak && !pengadaan.bisa_edit_kontrak && (
               <PpbjPembayaranSection
                 pengadaanId={pengadaan.id}
                 context={pembayaranContext}
