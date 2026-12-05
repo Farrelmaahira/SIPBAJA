@@ -12,6 +12,7 @@ use App\Services\ApprovalService;
 use App\Services\DokumenService;
 use App\Services\NotificationService;
 use App\Services\PengadaanService;
+use App\Services\UserService;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -27,6 +28,7 @@ class PpkController extends Controller
         private ApprovalService $approvalService,
         private NotificationService $notificationService,
         private readonly DokumenService $dokumenService,
+        private readonly UserService $userService,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -138,7 +140,7 @@ class PpkController extends Controller
 
     public function profil(Request $request): JsonResponse
     {
-        $user = $this->pengadaanService->formatProfilUser($request->user());
+        $user = $this->userService->formatProfilUser($request->user());
         $notifData = $this->notificationService->getRecentAndUnreadCount((int) $request->user()->id);
 
         return $this->successResponse([
