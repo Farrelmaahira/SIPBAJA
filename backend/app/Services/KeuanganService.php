@@ -22,12 +22,16 @@ class KeuanganService
 
     protected NotificationService $notificationService;
 
+    protected PengadaanService $pengadaanService;
+
     public function __construct(
         ?DokumenService $dokumenService = null,
         ?NotificationService $notificationService = null,
+        ?PengadaanService $pengadaanService = null,
     ) {
         $this->dokumenService = $dokumenService ?? app(DokumenService::class);
         $this->notificationService = $notificationService ?? app(NotificationService::class);
+        $this->pengadaanService = $pengadaanService ?? app(PengadaanService::class);
     }
 
     /**
@@ -427,74 +431,40 @@ class KeuanganService
             ],
         ] : [];
 
-        // Tracking Stepper 5-tahap berdasarkan status database
-        $isPermohonanSelesai = $permohonan?->status === 'disetujui' || true;
-        $isPengadaanSelesai = $dbItem->status !== 'draft';
-        $isPembelianSelesai = $kontrak !== null;
-        $isPenerimaanSelesai = $dbItem->Penerimaan !== null || $isSelesai;
-
-        $stepper = [
-            [
-                'id' => 'permohonan',
-                'label' => 'Permohonan',
-                'status' => $isPermohonanSelesai ? 'selesai' : 'current',
-                'icon' => 'check',
-            ],
-            [
-                'id' => 'pengadaan',
-                'label' => 'Pengadaan',
-                'status' => $isPengadaanSelesai ? 'selesai' : ($isPermohonanSelesai ? 'current' : 'pending'),
-                'icon' => 'file',
-            ],
-            [
-                'id' => 'pembelian',
-                'label' => 'Pembelian Barang',
-                'status' => $isPembelianSelesai ? 'selesai' : ($isPengadaanSelesai ? 'current' : 'pending'),
-                'icon' => 'cart',
-            ],
-            [
-                'id' => 'penerimaan',
-                'label' => 'Penerimaan Barang',
-                'status' => $isPenerimaanSelesai ? 'selesai' : ($isPembelianSelesai ? 'current' : 'pending'),
-                'icon' => 'package',
-            ],
-            [
-                'id' => 'selesai',
-                'label' => 'Selesai',
-                'status' => $isSelesai ? 'selesai' : ($isPenerimaanSelesai ? 'current' : 'pending'),
-                'sublabel' => $isSelesai ? 'Pembayaran Selesai' : 'Menunggu bukti pembayaran',
-                'icon' => 'target',
-            ],
+        $tracking = $this->pengadaanService->buildTrackingData($dbItem);
+        $iconMap = [
+            'permohonan' => 'check',
+            'pengadaan' => 'file',
+            'pembelian_barang' => 'cart',
+            'penerimaan_barang' => 'package',
+            'selesai' => 'target',
+        ];
+        $idMap = [
+            'pembelian_barang' => 'pembelian',
+            'penerimaan_barang' => 'penerimaan',
         ];
 
-        // Timeline Log dari StatusHistory di Database
-        $dbHistories = StatusHistory::where(function ($q) use ($dbItem, $permohonan) {
-            $q->where('ref_type', 'pengadaan')->where('ref_id', $dbItem->id);
-            if ($permohonan) {
-                $q->orWhere(fn ($sub) => $sub->where('ref_type', 'permohonan')->where('ref_id', $permohonan->id));
-            }
-        })->with('Actor.role')->orderBy('created_at', 'desc')->get();
-
-        $timeline = $dbHistories->map(function (StatusHistory $h): array {
-            $actorNama = $h->Actor?->nama ?? 'Sistem';
-            $roleNama = $h->Actor?->role?->nama ?? '';
-
-            $statusLamaLabel = ucwords(str_replace('_', ' ', $h->status_lama ?? ''));
-            $statusBaruLabel = ucwords(str_replace('_', ' ', $h->status_baru ?? ''));
-
-            $deskripsi = "Status {$h->ref_type} diperbarui dari {$statusLamaLabel} menjadi {$statusBaruLabel} oleh {$actorNama}".($roleNama ? " ({$roleNama})" : '');
-
-            if ($h->status_baru === 'selesai') {
-                $deskripsi = "Pencairan dana dan pembayaran telah diselesaikan oleh {$actorNama} (Keuangan)";
-            } elseif ($h->status_baru === 'berjalan') {
-                $deskripsi = 'Paket pengadaan aktif diproses dan diverifikasi oleh Pejabat Pengadaan & PPK';
-            }
-
-            return [
-                'waktu' => $h->created_at ? Carbon::parse($h->created_at)->toIso8601String() : null,
-                'deskripsi' => $deskripsi,
+        $stepper = array_map(function (array $step) use ($iconMap, $idMap, $isSelesai): array {
+            $item = [
+                'id' => $idMap[$step['key']] ?? $step['key'],
+                'label' => $step['label'],
+                'status' => $step['status'] === 'selesai'
+                    ? 'selesai'
+                    : ($step['status'] === 'sedang_berlangsung' ? 'current' : 'pending'),
+                'icon' => $iconMap[$step['key']] ?? 'file',
             ];
-        })->values()->all();
+
+            if ($step['key'] === 'selesai') {
+                $item['sublabel'] = $isSelesai ? 'Pembayaran Selesai' : 'Menunggu bukti pembayaran';
+            }
+
+            return $item;
+        }, $tracking['stepper']);
+
+        $timeline = array_map(fn (array $ev): array => [
+            'waktu' => $ev['tanggal'],
+            'deskripsi' => $ev['keterangan'],
+        ], $tracking['timeline']);
 
         // Data Bukti Bayar jika sudah selesai
         $existingBuktiDocs = [];

@@ -22,12 +22,16 @@ class PerlengkapanService
 
     protected NotificationService $notificationService;
 
+    protected PengadaanService $pengadaanService;
+
     public function __construct(
         ?DokumenService $dokumenService = null,
         ?NotificationService $notificationService = null,
+        ?PengadaanService $pengadaanService = null,
     ) {
         $this->dokumenService = $dokumenService ?? app(DokumenService::class);
         $this->notificationService = $notificationService ?? app(NotificationService::class);
+        $this->pengadaanService = $pengadaanService ?? app(PengadaanService::class);
     }
 
     /**
@@ -224,26 +228,12 @@ class PerlengkapanService
             ];
         }
 
-        // Timeline dari StatusHistory di DB
-        $dbHistories = StatusHistory::where(function ($q) use ($dbItem) {
-            $q->where('ref_type', 'pengadaan')->where('ref_id', $dbItem->id);
-            if ($dbItem->Permohonan) {
-                $q->orWhere(fn ($sub) => $sub->where('ref_type', 'permohonan')->where('ref_id', $dbItem->Permohonan->id));
-            }
-        })->with('Actor.role')->orderBy('created_at', 'desc')->get();
-
-        $timeline = $dbHistories->map(function (StatusHistory $h, int $idx): array {
-            $actorNama = $h->Actor?->nama ?? 'Sistem';
-            $roleNama = $h->Actor?->role?->nama ?? '';
-            $statusLamaLabel = ucwords(str_replace('_', ' ', $h->status_lama ?? ''));
-            $statusBaruLabel = ucwords(str_replace('_', ' ', $h->status_baru ?? ''));
-
-            return [
-                'tanggal' => $h->created_at ? Carbon::parse($h->created_at)->toIso8601String() : null,
-                'keterangan' => "Status {$h->ref_type} diperbarui dari {$statusLamaLabel} menjadi {$statusBaruLabel} oleh {$actorNama}".($roleNama ? " ({$roleNama})" : ''),
-                'aktif' => $idx === 0,
-            ];
-        })->values()->all();
+        $tracking = $this->pengadaanService->buildTrackingData($dbItem);
+        $stepper = array_map(fn (array $step): array => [
+            'key' => $step['key'],
+            'label' => $step['label'],
+            'status' => $step['status'] === 'sedang_berlangsung' ? 'sedang_diproses' : $step['status'],
+        ], $tracking['stepper']);
 
         $nominalFix = $this->resolveNilaiRiil($dbItem);
 
@@ -263,14 +253,8 @@ class PerlengkapanService
                 'dokumen' => $dokumenKontrak,
             ],
             'tracking' => [
-                'stepper' => [
-                    ['key' => 'permohonan', 'label' => 'Permohonan', 'status' => 'selesai'],
-                    ['key' => 'pengadaan', 'label' => 'Pengadaan', 'status' => 'selesai'],
-                    ['key' => 'pembelian_barang', 'label' => 'Pembelian Barang', 'status' => $dbItem->Kontrak ? 'selesai' : 'sedang_diproses'],
-                    ['key' => 'penerimaan_barang', 'label' => 'Penerimaan Barang', 'status' => $isSelesai ? 'selesai' : 'sedang_diproses'],
-                    ['key' => 'selesai', 'label' => 'Selesai', 'status' => $isSelesai ? 'selesai' : 'belum_dimulai'],
-                ],
-                'timeline' => $timeline,
+                'stepper' => $stepper,
+                'timeline' => $tracking['timeline'],
             ],
             'penerimaan' => $penerimaanData,
             'has_dokumen_pembayaran' => $this->hasDokumenPembayaran($dbItem),
