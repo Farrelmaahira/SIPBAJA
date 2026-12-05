@@ -3,12 +3,15 @@
 namespace App\Services;
 
 use App\Models\Dokumen;
+use App\Models\Pengadaan;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DokumenService
 {
@@ -198,6 +201,7 @@ class DokumenService
             ] : null,
             'tahun_anggaran' => $doc->ref_id > 1900 ? (string) $doc->ref_id : '2026',
             'download_url' => "{$downloadPrefix}/{$doc->id}",
+            'view_url' => "{$downloadPrefix}/{$doc->id}?disposition=inline",
             'created_at' => $doc->created_at?->toIso8601String(),
             'updated_at' => $doc->updated_at?->toIso8601String(),
         ];
@@ -316,7 +320,7 @@ class DokumenService
      *
      * @return array{path: string, nama_asli: string}
      */
-    public function ambilDokumenRkakl(?Dokumen $dokumen = null, ?string $tahun = null): array
+    public function ambilDokumenRkakl(?Dokumen $dokumen = null, ?string $tahun = null, bool $generateSampleIfMissing = true): array
     {
         if (! $dokumen || ! $dokumen->exists) {
             $query = Dokumen::where('ref_type', 'rkakl');
@@ -340,6 +344,9 @@ class DokumenService
         $path = 'dokumen/rkakl/'.$namaHash;
 
         if (! Storage::disk('local')->exists($path)) {
+            if (! $generateSampleIfMissing) {
+                abort(404, 'Berkas fisik dokumen RKAKL tidak ditemukan di server.');
+            }
             $pdfContent = $this->generateSampleRkaklPdf($dokumen->nama_asli ?: 'RKAKL TA 2026');
             Storage::disk('local')->put($path, $pdfContent);
         }
@@ -385,5 +392,199 @@ class DokumenService
         $trailer = "trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n{$xrefOffset}\n%%EOF\n";
 
         return $header.$o1.$o2.$o3.$o4.$o5.$xref.$trailer;
+    }
+
+    /**
+     * Memformat ukuran berkas dari byte ke satuan B / KB / MB yang mudah dibaca.
+     */
+    public function formatBytes(int $bytes): string
+    {
+        if ($bytes <= 0) {
+            return '0 B';
+        }
+        if ($bytes < 1024) {
+            return "{$bytes} B";
+        }
+        if ($bytes < 1048576) {
+            $kb = round($bytes / 1024, 1);
+
+            return (fmod($kb, 1.0) === 0.0 ? (string) (int) $kb : (string) $kb).' KB';
+        }
+
+        $mb = round($bytes / 1048576, 1);
+
+        return (fmod($mb, 1.0) === 0.0 ? (string) (int) $mb : (string) $mb).' MB';
+    }
+
+    /**
+     * Menyelesaikan label manusiawi untuk tipe dokumen pengadaan/kontrak/pembayaran.
+     */
+    public function resolveDokumenLabel(?string $tipeDokumen, ?string $namaAsli = null): string
+    {
+        $docType = strtolower((string) ($tipeDokumen ?? ''));
+        $label = match ($docType) {
+            'surat_kontrak', 'kontrak', 'dokumen_kontrak' => 'Surat Kontrak',
+            'spk' => 'SPK',
+            'kwitansi' => 'Kwitansi',
+            'invoice', 'faktur' => 'Invoice',
+            'surat_pembelian', 'surat_pemesanan', 'pesanan', 'po' => 'Surat Pembelian',
+            'dokumen_tagihan', 'tagihan', 'tagihan_vendor' => 'Dokumen Pembayaran',
+            'dokumen_legalitas_vendor', 'legalitas_vendor' => 'Dokumen Legalitas Vendor',
+            'memo_persetujuan_bidang2', 'memo_pembayaran_bidang2' => 'Memo Persetujuan Pembayaran Bidang 2',
+            'memo_persetujuan_ppk', 'memo_pembayaran_ppk', 'memo_persetujuan_pembayaran' => 'Memo Persetujuan Pembayaran PPK',
+            default => null,
+        };
+
+        if ($label !== null) {
+            return $label;
+        }
+
+        $lowerName = strtolower((string) ($namaAsli ?? ''));
+        if (str_contains($lowerName, 'kontrak')) {
+            return 'Surat Kontrak';
+        }
+        if (str_contains($lowerName, 'spk')) {
+            return 'SPK';
+        }
+        if (str_contains($lowerName, 'kwitansi')) {
+            return 'Kwitansi';
+        }
+        if (str_contains($lowerName, 'invoice') || str_contains($lowerName, 'faktur')) {
+            return 'Invoice';
+        }
+        if (str_contains($lowerName, 'pembelian') || str_contains($lowerName, 'pesanan')) {
+            return 'Surat Pembelian';
+        }
+
+        return ucwords(str_replace('_', ' ', $tipeDokumen ?: 'Dokumen'));
+    }
+
+    /**
+     * Memverifikasi keterkaitan dokumen dengan pengadaan dan mencari lokasi berkas fisik pada disk.
+     *
+     * @param  array<int, string>|null  $allowedRefTypes
+     * @return array{found: bool, error?: string, disk?: string, path?: string, dokumen?: Dokumen}
+     */
+    public function resolvePengadaanDokumen(
+        int|string|Pengadaan $pengadaan,
+        int|string|Dokumen $dokumen,
+        ?array $allowedRefTypes = null
+    ): array {
+        if (! $pengadaan instanceof Pengadaan) {
+            if (! is_numeric($pengadaan)) {
+                return ['found' => false, 'error' => 'Dokumen tidak ditemukan.'];
+            }
+            $pengadaanModel = Pengadaan::with(['Kontrak.RencanaPembayaran.Pembayaran', 'Penerimaan'])->find((int) $pengadaan);
+        } else {
+            $pengadaanModel = $pengadaan->loadMissing(['Kontrak.RencanaPembayaran.Pembayaran', 'Penerimaan']);
+        }
+
+        if (! $pengadaanModel) {
+            return ['found' => false, 'error' => 'Pengadaan tidak ditemukan.'];
+        }
+
+        if (! $dokumen instanceof Dokumen) {
+            if (! is_numeric($dokumen)) {
+                return ['found' => false, 'error' => 'Dokumen tidak ditemukan.'];
+            }
+            $dokumenModel = Dokumen::find((int) $dokumen);
+        } else {
+            $dokumenModel = $dokumen;
+        }
+
+        if (! $dokumenModel) {
+            return ['found' => false, 'error' => 'Dokumen tidak ditemukan.'];
+        }
+
+        $pembayaranIds = $pengadaanModel->Kontrak?->RencanaPembayaran?->pluck('Pembayaran.id')
+            ->filter()
+            ->map(fn ($id) => (int) $id)
+            ->all() ?? [];
+
+        $ownershipChecks = [
+            'pengadaan' => (int) $dokumenModel->ref_id === (int) $pengadaanModel->id,
+            'permohonan' => (int) $dokumenModel->ref_id === (int) $pengadaanModel->permohonan_id,
+            'approval_permohonan' => (int) $dokumenModel->ref_id === (int) $pengadaanModel->permohonan_id,
+            'kontrak' => $pengadaanModel->Kontrak !== null && (int) $dokumenModel->ref_id === (int) $pengadaanModel->Kontrak->id,
+            'penerimaan_barang' => $pengadaanModel->Penerimaan !== null && (int) $dokumenModel->ref_id === (int) $pengadaanModel->Penerimaan->id,
+            'pembayaran' => in_array((int) $dokumenModel->ref_id, $pembayaranIds, true),
+            'approval_pembayaran' => (int) $dokumenModel->ref_id === (int) $pengadaanModel->id
+                || in_array((int) $dokumenModel->ref_id, $pembayaranIds, true),
+        ];
+
+        $isAllowedType = $allowedRefTypes === null || in_array($dokumenModel->ref_type, $allowedRefTypes, true);
+        $isOwned = $isAllowedType && ($ownershipChecks[$dokumenModel->ref_type] ?? false);
+
+        if (! $isOwned) {
+            return ['found' => false, 'error' => 'Dokumen tidak berkaitan dengan pengadaan ini.'];
+        }
+
+        $namaHash = basename((string) $dokumenModel->nama_hash);
+        $candidates = array_unique(array_filter([
+            $dokumenModel->path ?? null,
+            $dokumenModel->nama_hash,
+            $dokumenModel->ref_type === 'penerimaan_barang' ? "dokumen/penerimaan/{$dokumenModel->nama_hash}" : null,
+            $dokumenModel->ref_type === 'kontrak' ? "dokumen/kontrak/{$dokumenModel->nama_hash}" : null,
+            "docs/{$namaHash}",
+            "dokumen/pembayaran/{$namaHash}",
+            "dokumen/penerimaan/{$namaHash}",
+            "dokumen/pembayaran/tagihan/{$namaHash}",
+            "dokumen/pembayaran/legalitas/{$namaHash}",
+            "dokumen/pembayaran/memo/{$namaHash}",
+            "dokumen/pengadaan/{$namaHash}",
+            "dokumen_pengadaan/{$namaHash}",
+            "dokumen/kontrak/{$namaHash}",
+            "dokumen/permohonan/{$namaHash}",
+            "dokumen_permohonan/{$namaHash}",
+            "dokumen/permohonan/memo/{$namaHash}",
+            "dokumen/memo/{$namaHash}",
+        ]));
+
+        foreach ($candidates as $candidate) {
+            foreach (['local', 'public'] as $disk) {
+                if (Storage::disk($disk)->exists($candidate)) {
+                    return [
+                        'found' => true,
+                        'disk' => $disk,
+                        'path' => $candidate,
+                        'dokumen' => $dokumenModel,
+                    ];
+                }
+            }
+        }
+
+        return ['found' => false, 'error' => 'Berkas fisik dokumen tidak ditemukan di server.'];
+    }
+
+    /**
+     * Mengembalikan HTTP response inline atau attachment untuk berkas dokumen pada storage.
+     */
+    public function streamFile(
+        string $disk,
+        string $path,
+        string $namaAsli,
+        ?string $mimeType,
+        string $disposition = 'attachment'
+    ): StreamedResponse|BinaryFileResponse {
+        $resolvedName = $namaAsli !== '' ? $namaAsli : 'dokumen.pdf';
+        $resolvedMime = $mimeType ?: 'application/pdf';
+
+        if ($disposition === 'inline') {
+            return response()->file(
+                Storage::disk($disk)->path($path),
+                [
+                    'Content-Type' => $resolvedMime,
+                    'Content-Disposition' => 'inline; filename="'.$resolvedName.'"',
+                ]
+            );
+        }
+
+        return Storage::disk($disk)->download(
+            $path,
+            $resolvedName,
+            [
+                'Content-Type' => $resolvedMime,
+            ]
+        );
     }
 }

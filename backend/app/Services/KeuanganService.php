@@ -18,6 +18,22 @@ use Illuminate\Validation\ValidationException;
 
 class KeuanganService
 {
+    protected DokumenService $dokumenService;
+
+    protected NotificationService $notificationService;
+
+    protected PengadaanService $pengadaanService;
+
+    public function __construct(
+        ?DokumenService $dokumenService = null,
+        ?NotificationService $notificationService = null,
+        ?PengadaanService $pengadaanService = null,
+    ) {
+        $this->dokumenService = $dokumenService ?? app(DokumenService::class);
+        $this->notificationService = $notificationService ?? app(NotificationService::class);
+        $this->pengadaanService = $pengadaanService ?? app(PengadaanService::class);
+    }
+
     /**
      * Mengambil data agregasi dan daftar pengadaan menunggu pembayaran untuk Dashboard Keuangan.
      *
@@ -234,18 +250,9 @@ class KeuanganService
                 'surat_permohonan', 'permohonan' => 'Surat Permohonan',
                 'memo_permohonan_bidang2', 'memo_bidang2', 'memo_persetujuan_bidang2' => 'Memo Permohonan Bidang 2',
                 'memo_permohonan_ppk', 'memo_ppk', 'memo_persetujuan_ppk' => 'Memo Permohonan PPK',
-                default => ucwords(str_replace('_', ' ', $doc->tipe_dokumen ?? 'Dokumen Permohonan')),
+                default => null,
             };
-            $dokumenPermohonan[] = [
-                'id' => $doc->id,
-                'tipe' => $label,
-                'kategori' => 'permohonan',
-                'nama' => $doc->nama_asli,
-                'ukuran' => $this->formatBytes((int) ($doc->ukuran_bytes ?? 0)),
-                'ukuran_bytes' => (int) ($doc->ukuran_bytes ?? 0),
-                'url' => "/api/v1/keuangan/pengadaan/{$dbItem->id}/dokumen/{$doc->id}",
-                'is_image' => str_starts_with($doc->mime_type ?? '', 'image/'),
-            ];
+            $dokumenPermohonan[] = $this->formatDocItem($doc, $dbItem->id, 'permohonan', $label);
         }
 
         // 2. Dokumen Pengadaan dari Database
@@ -257,16 +264,7 @@ class KeuanganService
             ->get();
 
         foreach ($dbPengadaanDocs as $doc) {
-            $dokumenPengadaan[] = [
-                'id' => $doc->id,
-                'tipe' => 'Dokumen Pengadaan',
-                'kategori' => 'pengadaan',
-                'nama' => $doc->nama_asli,
-                'ukuran' => $this->formatBytes((int) ($doc->ukuran_bytes ?? 0)),
-                'ukuran_bytes' => (int) ($doc->ukuran_bytes ?? 0),
-                'url' => "/api/v1/keuangan/pengadaan/{$dbItem->id}/dokumen/{$doc->id}",
-                'is_image' => str_starts_with($doc->mime_type ?? '', 'image/'),
-            ];
+            $dokumenPengadaan[] = $this->formatDocItem($doc, $dbItem->id, 'pengadaan', 'Dokumen Pengadaan');
         }
 
         // 3. Dokumen Pembelian dari Database
@@ -280,25 +278,7 @@ class KeuanganService
             : collect();
 
         foreach ($dbPembelianDocs as $kDoc) {
-            $tipeLower = strtolower($kDoc->tipe_dokumen ?? '');
-            $label = match ($tipeLower) {
-                'kontrak', 'surat_kontrak', 'dokumen_kontrak' => 'Surat Kontrak',
-                'spk' => 'SPK',
-                'kwitansi' => 'Kwitansi',
-                'invoice', 'faktur' => 'Invoice',
-                'surat_pembelian' => 'Surat Pembelian',
-                default => ucwords(str_replace('_', ' ', $tipeLower)),
-            };
-            $dokumenPembelian[] = [
-                'id' => $kDoc->id,
-                'tipe' => $label,
-                'kategori' => 'pembelian',
-                'nama' => $kDoc->nama_asli,
-                'ukuran' => $this->formatBytes((int) ($kDoc->ukuran_bytes ?? 0)),
-                'ukuran_bytes' => (int) ($kDoc->ukuran_bytes ?? 0),
-                'url' => "/api/v1/keuangan/pengadaan/{$dbItem->id}/dokumen/{$kDoc->id}",
-                'is_image' => str_starts_with($kDoc->mime_type ?? '', 'image/'),
-            ];
+            $dokumenPembelian[] = $this->formatDocItem($kDoc, $dbItem->id, 'pembelian');
         }
 
         // 4. Dokumen Pembayaran dari Database (Tagihan + Memo Persetujuan Pembayaran Bidang 2 & PPK)
@@ -317,20 +297,9 @@ class KeuanganService
             $seenPembayaranDocIds[] = (int) $doc->id;
             $label = match (strtolower($doc->tipe_dokumen ?? '')) {
                 'dokumen_pembayaran', 'dokumen_tagihan', 'pembayaran' => 'Dokumen Tagihan Pembayaran',
-                'memo_persetujuan_bidang2', 'memo_pembayaran_bidang2' => 'Memo Persetujuan Pembayaran Bidang 2',
-                'memo_persetujuan_ppk', 'memo_pembayaran_ppk', 'memo_persetujuan_pembayaran' => 'Memo Persetujuan Pembayaran PPK',
-                default => ucwords(str_replace('_', ' ', $doc->tipe_dokumen ?? 'Dokumen Pembayaran')),
+                default => null,
             };
-            $dokumenPembayaran[] = [
-                'id' => $doc->id,
-                'tipe' => $label,
-                'kategori' => 'pembayaran',
-                'nama' => $doc->nama_asli,
-                'ukuran' => $this->formatBytes((int) ($doc->ukuran_bytes ?? 0)),
-                'ukuran_bytes' => (int) ($doc->ukuran_bytes ?? 0),
-                'url' => "/api/v1/keuangan/pengadaan/{$dbItem->id}/dokumen/{$doc->id}",
-                'is_image' => str_starts_with($doc->mime_type ?? '', 'image/'),
-            ];
+            $dokumenPembayaran[] = $this->formatDocItem($doc, $dbItem->id, 'pembayaran', $label);
         }
 
         // Memo Persetujuan Pembayaran dari ApprovalPembayaran (tahap BIDANG2 / PPK)
@@ -354,16 +323,7 @@ class KeuanganService
                     ? 'Memo Persetujuan Pembayaran Bidang 2'
                     : 'Memo Persetujuan Pembayaran PPK';
 
-                $dokumenPembayaran[] = [
-                    'id' => $memoDoc->id,
-                    'tipe' => $label,
-                    'kategori' => 'pembayaran',
-                    'nama' => $memoDoc->nama_asli,
-                    'ukuran' => $this->formatBytes((int) ($memoDoc->ukuran_bytes ?? 0)),
-                    'ukuran_bytes' => (int) ($memoDoc->ukuran_bytes ?? 0),
-                    'url' => "/api/v1/keuangan/pengadaan/{$dbItem->id}/dokumen/{$memoDoc->id}",
-                    'is_image' => str_starts_with($memoDoc->mime_type ?? '', 'image/'),
-                ];
+                $dokumenPembayaran[] = $this->formatDocItem($memoDoc, $dbItem->id, 'pembayaran', $label);
             }
         }
 
@@ -383,20 +343,7 @@ class KeuanganService
                 continue;
             }
             $seenPembayaranDocIds[] = (int) $doc->id;
-            $label = match (strtolower($doc->tipe_dokumen ?? '')) {
-                'memo_persetujuan_bidang2', 'memo_pembayaran_bidang2' => 'Memo Persetujuan Pembayaran Bidang 2',
-                default => 'Memo Persetujuan Pembayaran PPK',
-            };
-            $dokumenPembayaran[] = [
-                'id' => $doc->id,
-                'tipe' => $label,
-                'kategori' => 'pembayaran',
-                'nama' => $doc->nama_asli,
-                'ukuran' => $this->formatBytes((int) ($doc->ukuran_bytes ?? 0)),
-                'ukuran_bytes' => (int) ($doc->ukuran_bytes ?? 0),
-                'url' => "/api/v1/keuangan/pengadaan/{$dbItem->id}/dokumen/{$doc->id}",
-                'is_image' => str_starts_with($doc->mime_type ?? '', 'image/'),
-            ];
+            $dokumenPembayaran[] = $this->formatDocItem($doc, $dbItem->id, 'pembayaran');
         }
 
         // 5. Dokumen Vendor dari Database (kontrak maupun pembayaran dokumen_legalitas_vendor)
@@ -417,16 +364,7 @@ class KeuanganService
             ->get();
 
         foreach ($dbVendorDocs as $kDoc) {
-            $dokumenVendor[] = [
-                'id' => $kDoc->id,
-                'tipe' => 'Dokumen Legalitas Vendor',
-                'kategori' => 'vendor',
-                'nama' => $kDoc->nama_asli,
-                'ukuran' => $this->formatBytes((int) ($kDoc->ukuran_bytes ?? 0)),
-                'ukuran_bytes' => (int) ($kDoc->ukuran_bytes ?? 0),
-                'url' => "/api/v1/keuangan/pengadaan/{$dbItem->id}/dokumen/{$kDoc->id}",
-                'is_image' => str_starts_with($kDoc->mime_type ?? '', 'image/'),
-            ];
+            $dokumenVendor[] = $this->formatDocItem($kDoc, $dbItem->id, 'vendor', 'Dokumen Legalitas Vendor');
         }
 
         $listDokumen = array_merge(
@@ -493,75 +431,6 @@ class KeuanganService
             ],
         ] : [];
 
-        // Tracking Stepper 5-tahap berdasarkan status database
-        $isPermohonanSelesai = $permohonan?->status === 'disetujui' || true;
-        $isPengadaanSelesai = $dbItem->status !== 'draft';
-        $isPembelianSelesai = $kontrak !== null;
-        $isPenerimaanSelesai = $dbItem->Penerimaan !== null || $isSelesai;
-
-        $stepper = [
-            [
-                'id' => 'permohonan',
-                'label' => 'Permohonan',
-                'status' => $isPermohonanSelesai ? 'selesai' : 'current',
-                'icon' => 'check',
-            ],
-            [
-                'id' => 'pengadaan',
-                'label' => 'Pengadaan',
-                'status' => $isPengadaanSelesai ? 'selesai' : ($isPermohonanSelesai ? 'current' : 'pending'),
-                'icon' => 'file',
-            ],
-            [
-                'id' => 'pembelian',
-                'label' => 'Pembelian Barang',
-                'status' => $isPembelianSelesai ? 'selesai' : ($isPengadaanSelesai ? 'current' : 'pending'),
-                'icon' => 'cart',
-            ],
-            [
-                'id' => 'penerimaan',
-                'label' => 'Penerimaan Barang',
-                'status' => $isPenerimaanSelesai ? 'selesai' : ($isPembelianSelesai ? 'current' : 'pending'),
-                'icon' => 'package',
-            ],
-            [
-                'id' => 'selesai',
-                'label' => 'Selesai',
-                'status' => $isSelesai ? 'selesai' : ($isPenerimaanSelesai ? 'current' : 'pending'),
-                'sublabel' => $isSelesai ? 'Pembayaran Selesai' : 'Menunggu bukti pembayaran',
-                'icon' => 'target',
-            ],
-        ];
-
-        // Timeline Log dari StatusHistory di Database
-        $dbHistories = StatusHistory::where(function ($q) use ($dbItem, $permohonan) {
-            $q->where('ref_type', 'pengadaan')->where('ref_id', $dbItem->id);
-            if ($permohonan) {
-                $q->orWhere(fn ($sub) => $sub->where('ref_type', 'permohonan')->where('ref_id', $permohonan->id));
-            }
-        })->with('Actor.role')->orderBy('created_at', 'desc')->get();
-
-        $timeline = $dbHistories->map(function (StatusHistory $h): array {
-            $actorNama = $h->Actor?->nama ?? 'Sistem';
-            $roleNama = $h->Actor?->role?->nama ?? '';
-
-            $statusLamaLabel = ucwords(str_replace('_', ' ', $h->status_lama ?? ''));
-            $statusBaruLabel = ucwords(str_replace('_', ' ', $h->status_baru ?? ''));
-
-            $deskripsi = "Status {$h->ref_type} diperbarui dari {$statusLamaLabel} menjadi {$statusBaruLabel} oleh {$actorNama}".($roleNama ? " ({$roleNama})" : '');
-
-            if ($h->status_baru === 'selesai') {
-                $deskripsi = "Pencairan dana dan pembayaran telah diselesaikan oleh {$actorNama} (Keuangan)";
-            } elseif ($h->status_baru === 'berjalan') {
-                $deskripsi = 'Paket pengadaan aktif diproses dan diverifikasi oleh Pejabat Pengadaan & PPK';
-            }
-
-            return [
-                'waktu' => $h->created_at ? Carbon::parse($h->created_at)->toIso8601String() : null,
-                'deskripsi' => $deskripsi,
-            ];
-        })->values()->all();
-
         // Data Bukti Bayar jika sudah selesai
         $existingBuktiDocs = [];
         if ($pembayaran) {
@@ -573,7 +442,7 @@ class KeuanganService
                 $existingBuktiDocs[] = [
                     'id' => $bDoc->id,
                     'nama' => $bDoc->nama_asli,
-                    'ukuran' => $this->formatBytes((int) ($bDoc->ukuran_bytes ?? 0)),
+                    'ukuran' => $this->dokumenService->formatBytes((int) ($bDoc->ukuran_bytes ?? 0)),
                     'ukuran_bytes' => (int) ($bDoc->ukuran_bytes ?? 0),
                     'url' => "/api/v1/keuangan/pengadaan/{$dbItem->id}/dokumen/{$bDoc->id}",
                     'tanggal_pembayaran' => $docDate->toIso8601String(),
@@ -606,10 +475,7 @@ class KeuanganService
                 'status_pengadaan' => $isSelesai ? 'selesai' : 'menunggu_input',
                 'status_label' => $isSelesai ? 'Selesai' : 'Menunggu Input',
             ],
-            'tracking_proses' => [
-                'stepper' => $stepper,
-                'timeline' => $timeline,
-            ],
+            'tracking_proses' => $this->pengadaanService->buildTrackingData($dbItem),
             'dokumen_diterima' => $listDokumen,
             'dokumen_kategori' => $dokumenKategori,
             'jenis_mak' => $jenisMakCards,
@@ -794,23 +660,16 @@ class KeuanganService
                 'created_at' => now(),
             ]);
 
-            // Broadcast Notifikasi ke PPBJ, PPK, Pemohon
-            $targetRoles = ['PPBJ', 'PPK', 'Pemohon'];
-            $targetUsers = User::whereHas('role', fn ($q) => $q->whereIn('nama', $targetRoles))->get();
-
             $nomorKontrak = $kontrak->nomor ?: sprintf('PGD-%s-%04d', now()->format('Y'), $pengadaan->id);
             $judul = $pengadaan->Permohonan?->judul ?: 'Pengadaan Barang & Jasa';
 
-            $notificationService = app(NotificationService::class);
-            foreach ($targetUsers as $targetUser) {
-                $notificationService->send(
-                    $targetUser,
-                    'Pengadaan dan Pembayaran Selesai',
-                    "Pencairan pembayaran untuk paket {$nomorKontrak} ({$judul}) telah selesai diproses oleh Keuangan.",
-                    'pengadaan',
-                    $pengadaan->id
-                );
-            }
+            $this->notificationService->sendToRole(
+                roles: ['PPBJ', 'PPK', 'Pemohon'],
+                judul: 'Pengadaan dan Pembayaran Selesai',
+                pesan: "Pencairan pembayaran untuk paket {$nomorKontrak} ({$judul}) telah selesai diproses oleh Keuangan.",
+                refType: 'pengadaan',
+                refId: $pengadaan->id,
+            );
 
             return [
                 'pengadaan_id' => $pengadaan->id,
@@ -821,18 +680,21 @@ class KeuanganService
     }
 
     /**
-     * Format bytes to readable size string.
+     * Format item dokumen untuk respons detail keuangan.
+     *
+     * @return array<string, mixed>
      */
-    private function formatBytes(int $bytes): string
+    private function formatDocItem(Dokumen $doc, int $pengadaanId, string $kategori, ?string $labelOverride = null): array
     {
-        if ($bytes >= 1048576) {
-            return number_format($bytes / 1048576, 1).' MB';
-        }
-
-        if ($bytes >= 1024) {
-            return number_format($bytes / 1024, 0).' KB';
-        }
-
-        return $bytes.' B';
+        return [
+            'id' => $doc->id,
+            'tipe' => $labelOverride ?? $this->dokumenService->resolveDokumenLabel($doc->tipe_dokumen, $doc->nama_asli),
+            'kategori' => $kategori,
+            'nama' => $doc->nama_asli,
+            'ukuran' => $this->dokumenService->formatBytes((int) ($doc->ukuran_bytes ?? 0)),
+            'ukuran_bytes' => (int) ($doc->ukuran_bytes ?? 0),
+            'url' => "/api/v1/keuangan/pengadaan/{$pengadaanId}/dokumen/{$doc->id}",
+            'is_image' => str_starts_with($doc->mime_type ?? '', 'image/'),
+        ];
     }
 }

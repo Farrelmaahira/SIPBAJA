@@ -159,6 +159,39 @@ class NotificationService
     }
 
     /**
+     * Mengirim notifikasi ke seluruh pengguna yang memiliki satu atau beberapa role.
+     *
+     * @param  string|array<int, string>  $roles
+     */
+    public function sendToRole(
+        string|array $roles,
+        string $judul,
+        string $pesan,
+        ?string $refType = null,
+        ?int $refId = null,
+        string $channel = 'in_app'
+    ): int {
+        $roleList = array_values(array_filter((array) $roles));
+        if ($roleList === []) {
+            return 0;
+        }
+
+        $users = User::whereHas('Role', fn ($q) => $q->whereIn('nama', $roleList))->get();
+        foreach ($users as $user) {
+            $this->send(
+                user: $user,
+                judul: $judul,
+                pesan: $pesan,
+                refType: $refType,
+                refId: $refId,
+                channel: $channel,
+            );
+        }
+
+        return $users->count();
+    }
+
+    /**
      * Menghapus notifikasi jika milik pengguna yang bersangkutan.
      */
     public function delete(Notification $notification, User|int $user): bool

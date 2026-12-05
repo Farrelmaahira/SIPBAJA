@@ -5,11 +5,7 @@ import {
   Hash,
   Banknote,
   Activity,
-  Check,
   FileText,
-  ShoppingCart,
-  Package,
-  Clock,
   Building2,
   Eye,
   Download,
@@ -24,6 +20,7 @@ import {
 } from 'lucide-react';
 import AppLayout, { type AppTopbarUser } from '../General/AppLayout';
 import StatusPill from '../../atoms/StatusPill';
+import TrackingPengadaanCard from '../../organisms/TrackingPengadaanCard';
 import DocumentPreviewModal from '../../organisms/DocumentPreviewModal';
 import { PERLENGKAPAN_NAV_ITEMS } from '../../../constants/perlengkapanNav';
 import { formatRupiah } from '../../../utils/formatters';
@@ -151,15 +148,6 @@ export const PerlengkapanPengadaanEditTemplate: FC<PerlengkapanPengadaanEditTemp
     return { bg: 'bg-[#F0F4F2] text-[#2C4039] border-[#E4EBE8]', label: label || 'Dokumen' };
   };
 
-  const stepperItems = detail?.tracking?.stepper || [
-    { key: 'permohonan', label: 'Permohonan', status: 'selesai' },
-    { key: 'pengadaan', label: 'Pengadaan', status: 'selesai' },
-    { key: 'pembelian_barang', label: 'Pembelian Barang', status: 'selesai' },
-    { key: 'penerimaan_barang', label: 'Penerimaan Barang', status: 'sedang_diproses' },
-    { key: 'selesai', label: 'Selesai', status: 'belum_dimulai' },
-  ];
-
-  const timelineItems = detail?.tracking?.timeline || [];
   const totalDokumenBarang = existingDokumenBarang.length + newDokumenBarangFiles.length;
   const totalDokumentasiFoto = existingDokumentasiFoto.length + newDokumentasiFotoFiles.length;
   const canSubmit = totalDokumenBarang > 0 && totalDokumentasiFoto > 0 && !isSubmitting;
@@ -238,97 +226,15 @@ export const PerlengkapanPengadaanEditTemplate: FC<PerlengkapanPengadaanEditTemp
         </div>
 
         {/* 1. Card: Tracking Proses */}
-        <div className="bg-white rounded-[22px] p-6 sm:p-7 border border-[#E4EBE8] shadow-[0_4px_16px_rgba(13,51,38,0.04)]">
-          <div>
-            <h3 className="text-base font-bold text-[#14201C]">Tracking Proses</h3>
-            <p className="text-xs text-[#5F6F6A] mt-0.5">
-              Posisi pengadaan dalam alur proses saat ini
-            </p>
-          </div>
-
-          {/* Stepper Horizontal */}
-          <div className="mt-6 pt-2 pb-6 overflow-x-auto">
-            <div className="flex items-center justify-between min-w-[620px] relative">
-              {stepperItems.map((step, idx) => {
-                const isStepSelesai = step.status === 'selesai';
-                const isStepActive = !isStepSelesai && step.status === 'sedang_diproses';
-
-                let StepIcon = Check;
-                if (step.key === 'permohonan') StepIcon = Check;
-                else if (step.key === 'pengadaan') StepIcon = FileText;
-                else if (step.key === 'pembelian_barang') StepIcon = ShoppingCart;
-                else if (step.key === 'penerimaan_barang') StepIcon = isStepSelesai ? Check : Package;
-                else if (step.key === 'selesai') StepIcon = isStepSelesai ? Check : Clock;
-
-                return (
-                  <div key={step.key} className="flex-1 flex flex-col items-center relative group">
-                    {idx < stepperItems.length - 1 && (
-                      <div
-                        className={`absolute top-4 left-1/2 w-full h-[2.5px] -z-0 ${
-                          isStepSelesai ? 'bg-[#0E7C5A]' : 'bg-[#E4EBE8]'
-                        }`}
-                      />
-                    )}
-
-                    <div
-                      className={`w-9 h-9 rounded-full flex items-center justify-center relative z-10 transition-transform ${
-                        isStepSelesai
-                          ? 'bg-[#0E7C5A] text-white shadow-xs'
-                          : isStepActive
-                          ? 'bg-[#0E7C5A] text-white ring-4 ring-[#E8F5EF]'
-                          : 'bg-white border-2 border-[#D5DFDC] text-[#8A9A95]'
-                      }`}
-                    >
-                      <StepIcon className="w-4 h-4" />
-                    </div>
-
-                    <p className="text-xs font-bold text-[#14201C] mt-2 text-center">
-                      {step.label}
-                    </p>
-                    <p
-                      className={`text-[11px] font-medium mt-0.5 ${
-                        isStepSelesai
-                          ? 'text-[#0E7C5A]'
-                          : isStepActive
-                          ? 'text-[#B45309]'
-                          : 'text-[#8A9A95]'
-                      }`}
-                    >
-                      {isStepSelesai
-                        ? 'Selesai'
-                        : isStepActive
-                        ? 'Sedang diproses'
-                        : 'Belum dimulai'}
-                    </p>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {timelineItems.length > 0 && (
-            <div className="mt-4 pt-5 border-t border-[#F0F4F2] space-y-3">
-              {timelineItems.map((t, idx) => (
-                <div key={idx} className="flex items-start gap-4 text-xs">
-                  <span className="font-mono text-[#5F6F6A] w-32 shrink-0">{formatIsoDate(t.tanggal, true)}</span>
-                  <div className="flex flex-col items-center pt-1 shrink-0">
-                    <span
-                      className={`w-2.5 h-2.5 rounded-full ${
-                        t.aktif ? 'bg-[#0E7C5A] ring-2 ring-[#BDE8D1]' : 'bg-[#D5DFDC]'
-                      }`}
-                    />
-                    {idx < timelineItems.length - 1 && (
-                      <span className="w-0.5 h-4 bg-[#E4EBE8] mt-1" />
-                    )}
-                  </div>
-                  <span className="text-[#14201C] font-medium leading-relaxed">
-                    {t.keterangan}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        <TrackingPengadaanCard
+          nomorPengadaan={detail?.nomor_pengadaan}
+          judulPengadaan={detail?.judul}
+          nominal={detail?.nominal_kontrak ?? detail?.nominal}
+          statusPengadaan={detail?.status || 'barang_diterima'}
+          statusLabel={detail?.status_label || 'Edit Penerimaan'}
+          stepper={detail?.tracking?.stepper}
+          timeline={detail?.tracking?.timeline}
+        />
 
         {/* 2. Section Side-by-Side: Informasi Pengadaan & Vendor & Dokumen Pengadaan */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">

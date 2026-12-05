@@ -9,12 +9,14 @@ use App\Http\Requests\TolakPermohonanRequest;
 use App\Models\Dokumen;
 use App\Models\Pengadaan;
 use App\Services\ApprovalService;
+use App\Services\DokumenService;
 use App\Services\NotificationService;
 use App\Services\PengadaanService;
+use App\Services\UserService;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PpkController extends Controller
@@ -24,7 +26,9 @@ class PpkController extends Controller
     public function __construct(
         private PengadaanService $pengadaanService,
         private ApprovalService $approvalService,
-        private NotificationService $notificationService
+        private NotificationService $notificationService,
+        private readonly DokumenService $dokumenService,
+        private readonly UserService $userService,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -136,7 +140,7 @@ class PpkController extends Controller
 
     public function profil(Request $request): JsonResponse
     {
-        $user = $this->pengadaanService->formatProfilUser($request->user());
+        $user = $this->userService->formatProfilUser($request->user());
         $notifData = $this->notificationService->getRecentAndUnreadCount((int) $request->user()->id);
 
         return $this->successResponse([
@@ -167,7 +171,7 @@ class PpkController extends Controller
     /**
      * Mengunduh atau melihat dokumen pengadaan/permohonan oleh PPK.
      */
-    public function downloadDokumen(Request $request, Pengadaan $pengadaan, Dokumen $dokumen): StreamedResponse|JsonResponse
+    public function downloadDokumen(Request $request, Pengadaan $pengadaan, Dokumen $dokumen): StreamedResponse|BinaryFileResponse|JsonResponse
     {
         // Validasi kepemilikan MAK oleh PPK
         $makPpkId = $pengadaan->PermohonanMak?->Mak?->ppk_user_id;
@@ -179,54 +183,23 @@ class PpkController extends Controller
             }
         }
 
-        // Validasi keterkaitan dokumen dengan pengadaan / permohonan ini
-        $isPengadaanDoc = ($dokumen->ref_type === 'pengadaan' && (int) $dokumen->ref_id === (int) $pengadaan->id);
-        $isPermohonanDoc = ($dokumen->ref_type === 'permohonan' && (int) $dokumen->ref_id === (int) $pengadaan->permohonan_id);
-        $isPermohonanMemo = ($dokumen->ref_type === 'approval_permohonan' && (int) $dokumen->ref_id === (int) $pengadaan->permohonan_id);
-
-        if (! $isPengadaanDoc && ! $isPermohonanDoc && ! $isPermohonanMemo) {
-            abort(404, 'Dokumen tidak berkaitan dengan pengadaan ini.');
-        }
-
-        $disk = 'local';
-        $path = $dokumen->path;
-
-        if (! $path) {
-            $namaHash = basename($dokumen->nama_hash);
-            $candidates = array_unique(array_filter([
-                'dokumen/pengadaan/'.$namaHash,
-                'dokumen_pengadaan/'.$namaHash,
-                'dokumen/permohonan/'.$namaHash,
-                'dokumen/permohonan/memo/'.$namaHash,
-                'dokumen/memo/'.$namaHash,
-            ]));
-
-            foreach ($candidates as $candidate) {
-                if (Storage::disk('local')->exists($candidate)) {
-                    $path = $candidate;
-                    break;
-                }
-                if (Storage::disk('public')->exists($candidate)) {
-                    $path = $candidate;
-                    $disk = 'public';
-                    break;
-                }
-            }
-        }
-
-        if (! $path || ! Storage::disk($disk)->exists($path)) {
-            return $this->errorResponse('Berkas fisik dokumen tidak ditemukan di server.', 404);
-        }
-
         $disposition = $request->query('disposition') === 'inline' ? 'inline' : 'attachment';
+        $resolved = $this->dokumenService->resolvePengadaanDokumen(
+            $pengadaan,
+            $dokumen,
+            null,
+        );
 
-        return Storage::disk($disk)->download(
-            $path,
+        if (! $resolved['found']) {
+            return $this->errorResponse($resolved['error'] ?? 'Dokumen tidak ditemukan.', 404);
+        }
+
+        return $this->dokumenService->streamFile(
+            $resolved['disk'],
+            $resolved['path'],
             $dokumen->nama_asli ?: 'dokumen.pdf',
-            [
-                'Content-Type' => $dokumen->mime_type ?: 'application/pdf',
-                'Content-Disposition' => "{$disposition}; filename=\"".($dokumen->nama_asli ?: 'dokumen.pdf').'"',
-            ]
+            $dokumen->mime_type,
+            $disposition,
         );
     }
 }
