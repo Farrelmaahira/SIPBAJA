@@ -187,7 +187,7 @@ class PpkController extends Controller
         $resolved = $this->dokumenService->resolvePengadaanDokumen(
             $pengadaan,
             $dokumen,
-            ['pengadaan', 'permohonan', 'approval_permohonan'],
+            null,
         );
 
         if (! $resolved['found']) {

@@ -320,7 +320,7 @@ class DokumenService
      *
      * @return array{path: string, nama_asli: string}
      */
-    public function ambilDokumenRkakl(?Dokumen $dokumen = null, ?string $tahun = null): array
+    public function ambilDokumenRkakl(?Dokumen $dokumen = null, ?string $tahun = null, bool $generateSampleIfMissing = true): array
     {
         if (! $dokumen || ! $dokumen->exists) {
             $query = Dokumen::where('ref_type', 'rkakl');
@@ -344,6 +344,9 @@ class DokumenService
         $path = 'dokumen/rkakl/'.$namaHash;
 
         if (! Storage::disk('local')->exists($path)) {
+            if (! $generateSampleIfMissing) {
+                abort(404, 'Berkas fisik dokumen RKAKL tidak ditemukan di server.');
+            }
             $pdfContent = $this->generateSampleRkaklPdf($dokumen->nama_asli ?: 'RKAKL TA 2026');
             Storage::disk('local')->put($path, $pdfContent);
         }
@@ -502,8 +505,8 @@ class DokumenService
             'pengadaan' => (int) $dokumenModel->ref_id === (int) $pengadaanModel->id,
             'permohonan' => (int) $dokumenModel->ref_id === (int) $pengadaanModel->permohonan_id,
             'approval_permohonan' => (int) $dokumenModel->ref_id === (int) $pengadaanModel->permohonan_id,
-            'kontrak' => (int) $dokumenModel->ref_id === (int) ($pengadaanModel->Kontrak?->id ?? 0),
-            'penerimaan_barang' => (int) $dokumenModel->ref_id === (int) ($pengadaanModel->Penerimaan?->id ?? 0),
+            'kontrak' => $pengadaanModel->Kontrak !== null && (int) $dokumenModel->ref_id === (int) $pengadaanModel->Kontrak->id,
+            'penerimaan_barang' => $pengadaanModel->Penerimaan !== null && (int) $dokumenModel->ref_id === (int) $pengadaanModel->Penerimaan->id,
             'pembayaran' => in_array((int) $dokumenModel->ref_id, $pembayaranIds, true),
             'approval_pembayaran' => (int) $dokumenModel->ref_id === (int) $pengadaanModel->id
                 || in_array((int) $dokumenModel->ref_id, $pembayaranIds, true),

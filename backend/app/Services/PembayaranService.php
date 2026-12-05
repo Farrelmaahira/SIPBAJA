@@ -404,13 +404,19 @@ class PembayaranService
                 field: 'legalitas'
             );
 
+            // Jika pembayaran sudah disetujui kedua pihak, tandai siap_bayar
+            if ($pembayaran->status === 'disetujui') {
+                $pembayaran->status = 'siap_bayar';
+                $pembayaran->save();
+            }
+
             StatusHistory::create([
                 'ref_type' => 'pengadaan',
                 'ref_id' => $pengadaan->id,
                 'status_lama' => $pengadaan->status,
                 'status_baru' => $pengadaan->status,
                 'actor_id' => $actor->id,
-                'catatan' => 'PPBJ mengunggah dokumen legalitas vendor',
+                'catatan' => 'PPBJ mengunggah dokumen legalitas vendor untuk verifikasi pencairan dana',
                 'created_at' => now(),
             ]);
 
