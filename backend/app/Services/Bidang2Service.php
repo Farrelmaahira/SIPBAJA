@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\ApprovalPermohonan;
 use App\Models\Dokumen;
+use App\Models\Pengadaan;
 use App\Models\Permohonan;
 use App\Models\StatusHistory;
 use App\Models\User;
@@ -46,6 +47,45 @@ class Bidang2Service
         });
 
         return $paginator;
+    }
+
+    /**
+     * Mengambil daftar paket pengadaan untuk Bidang 2 dengan filter dan paginasi.
+     *
+     * @param  string|array<int, string>|null  $status
+     * @param  array<int, string>|null  $statuses
+     */
+    public function getPengadaanList(?string $search = '', string|array|null $status = 'semua', ?array $statuses = null, int $perPage = 10): LengthAwarePaginator
+    {
+        $query = Pengadaan::with(['Permohonan.unit', 'Jenis', 'Metode', 'Level', 'Kontrak.RencanaPembayaran.Pembayaran']);
+
+        if (is_array($statuses) && $statuses !== []) {
+            RoleStatusMapper::applyPengadaanFilter($query, 'Bidang 2', $statuses);
+        } elseif (is_string($status) && $status !== '' && $status !== 'semua') {
+            RoleStatusMapper::applyPengadaanFilter($query, 'Bidang 2', explode(',', $status));
+        } elseif (is_array($status) && $status !== []) {
+            RoleStatusMapper::applyPengadaanFilter($query, 'Bidang 2', $status);
+        }
+
+        if (! empty($search)) {
+            $query->where(function ($q) use ($search) {
+                if (preg_match('/^PGD-(\d+)$/i', $search, $matches)) {
+                    $q->orWhere('id', (int) $matches[1]);
+                } elseif (is_numeric($search)) {
+                    $q->orWhere('id', (int) $search);
+                }
+
+                $q->orWhereHas('Permohonan', function ($pq) use ($search) {
+                    $pq->whereLike('nomor_surat', "%{$search}%", caseSensitive: false)
+                        ->orWhereLike('judul', "%{$search}%", caseSensitive: false)
+                        ->orWhereHas('Unit', function ($uq) use ($search) {
+                            $uq->whereLike('nama', "%{$search}%", caseSensitive: false);
+                        });
+                });
+            });
+        }
+
+        return $query->orderBy('id', 'desc')->paginate($perPage)->withQueryString();
     }
 
     /**
@@ -279,17 +319,13 @@ class Bidang2Service
 
             // Jika kedua pihak telah setuju, broadcast notifikasi ke PPBJ
             if ($ppkSetuju) {
-                $ppbjUsers = User::whereHas('Role', fn ($q) => $q->where('nama', 'PPBJ'))->pluck('id');
-                $notificationService = app(NotificationService::class);
-                foreach ($ppbjUsers as $ppbjId) {
-                    $notificationService->send(
-                        user: (int) $ppbjId,
-                        judul: 'Permohonan Siap Disusun Paket Pengadaan',
-                        pesan: "Permohonan '{$permohonan->judul}' ({$permohonan->nomor_surat}) telah disetujui oleh Bidang 2 dan PPK, serta siap disusun paket pengadaannya.",
-                        refType: 'permohonan',
-                        refId: $permohonan->id,
-                    );
-                }
+                app(NotificationService::class)->sendToRole(
+                    roles: 'PPBJ',
+                    judul: 'Permohonan Siap Disusun Paket Pengadaan',
+                    pesan: "Permohonan '{$permohonan->judul}' ({$permohonan->nomor_surat}) telah disetujui oleh Bidang 2 dan PPK, serta siap disusun paket pengadaannya.",
+                    refType: 'permohonan',
+                    refId: $permohonan->id,
+                );
             }
 
             return $permohonan;

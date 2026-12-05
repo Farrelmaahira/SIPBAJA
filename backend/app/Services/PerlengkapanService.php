@@ -18,6 +18,18 @@ use Illuminate\Validation\ValidationException;
 
 class PerlengkapanService
 {
+    protected DokumenService $dokumenService;
+
+    protected NotificationService $notificationService;
+
+    public function __construct(
+        ?DokumenService $dokumenService = null,
+        ?NotificationService $notificationService = null,
+    ) {
+        $this->dokumenService = $dokumenService ?? app(DokumenService::class);
+        $this->notificationService = $notificationService ?? app(NotificationService::class);
+    }
+
     /**
      * Mengambil data agregasi dan daftar pengadaan masuk untuk Dashboard Perlengkapan.
      *
@@ -160,33 +172,7 @@ class PerlengkapanService
         })->get();
 
         foreach ($allPengadaanDocs as $doc) {
-            $docType = strtolower($doc->tipe_dokumen ?? '');
-            $lowerName = strtolower($doc->nama_asli ?? '');
-
-            $label = match ($docType) {
-                'surat_kontrak', 'kontrak' => 'Surat Kontrak',
-                'spk' => 'SPK',
-                'kwitansi' => 'Kwitansi',
-                'invoice', 'faktur' => 'Invoice',
-                'surat_pembelian', 'pesanan', 'po' => 'Surat Pembelian',
-                default => null,
-            };
-
-            if (! $label) {
-                if (str_contains($lowerName, 'kontrak')) {
-                    $label = 'Surat Kontrak';
-                } elseif (str_contains($lowerName, 'spk')) {
-                    $label = 'SPK';
-                } elseif (str_contains($lowerName, 'kwitansi')) {
-                    $label = 'Kwitansi';
-                } elseif (str_contains($lowerName, 'invoice') || str_contains($lowerName, 'faktur')) {
-                    $label = 'Invoice';
-                } elseif (str_contains($lowerName, 'pembelian') || str_contains($lowerName, 'pesanan')) {
-                    $label = 'Surat Pembelian';
-                } else {
-                    $label = ucwords(str_replace('_', ' ', $doc->tipe_dokumen ?: 'Dokumen'));
-                }
-            }
+            $label = $this->dokumenService->resolveDokumenLabel($doc->tipe_dokumen, $doc->nama_asli);
 
             $dokumenKontrak[] = [
                 'id' => $doc->id,
@@ -195,7 +181,7 @@ class PerlengkapanService
                 'tipe_dokumen' => $doc->tipe_dokumen,
                 'mime_type' => $doc->mime_type,
                 'tipe' => strtoupper(pathinfo($doc->nama_asli, PATHINFO_EXTENSION) ?: 'PDF'),
-                'ukuran' => $this->formatBytes((int) ($doc->ukuran_bytes ?? 0)),
+                'ukuran' => $this->dokumenService->formatBytes((int) ($doc->ukuran_bytes ?? 0)),
                 'ukuran_bytes' => (int) ($doc->ukuran_bytes ?? 0),
                 'url' => "/api/v1/perlengkapan/pengadaan/{$dbItem->id}/dokumen/{$doc->id}",
             ];
@@ -216,7 +202,7 @@ class PerlengkapanService
                     'id' => $pDoc->id,
                     'nama' => $pDoc->nama_asli,
                     'tipe' => strtoupper(pathinfo($pDoc->nama_asli, PATHINFO_EXTENSION) ?: 'PDF'),
-                    'ukuran' => $this->formatBytes((int) ($pDoc->ukuran_bytes ?? 0)),
+                    'ukuran' => $this->dokumenService->formatBytes((int) ($pDoc->ukuran_bytes ?? 0)),
                     'ukuran_bytes' => (int) ($pDoc->ukuran_bytes ?? 0),
                     'url' => "/api/v1/perlengkapan/pengadaan/{$dbItem->id}/dokumen/{$pDoc->id}",
                 ];
@@ -392,7 +378,7 @@ class PerlengkapanService
                         'id' => $dok->id,
                         'nama' => $dok->nama_asli,
                         'tipe' => strtoupper($file->getClientOriginalExtension() ?: 'PDF'),
-                        'ukuran' => $this->formatBytes((int) $dok->ukuran_bytes),
+                        'ukuran' => $this->dokumenService->formatBytes((int) $dok->ukuran_bytes),
                         'ukuran_bytes' => (int) $dok->ukuran_bytes,
                         'url' => "/api/v1/perlengkapan/pengadaan/{$pengadaan->id}/dokumen/{$dok->id}",
                     ];
@@ -422,7 +408,7 @@ class PerlengkapanService
                         'id' => $dok->id,
                         'nama' => $dok->nama_asli,
                         'tipe' => strtoupper($file->getClientOriginalExtension() ?: 'JPG'),
-                        'ukuran' => $this->formatBytes((int) $dok->ukuran_bytes),
+                        'ukuran' => $this->dokumenService->formatBytes((int) $dok->ukuran_bytes),
                         'ukuran_bytes' => (int) $dok->ukuran_bytes,
                         'url' => "/api/v1/perlengkapan/pengadaan/{$pengadaan->id}/dokumen/{$dok->id}",
                     ];
@@ -441,24 +427,26 @@ class PerlengkapanService
                 'created_at' => now(),
             ]);
 
-            $creatorId = $pengadaan->Permohonan?->created_by;
-            $targetUsers = User::where(function ($q) use ($creatorId): void {
-                $q->whereHas('Role', fn ($r) => $r->whereIn('nama', ['PPBJ', 'PPK']))
-                    ->when($creatorId, fn ($sub) => $sub->orWhere('id', $creatorId));
-            })
-                ->get()
-                ->unique('id');
             $judul = $pengadaan->Permohonan?->judul ?: 'Pengadaan Barang & Jasa';
             $nomorPengadaan = sprintf('PGD-%04d', $pengadaan->id);
-            $notificationService = app(NotificationService::class);
+            $pesanNotif = "Dokumentasi penerimaan barang untuk paket {$nomorPengadaan} ({$judul}) telah dicatat oleh Perlengkapan.";
 
-            foreach ($targetUsers as $targetUser) {
-                $notificationService->send(
-                    $targetUser,
-                    'Penerimaan Barang Dicatat',
-                    "Dokumentasi penerimaan barang untuk paket {$nomorPengadaan} ({$judul}) telah dicatat oleh Perlengkapan.",
-                    'pengadaan',
-                    $pengadaan->id
+            $this->notificationService->sendToRole(
+                roles: ['PPBJ', 'PPK'],
+                judul: 'Penerimaan Barang Dicatat',
+                pesan: $pesanNotif,
+                refType: 'pengadaan',
+                refId: $pengadaan->id,
+            );
+
+            $creatorId = $pengadaan->Permohonan?->created_by;
+            if ($creatorId && ! User::where('id', $creatorId)->whereHas('Role', fn ($r) => $r->whereIn('nama', ['PPBJ', 'PPK']))->exists()) {
+                $this->notificationService->send(
+                    user: (int) $creatorId,
+                    judul: 'Penerimaan Barang Dicatat',
+                    pesan: $pesanNotif,
+                    refType: 'pengadaan',
+                    refId: $pengadaan->id,
                 );
             }
 
@@ -470,9 +458,6 @@ class PerlengkapanService
         });
     }
 
-    /**
-     * Format ukuran byte ke string human-readable.
-     */
     private function hasDokumenPembayaran(Pengadaan $pengadaan): bool
     {
         if (in_array($pengadaan->status, ['pembayaran', 'selesai'], true)) {
@@ -496,17 +481,5 @@ class PerlengkapanService
         $pembayaranNominal = $item->Kontrak?->RencanaPembayaran?->first()?->Pembayaran?->nominal;
 
         return (int) ($item->Kontrak?->nominal_kontrak ?: ($pembayaranNominal ?: 0));
-    }
-
-    private function formatBytes(int $bytes): string
-    {
-        if ($bytes >= 1048576) {
-            return number_format($bytes / 1048576, 1).' MB';
-        }
-        if ($bytes >= 1024) {
-            return number_format($bytes / 1024, 0).' KB';
-        }
-
-        return $bytes.' B';
     }
 }
