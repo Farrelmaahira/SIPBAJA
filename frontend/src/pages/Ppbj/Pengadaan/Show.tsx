@@ -139,11 +139,11 @@ export const PpbjPengadaanShow: FC = () => {
     }
   };
 
-  const handleUploadTagihan = async (file: File, nominal?: number, catatan?: string) => {
+  const handleUploadTagihan = async (file: File) => {
     if (!id) return;
     setFlash(null);
     try {
-      const res = await ppbjService.uploadDokumenTagihan(id, file, nominal, catatan);
+      const res = await ppbjService.uploadDokumenTagihan(id, file);
       setFlash({ type: 'success', message: res.message || 'Dokumen tagihan berhasil diunggah.' });
       fetchPembayaranContext();
       fetchDetail();

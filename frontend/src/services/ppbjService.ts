@@ -249,18 +249,10 @@ export const ppbjService = {
    */
   async uploadDokumenTagihan(
     id: number | string,
-    file: File,
-    nominal?: number,
-    catatan?: string
+    file: File
   ): Promise<ApiEnvelope<unknown>> {
     const formData = new FormData();
     formData.append('dokumen_tagihan', file);
-    if (nominal !== undefined && nominal !== null) {
-      formData.append('nominal', String(nominal));
-    }
-    if (catatan) {
-      formData.append('catatan', catatan);
-    }
 
     const response = await api.post<ApiEnvelope<unknown>>(
       `/v1/ppbj/pengadaan/${id}/dokumen-tagihan`,

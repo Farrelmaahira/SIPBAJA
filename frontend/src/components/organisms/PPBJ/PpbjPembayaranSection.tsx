@@ -15,14 +15,13 @@ import {
 import type { PpbjPembayaranContext, PpbjDokumenItem } from '@/types/ppbj';
 import type { DokumenItem } from '@/types/dokumen';
 import { DokumenListCard } from '@/components/organisms/DokumenListCard';
-import { MoneyInput } from '@/components/molecules/MoneyInput';
 import { formatRupiah, formatTanggalIndo } from '@/utils/formatters';
 
 export interface PpbjPembayaranSectionProps {
   pengadaanId: number | string;
   context: PpbjPembayaranContext | null;
   isLoading: boolean;
-  onUploadTagihan: (file: File, nominal?: number, catatan?: string) => Promise<void>;
+  onUploadTagihan: (file: File) => Promise<void>;
   onUploadLegalitas: (file: File) => Promise<void>;
   onForwardToKeuangan?: () => Promise<void>;
   onViewDokumen: (doc: PpbjDokumenItem) => void;
@@ -45,8 +44,6 @@ export const PpbjPembayaranSection: FC<PpbjPembayaranSectionProps> = ({
   isLoadingPreview,
 }) => {
   const [tagihanFile, setTagihanFile] = useState<File | null>(null);
-  const [nominalTagihan, setNominalTagihan] = useState<number | ''>('');
-  const [catatanTagihan, setCatatanTagihan] = useState<string>('');
   const [isUploadingTagihan, setIsUploadingTagihan] = useState<boolean>(false);
 
   const [legalitasFile, setLegalitasFile] = useState<File | null>(null);
@@ -89,11 +86,8 @@ export const PpbjPembayaranSection: FC<PpbjPembayaranSectionProps> = ({
     if (!tagihanFile) return;
     setIsUploadingTagihan(true);
     try {
-      const numNominal = typeof nominalTagihan === 'number' ? nominalTagihan : undefined;
-      await onUploadTagihan(tagihanFile, numNominal, catatanTagihan);
+      await onUploadTagihan(tagihanFile);
       setTagihanFile(null);
-      setNominalTagihan('');
-      setCatatanTagihan('');
     } finally {
       setIsUploadingTagihan(false);
     }
@@ -493,47 +487,20 @@ export const PpbjPembayaranSection: FC<PpbjPembayaranSectionProps> = ({
         {/* Upload / Re-upload Tagihan Form */}
         {can_upload_tagihan ? (
           <form onSubmit={handleTagihanSubmit} className="space-y-4 pt-2">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label htmlFor="nominal_tagihan" className="block text-xs font-bold text-[#14201C] mb-1.5">
-                  Nominal Tagihan (Opsional)
-                </label>
-                <MoneyInput
-                  id="nominal_tagihan"
-                  name="nominal_tagihan"
-                  value={nominalTagihan}
-                  onChange={setNominalTagihan}
-                  placeholder="Contoh: 50.000.000 (kosongkan jika sesuai kontrak)"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-[#14201C] mb-1.5">
-                  Unggah Berkas Tagihan (PDF maks 10MB) *
-                </label>
-                <input
-                  type="file"
-                  accept=".pdf,application/pdf"
-                  required
-                  onChange={(e: ChangeEvent<HTMLInputElement>) => {
-                    if (e.target.files && e.target.files[0]) {
-                      setTagihanFile(e.target.files[0]);
-                    }
-                  }}
-                  className="w-full px-3 py-2 text-xs text-[#5F6F6A] file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#EBF7F2] file:text-[#0E7C5A] file:cursor-pointer border border-[#E4EBE8] rounded-xl bg-white"
-                />
-              </div>
-            </div>
-
             <div>
               <label className="block text-xs font-bold text-[#14201C] mb-1.5">
-                Catatan Pengajuan (Opsional)
+                Unggah Berkas Tagihan (PDF maks 10MB) *
               </label>
-              <textarea
-                value={catatanTagihan}
-                onChange={(e) => setCatatanTagihan(e.target.value)}
-                rows={2}
-                placeholder="Tambahkan catatan khusus untuk verifikator PPK / Bidang 2..."
-                className="w-full px-3.5 py-2 rounded-xl border border-[#E4EBE8] text-xs text-[#14201C] focus:ring-2 focus:ring-[#0E7C5A] outline-none"
+              <input
+                type="file"
+                accept=".pdf,application/pdf"
+                required
+                onChange={(e: ChangeEvent<HTMLInputElement>) => {
+                  if (e.target.files && e.target.files[0]) {
+                    setTagihanFile(e.target.files[0]);
+                  }
+                }}
+                className="w-full px-3 py-2 text-xs text-[#5F6F6A] file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#EBF7F2] file:text-[#0E7C5A] file:cursor-pointer border border-[#E4EBE8] rounded-xl bg-white"
               />
             </div>
 

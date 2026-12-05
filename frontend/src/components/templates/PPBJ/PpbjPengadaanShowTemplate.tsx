@@ -55,7 +55,7 @@ export interface PpbjPengadaanShowTemplateProps {
   onClosePreview?: () => void;
   pembayaranContext?: PpbjPembayaranContext | null;
   isLoadingPembayaran?: boolean;
-  onUploadTagihan?: (file: File, nominal?: number, catatan?: string) => Promise<void>;
+  onUploadTagihan?: (file: File) => Promise<void>;
   onUploadLegalitas?: (file: File) => Promise<void>;
   onForwardToKeuangan?: () => Promise<void>;
 }
