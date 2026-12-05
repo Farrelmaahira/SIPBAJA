@@ -171,6 +171,22 @@ export const PpbjPengadaanShow: FC = () => {
     }
   };
 
+  const handleForwardToKeuangan = async () => {
+    if (!id) return;
+    setFlash(null);
+    try {
+      const res = await ppbjService.teruskanPembayaranKeKeuangan(id);
+      setFlash({
+        type: 'success',
+        message: res.message || 'Pembayaran berhasil diteruskan ke bagian Keuangan.',
+      });
+      fetchPembayaranContext();
+    } catch (err: any) {
+      const msg = err?.response?.data?.message || 'Gagal meneruskan pembayaran ke Keuangan.';
+      setFlash({ type: 'error', message: msg });
+    }
+  };
+
   const dokumenList: DokumenItem[] = (pengadaan?.dokumen_list || []).map((d) => ({
     id: d.id,
     nama_asli: d.nama_asli,
@@ -214,6 +230,7 @@ export const PpbjPengadaanShow: FC = () => {
         isLoadingPembayaran={isLoadingPembayaran}
         onUploadTagihan={handleUploadTagihan}
         onUploadLegalitas={handleUploadLegalitas}
+        onForwardToKeuangan={handleForwardToKeuangan}
       />
     </>
   );

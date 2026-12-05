@@ -278,14 +278,21 @@ export interface StatusPillProps {
   label?: string | null;
 }
 
+export function getStatusTheme(status?: string | null): StatusTheme {
+  const normalizedKey = String(status ?? 'aktif').toLowerCase().replace(/\s+/g, '_');
+
+  return (
+    STATUS_CONFIG[normalizedKey] || {
+      bg: 'bg-[#E8F0FF]',
+      text: 'text-[#1F55C7]',
+      dot: 'bg-[#2F6FED]',
+      defaultLabel: String(status ?? 'aktif').replace(/_/g, ' '),
+    }
+  );
+}
+
 export const StatusPill: FC<StatusPillProps> = ({ status = 'aktif', label }) => {
-  const normalizedKey = String(status).toLowerCase().replace(/\s+/g, '_');
-  const config = STATUS_CONFIG[normalizedKey] || {
-    bg: 'bg-[#E8F0FF]',
-    text: 'text-[#1F55C7]',
-    dot: 'bg-[#2F6FED]',
-    defaultLabel: String(status).replace(/_/g, ' '),
-  };
+  const config = getStatusTheme(status);
 
   const displayLabel = label || config.defaultLabel;
 

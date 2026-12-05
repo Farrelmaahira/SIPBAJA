@@ -2,7 +2,8 @@ import type { FC, FormEvent } from 'react';
 import AppLayout from '../General/AppLayout';
 import HeroBanner from '../../organisms/HeroBanner';
 import { CrudTable, type CrudColumn } from '../../organisms/CrudTable';
-import TableToolbar from '../../molecules/TableToolbar';
+import { FilterStatusToolbar } from '../../molecules/FilterStatusToolbar';
+import { PPBJ_PERMOHONAN_STATUS_OPTIONS } from '../../../constants/statusFilters';
 import TableFooter from '../../molecules/TableFooter';
 import StatusPill from '../../atoms/StatusPill';
 import { PPBJ_NAV_ITEMS } from '../../../constants/ppbjNav';
@@ -45,12 +46,15 @@ export const PpbjPermohonanIndexTemplate: FC<PpbjPermohonanIndexTemplateProps> =
   lastPage = 1,
   isLoading = false,
   errorMessage = '',
+  filterModalOpen = false,
   onSearchChange,
   onSearchSubmit,
   onBulanChange,
   onTahunChange,
   onPageChange,
   onOpenFilterModal,
+  onCloseFilterModal,
+  onApplyFilter,
 }) => {
   const columns: CrudColumn<PpbjPermohonanItem>[] = [
     {
@@ -117,6 +121,8 @@ export const PpbjPermohonanIndexTemplate: FC<PpbjPermohonanIndexTemplateProps> =
     <AppLayout
       activeRoute="permohonan"
       navItems={PPBJ_NAV_ITEMS}
+      basePath="/ppbj"
+      notifikasiHref="/ppbj/notifikasi"
       roleInitials="PB"
       roleTitle="PPBJ"
       roleSubtitle="Pengadaan Barang & Jasa"
@@ -149,12 +155,16 @@ export const PpbjPermohonanIndexTemplate: FC<PpbjPermohonanIndexTemplateProps> =
           emptyDescription="Belum ada permohonan pengadaan yang sesuai dengan pencarian Anda."
           className="border-none shadow-none rounded-xl"
           toolbar={
-            <TableToolbar
-              filterStatusCount={selectedStatuses.length}
-              onFilterStatusClick={onOpenFilterModal}
+            <FilterStatusToolbar
               searchValue={searchQuery}
-              onSearchChange={onSearchChange}
+              onSearchChange={(val) => onSearchChange?.(val)}
               onSearchSubmit={onSearchSubmit}
+              selectedStatuses={selectedStatuses}
+              filterOpen={filterModalOpen}
+              onToggleFilter={(open) => (open ? onOpenFilterModal?.() : onCloseFilterModal?.())}
+              onApplyFilters={(statuses) => onApplyFilter?.(statuses)}
+              options={PPBJ_PERMOHONAN_STATUS_OPTIONS}
+              statusSectionTitle="STATUS PERMOHONAN"
               selectedBulan={selectedBulan}
               onBulanChange={onBulanChange}
               selectedTahun={selectedTahun}
@@ -163,6 +173,7 @@ export const PpbjPermohonanIndexTemplate: FC<PpbjPermohonanIndexTemplateProps> =
                 onSearchChange?.('');
                 onBulanChange?.('');
                 onTahunChange?.('');
+                onApplyFilter?.([]);
               }}
               total={totalCount > 0 ? `${totalCount} permohonan` : undefined}
             />

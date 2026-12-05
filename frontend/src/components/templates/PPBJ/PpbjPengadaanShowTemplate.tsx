@@ -57,6 +57,7 @@ export interface PpbjPengadaanShowTemplateProps {
   isLoadingPembayaran?: boolean;
   onUploadTagihan?: (file: File, nominal?: number, catatan?: string) => Promise<void>;
   onUploadLegalitas?: (file: File) => Promise<void>;
+  onForwardToKeuangan?: () => Promise<void>;
 }
 
 export const PpbjPengadaanShowTemplate: FC<PpbjPengadaanShowTemplateProps> = ({
@@ -82,6 +83,7 @@ export const PpbjPengadaanShowTemplate: FC<PpbjPengadaanShowTemplateProps> = ({
   isLoadingPembayaran = false,
   onUploadTagihan = async () => {},
   onUploadLegalitas = async () => {},
+  onForwardToKeuangan = async () => {},
 }) => {
   const navigate = useNavigate();
 
@@ -92,6 +94,8 @@ export const PpbjPengadaanShowTemplate: FC<PpbjPengadaanShowTemplateProps> = ({
     <AppLayout
       activeRoute="pengadaan"
       navItems={PPBJ_NAV_ITEMS}
+      basePath="/ppbj"
+      notifikasiHref="/ppbj/notifikasi"
       roleInitials="PB"
       roleTitle="PPBJ"
       roleSubtitle="Pengadaan Barang & Jasa"
@@ -179,18 +183,6 @@ export const PpbjPengadaanShowTemplate: FC<PpbjPengadaanShowTemplateProps> = ({
 
             {/* Card 1: Informasi Paket & Klasifikasi */}
             <div className="relative">
-              {pengadaan.bisa_edit_draft && onOpenEditKlasifikasi && (
-                <div className="flex justify-end mb-3">
-                  <button
-                    type="button"
-                    onClick={onOpenEditKlasifikasi}
-                    className="px-4 py-2 rounded-xl border border-[#0E7C5A] text-[#0E7C5A] hover:bg-[#F7FBF9] text-xs font-semibold transition-colors cursor-pointer inline-flex items-center gap-1.5 shadow-xs"
-                  >
-                    <Edit className="w-3.5 h-3.5" />
-                    <span>{isDitolak ? 'Revisi Dokumen Pengadaan' : 'Perbarui Klasifikasi'}</span>
-                  </button>
-                </div>
-              )}
               <InformasiPengadaanCard
                 judul={pengadaan.permohonan?.judul || 'Pengadaan Barang & Jasa'}
                 unitNama={pengadaan.permohonan?.unit_nama || 'Unit Kerja'}
@@ -268,40 +260,52 @@ export const PpbjPengadaanShowTemplate: FC<PpbjPengadaanShowTemplateProps> = ({
             ) : (
               /* Ketika barang sudah diterima perlengkapan / read-only */
               pengadaan.kontrak && (
-                <KontrakVendorCard
-                  tipe={pengadaan.kontrak.tipe}
-                  nomor={pengadaan.kontrak.nomor}
-                  tanggal={pengadaan.kontrak.tanggal}
-                  vendorNama={pengadaan.kontrak.vendor_nama}
-                  nominalKontrak={pengadaan.kontrak.nominal_kontrak}
-                  tanggalJatuhTempo={pengadaan.kontrak.tanggal_jatuh_tempo}
-                  tanggalReminder={pengadaan.kontrak.tanggal_reminder}
-                  dokumenNama={pengadaan.kontrak.dokumen?.nama_asli}
-                  bisaEdit={false}
-                  onPreviewDokumen={() => {
-                    if (pengadaan.kontrak?.dokumen) {
-                      onViewDokumen?.({
-                        id: pengadaan.kontrak.dokumen.id,
-                        nama_asli: pengadaan.kontrak.dokumen.nama_asli,
-                        tipe_dokumen: 'dokumen_kontrak',
-                        ukuran_bytes: 0,
-                        mime_type: 'application/pdf',
-                        download_url: pengadaan.kontrak.dokumen.download_url,
-                      });
-                    }
-                  }}
-                />
+                <div className="space-y-6">
+                  <KontrakVendorCard
+                    tipe={pengadaan.kontrak.tipe}
+                    nomor={pengadaan.kontrak.nomor}
+                    tanggal={pengadaan.kontrak.tanggal}
+                    vendorNama={pengadaan.kontrak.vendor_nama}
+                    nominalKontrak={pengadaan.kontrak.nominal_kontrak}
+                    tanggalJatuhTempo={pengadaan.kontrak.tanggal_jatuh_tempo}
+                    tanggalReminder={pengadaan.kontrak.tanggal_reminder}
+                    dokumenNama={pengadaan.kontrak.dokumen?.nama_asli}
+                    bisaEdit={false}
+                    onPreviewDokumen={() => {
+                      if (pengadaan.kontrak?.dokumen) {
+                        onViewDokumen?.({
+                          id: pengadaan.kontrak.dokumen.id,
+                          nama_asli: pengadaan.kontrak.dokumen.nama_asli,
+                          tipe_dokumen: 'dokumen_kontrak',
+                          ukuran_bytes: 0,
+                          mime_type: 'application/pdf',
+                          download_url: pengadaan.kontrak.dokumen.download_url,
+                        });
+                      }
+                    }}
+                  />
+                  {pengadaan.kontrak.dokumen_items && pengadaan.kontrak.dokumen_items.length > 0 && (
+                    <DokumenListCard
+                      title="Dokumen Kontrak & Pembelian"
+                      dokumenList={pengadaan.kontrak.dokumen_items}
+                      onViewNewTab={onViewDokumen}
+                      onDownload={onDownloadDokumen}
+                      autoExpand={false}
+                    />
+                  )}
+                </div>
               )
             )}
 
             {/* Section Pembayaran, BAST Perlengkapan, dan Legalitas Vendor (FR-40 s.d. FR-45) */}
-            {pengadaan.kontrak && (
+            {pengadaan.kontrak && !pengadaan.bisa_edit_kontrak && (
               <PpbjPembayaranSection
                 pengadaanId={pengadaan.id}
                 context={pembayaranContext}
                 isLoading={isLoadingPembayaran}
                 onUploadTagihan={onUploadTagihan}
                 onUploadLegalitas={onUploadLegalitas}
+                onForwardToKeuangan={onForwardToKeuangan}
                 onViewDokumen={(doc) => {
                   onViewDokumen?.({
                     id: doc.id,
@@ -326,6 +330,19 @@ export const PpbjPengadaanShowTemplate: FC<PpbjPengadaanShowTemplateProps> = ({
                 previewDocId={previewDocId}
                 isLoadingPreview={isLoadingPreview}
               />
+            )}
+
+            {pengadaan.bisa_edit_draft && onOpenEditKlasifikasi && (
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={onOpenEditKlasifikasi}
+                  className="px-4 py-2 rounded-xl border border-[#0E7C5A] text-[#0E7C5A] hover:bg-[#F7FBF9] text-xs font-semibold transition-colors cursor-pointer inline-flex items-center gap-1.5 shadow-xs"
+                >
+                  <Edit className="w-3.5 h-3.5" />
+                  <span>{isDitolak ? 'Revisi Dokumen Pengadaan' : 'Perbarui Klasifikasi'}</span>
+                </button>
+              </div>
             )}
 
             {/* Modal Edit Klasifikasi Pengadaan (FR-36) */}

@@ -1,5 +1,5 @@
 import type { FC } from 'react';
-import { Loader2, CheckCircle2, AlertCircle, X } from 'lucide-react';
+import { Loader2, AlertCircle, X } from 'lucide-react';
 import AppLayout from '../General/AppLayout';
 import HeroBanner from '../../organisms/HeroBanner';
 import StatusPill from '../../atoms/StatusPill';
@@ -20,8 +20,6 @@ export interface Bidang2PengadaanShowTemplateProps {
   isLoading: boolean;
   isLoadingPembayaran: boolean;
   errorMessage: string | null;
-  successMessage: string | null;
-  onCloseSuccess?: () => void;
   onCloseError?: () => void;
   isViewingDocId?: number | string | null;
   isDownloadingDocId?: number | string | null;
@@ -39,8 +37,6 @@ export const Bidang2PengadaanShowTemplate: FC<Bidang2PengadaanShowTemplateProps>
   isLoading,
   isLoadingPembayaran,
   errorMessage,
-  successMessage,
-  onCloseSuccess,
   onCloseError,
   isViewingDocId = null,
   isDownloadingDocId = null,
@@ -77,25 +73,6 @@ export const Bidang2PengadaanShowTemplate: FC<Bidang2PengadaanShowTemplateProps>
             description="Informasi rincian paket pengadaan barang dan jasa serta peninjauan persetujuan pembayaran."
           />
         </div>
-
-        {/* Success Banner */}
-        {successMessage && (
-          <div className="p-4 bg-[#E4F6EC] border border-[#BDE8D1] rounded-[22px] text-xs font-bold text-[#0B7A4E] flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 shrink-0 text-[#0E7C5A]" />
-              <span>{successMessage}</span>
-            </div>
-            {onCloseSuccess && (
-              <button
-                type="button"
-                onClick={onCloseSuccess}
-                className="text-[#0E7C5A] hover:text-[#0A5C43] cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            )}
-          </div>
-        )}
 
         {/* Error Banner */}
         {errorMessage && (

@@ -1,11 +1,11 @@
 import { useState, type FC } from 'react';
 import { Check, FileText, ShoppingCart, Package, Clock, ChevronDown, ChevronUp } from 'lucide-react';
 import { formatIsoDate } from '../../../utils/formatDate';
-import type { PerlengkapanTrackingStep, PerlengkapanTrackingTimeline } from '../../../types/perlengkapan';
+import type { PerlengkapanTrackingStep, PerlengkapanTimelineItem } from '../../../types/perlengkapan';
 
 export interface PerlengkapanTrackingCardProps {
   stepperItems: PerlengkapanTrackingStep[];
-  timelineItems: PerlengkapanTrackingTimeline[];
+  timelineItems: PerlengkapanTimelineItem[];
   isSelesai: boolean;
 }
 
@@ -31,7 +31,7 @@ export const PerlengkapanTrackingCard: FC<PerlengkapanTrackingCardProps> = ({
             const isStepSelesai =
               step.status === 'selesai' ||
               (isSelesai && (step.key === 'penerimaan_barang' || step.key === 'selesai'));
-            const isStepActive = !isStepSelesai && step.status === 'sedang_diproses';
+            const isStepActive = !isStepSelesai && step.status === 'sedang_berlangsung';
 
             let StepIcon = Check;
             if (step.key === 'permohonan') StepIcon = Check;

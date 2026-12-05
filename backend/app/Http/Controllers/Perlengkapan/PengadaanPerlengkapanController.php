@@ -4,13 +4,11 @@ namespace App\Http\Controllers\Perlengkapan;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SimpanPenerimaanBarangRequest;
-use App\Models\Dokumen;
-use App\Models\Pengadaan;
+use App\Services\DokumenService;
 use App\Services\PerlengkapanService;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -20,6 +18,7 @@ class PengadaanPerlengkapanController extends Controller
 
     public function __construct(
         private readonly PerlengkapanService $perlengkapanService,
+        private readonly DokumenService $dokumenService,
     ) {}
 
     /**
@@ -78,71 +77,20 @@ class PengadaanPerlengkapanController extends Controller
     public function downloadDokumen(Request $request, int|string $pengadaan, int|string $dokumenId): StreamedResponse|BinaryFileResponse|JsonResponse
     {
         $disposition = $request->query('disposition') === 'inline' ? 'inline' : 'attachment';
+        $resolved = $this->dokumenService->resolvePengadaanDokumen($pengadaan, $dokumenId);
 
-        if (! is_numeric($pengadaan) || ! is_numeric($dokumenId)) {
-            return $this->errorResponse('Dokumen tidak ditemukan.', 404);
+        if (! $resolved['found']) {
+            return $this->errorResponse($resolved['error'] ?? 'Dokumen tidak ditemukan.', 404);
         }
 
-        $pengadaanModel = Pengadaan::with(['Kontrak.RencanaPembayaran.Pembayaran', 'Penerimaan'])->find((int) $pengadaan);
-        if (! $pengadaanModel) {
-            return $this->errorResponse('Pengadaan tidak ditemukan.', 404);
-        }
+        $dokumen = $resolved['dokumen'];
 
-        $dokumen = Dokumen::find((int) $dokumenId);
-        if (! $dokumen) {
-            return $this->errorResponse('Dokumen tidak ditemukan.', 404);
-        }
-
-        $pembayaranIds = $pengadaanModel->Kontrak?->RencanaPembayaran?->pluck('Pembayaran.id')
-            ->filter()
-            ->map(fn ($id) => (int) $id)
-            ->all() ?? [];
-
-        $isPengadaanDoc = ($dokumen->ref_type === 'pengadaan' && (int) $dokumen->ref_id === (int) $pengadaanModel->id);
-        $isPermohonanDoc = ($dokumen->ref_type === 'permohonan' && (int) $dokumen->ref_id === (int) $pengadaanModel->permohonan_id);
-        $isPermohonanMemo = ($dokumen->ref_type === 'approval_permohonan' && (int) $dokumen->ref_id === (int) $pengadaanModel->permohonan_id);
-        $isKontrakDoc = ($dokumen->ref_type === 'kontrak' && (int) $dokumen->ref_id === (int) ($pengadaanModel->Kontrak?->id ?? 0));
-        $isPenerimaanDoc = ($dokumen->ref_type === 'penerimaan_barang' && (int) $dokumen->ref_id === (int) ($pengadaanModel->Penerimaan?->id ?? 0));
-        $isPembayaranDoc = ($dokumen->ref_type === 'pembayaran' && in_array((int) $dokumen->ref_id, $pembayaranIds, true));
-        $isApprovalMemo = ($dokumen->ref_type === 'approval_pembayaran' && ((int) $dokumen->ref_id === (int) $pengadaanModel->id || in_array((int) $dokumen->ref_id, $pembayaranIds, true)));
-
-        if (! $isPengadaanDoc && ! $isPermohonanDoc && ! $isPermohonanMemo && ! $isKontrakDoc && ! $isPenerimaanDoc && ! $isPembayaranDoc && ! $isApprovalMemo) {
-            return $this->errorResponse('Dokumen tidak berkaitan dengan pengadaan ini.', 404);
-        }
-
-        $possiblePaths = [
-            $dokumen->nama_hash,
-            $dokumen->ref_type === 'penerimaan_barang' ? "dokumen/penerimaan/{$dokumen->nama_hash}" : null,
-            $dokumen->ref_type === 'kontrak' ? "dokumen/kontrak/{$dokumen->nama_hash}" : null,
-            "dokumen/pengadaan/{$dokumen->nama_hash}",
-            "dokumen/permohonan/{$dokumen->nama_hash}",
-            "dokumen/penerimaan/{$dokumen->nama_hash}",
-        ];
-
-        foreach (array_filter($possiblePaths) as $path) {
-            if (Storage::disk('local')->exists($path)) {
-                $fullPath = Storage::disk('local')->path($path);
-
-                if ($disposition === 'inline') {
-                    return response()->file(
-                        $fullPath,
-                        [
-                            'Content-Type' => $dokumen->mime_type ?: 'application/pdf',
-                            'Content-Disposition' => 'inline; filename="'.($dokumen->nama_asli ?: 'dokumen.pdf').'"',
-                        ]
-                    );
-                }
-
-                return Storage::disk('local')->download(
-                    $path,
-                    $dokumen->nama_asli ?: 'dokumen.pdf',
-                    [
-                        'Content-Type' => $dokumen->mime_type ?: 'application/pdf',
-                    ]
-                );
-            }
-        }
-
-        return $this->errorResponse('Dokumen tidak ditemukan.', 404);
+        return $this->dokumenService->streamFile(
+            $resolved['disk'],
+            $resolved['path'],
+            $dokumen->nama_asli ?: 'dokumen.pdf',
+            $dokumen->mime_type,
+            $disposition,
+        );
     }
 }

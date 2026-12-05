@@ -1,6 +1,7 @@
 import type { FC } from 'react';
-import { Building2, FileCode, Eye, Download, FileText } from 'lucide-react';
+import { Building2, FileText } from 'lucide-react';
 import type { PerlengkapanDokumenItem } from '../../../types/perlengkapan';
+import DocumentCard from '../DocumentCard';
 
 export interface PerlengkapanVendorDokumenCardProps {
   vendorNama?: string;
@@ -8,26 +9,6 @@ export interface PerlengkapanVendorDokumenCardProps {
   onViewDokumen?: (doc: PerlengkapanDokumenItem) => void;
   onDownloadDokumen?: (doc: PerlengkapanDokumenItem) => void;
 }
-
-const getDokumenBadge = (label?: string) => {
-  const norm = (label || '').toLowerCase();
-  if (norm.includes('kontrak')) {
-    return { bg: 'bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]', label: label || 'Surat Kontrak' };
-  }
-  if (norm.includes('spk')) {
-    return { bg: 'bg-[#F5F3FF] text-[#6D28D9] border-[#DDD6FE]', label: label || 'SPK' };
-  }
-  if (norm.includes('kwitansi')) {
-    return { bg: 'bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]', label: label || 'Kwitansi' };
-  }
-  if (norm.includes('invoice')) {
-    return { bg: 'bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]', label: label || 'Invoice' };
-  }
-  if (norm.includes('pembelian')) {
-    return { bg: 'bg-[#F0FDFA] text-[#0F766E] border-[#99F6E4]', label: label || 'Surat Pembelian' };
-  }
-  return { bg: 'bg-[#F0F4F2] text-[#2C4039] border-[#E4EBE8]', label: label || 'Dokumen' };
-};
 
 export const PerlengkapanVendorDokumenCard: FC<PerlengkapanVendorDokumenCardProps> = ({
   vendorNama,
@@ -61,56 +42,17 @@ export const PerlengkapanVendorDokumenCard: FC<PerlengkapanVendorDokumenCardProp
           </div>
 
           {dokumen.length > 0 ? (
-            <div className="space-y-2.5 max-h-[260px] overflow-y-auto pr-1">
-              {dokumen.map((doc) => {
-                const badgeInfo = getDokumenBadge(doc.label);
-                return (
-                  <div
-                    key={doc.id}
-                    className="flex items-center justify-between gap-3 p-3 rounded-xl border border-[#E4EBE8] bg-[#FDFEFE] hover:bg-[#F9FBFA] transition-colors"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-9 h-9 rounded-xl bg-[#FEECEC] text-[#E5484D] flex items-center justify-center shrink-0">
-                        <FileCode className="w-4 h-4" />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-md border ${badgeInfo.bg}`}>
-                            {badgeInfo.label}
-                          </span>
-                          <p className="text-xs font-bold text-[#14201C] truncate max-w-[160px] sm:max-w-[220px]">
-                            {doc.nama}
-                          </p>
-                        </div>
-                        <p className="text-[11px] text-[#8A9A95] font-medium mt-0.5">
-                          {doc.tipe} &bull; {doc.ukuran}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => onViewDokumen?.(doc)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[32px] rounded-lg border border-[#E4EBE8] bg-white text-[#14201C] hover:bg-[#F4F7F5] text-xs font-semibold transition-colors cursor-pointer"
-                        title="Lihat Dokumen"
-                      >
-                        <Eye className="w-3.5 h-3.5 text-[#5F6F6A]" />
-                        <span className="hidden sm:inline">Lihat</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onDownloadDokumen?.(doc)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[32px] rounded-lg bg-[#0E7C5A] hover:bg-[#09573E] text-white text-xs font-semibold transition-colors cursor-pointer"
-                        title="Unduh Dokumen"
-                      >
-                        <Download className="w-3.5 h-3.5" />
-                        <span className="hidden sm:inline">Unduh</span>
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
+            <div className="grid grid-cols-1 gap-3 max-h-[360px] overflow-y-auto pr-1">
+              {dokumen.map((doc) => (
+                <DocumentCard
+                  key={doc.id}
+                  category={doc.label || 'Dokumen Pengadaan'}
+                  filename={doc.nama}
+                  size={`${doc.tipe} • ${doc.ukuran}`}
+                  onView={onViewDokumen ? () => onViewDokumen(doc) : undefined}
+                  onDownload={onDownloadDokumen ? () => onDownloadDokumen(doc) : undefined}
+                />
+              ))}
             </div>
           ) : (
             <div className="p-6 rounded-xl border border-dashed border-[#D5DFDC] bg-[#F9FBFA] text-center">

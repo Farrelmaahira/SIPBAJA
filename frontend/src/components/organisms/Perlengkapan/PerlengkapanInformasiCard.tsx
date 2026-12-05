@@ -64,7 +64,7 @@ export const PerlengkapanInformasiCard: FC<PerlengkapanInformasiCardProps> = ({
             <div className="min-w-0">
               <p className="text-[11px] font-medium text-[#8A9A95]">Nominal Fix (PPBJ)</p>
               <p className="text-xs sm:text-sm font-bold text-[#0E7C5A] mt-0.5 truncate">
-                {formatRupiah(detail?.nominal_kontrak ?? detail?.nominal ?? 98500000)}
+                {formatRupiah(detail?.nominal_kontrak ?? detail?.nominal ?? 0)}
               </p>
             </div>
           </div>

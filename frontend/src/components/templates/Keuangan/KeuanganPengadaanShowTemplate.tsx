@@ -3,10 +3,7 @@ import { ArrowLeft, Bell, Loader2 } from 'lucide-react';
 import AppLayout, { type AppTopbarUser } from '../General/AppLayout';
 import StatusPill from '../../atoms/StatusPill';
 import HeroBanner from '../../organisms/HeroBanner';
-import TrackingPengadaanCard, {
-  type TrackingStepItem,
-  type TrackingTimelineEvent,
-} from '../../organisms/TrackingPengadaanCard';
+import TrackingPengadaanCard from '../../organisms/TrackingPengadaanCard';
 import DocumentPreviewModal from '../../organisms/DocumentPreviewModal';
 import KonfirmasiPembayaranModal from '../../organisms/Keuangan/KonfirmasiPembayaranModal';
 import KeuanganInformasiCard from '../../organisms/Keuangan/KeuanganInformasiCard';
@@ -51,8 +48,6 @@ export interface KeuanganPengadaanShowTemplateProps {
   onStartEdit?: () => void;
   onCancelEdit?: () => void;
 }
-
-const STEP_KEYS = ['permohonan', 'pengadaan', 'pembelian_barang', 'penerimaan_barang', 'selesai'];
 
 export const KeuanganPengadaanShowTemplate: FC<KeuanganPengadaanShowTemplateProps> = ({
   user,
@@ -106,18 +101,6 @@ export const KeuanganPengadaanShowTemplate: FC<KeuanganPengadaanShowTemplateProp
   }
 
   const isSelesai = detail.status === 'selesai' || detail.pembayaran?.status === 'selesai';
-
-  const trackingStepper: TrackingStepItem[] = (detail.tracking_proses?.stepper || []).map((step, idx) => ({
-    key: STEP_KEYS[idx] || step.id || `step-${idx}`,
-    label: step.label,
-    status: step.status === 'selesai' ? 'selesai' : step.status === 'current' ? 'sedang_berlangsung' : 'belum_dimulai',
-  }));
-
-  const trackingTimeline: TrackingTimelineEvent[] = (detail.tracking_proses?.timeline || []).map((item, idx) => ({
-    id: idx,
-    tanggal: item.waktu,
-    keterangan: item.deskripsi,
-  }));
 
   return (
     <AppLayout
@@ -174,8 +157,8 @@ export const KeuanganPengadaanShowTemplate: FC<KeuanganPengadaanShowTemplateProp
           nominal={detail.informasi_pengadaan?.biaya_riil ?? detail.informasi_pengadaan?.nominal_estimasi}
           statusPengadaan={isSelesai ? 'selesai' : 'berjalan'}
           statusLabel={detail.status_label || (isSelesai ? 'Selesai' : 'Menunggu Input')}
-          stepper={trackingStepper}
-          timeline={trackingTimeline}
+          stepper={detail.tracking_proses?.stepper}
+          timeline={detail.tracking_proses?.timeline}
         />
 
         <KeuanganDokumenSection
@@ -190,6 +173,7 @@ export const KeuanganPengadaanShowTemplate: FC<KeuanganPengadaanShowTemplateProp
           isSelesai={isSelesai}
           isEditing={isEditing}
           isSubmitting={isSubmitting}
+          canInputPembayaran={Boolean(detail.pembayaran?.can_input_pembayaran)}
           pembayaranTanggal={detail.pembayaran?.tanggal_pembayaran}
           savedDocs={detail.pembayaran?.dokumen_bukti_bayar}
           buktiBayarItems={buktiBayarItems}

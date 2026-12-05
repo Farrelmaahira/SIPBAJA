@@ -80,11 +80,10 @@ export const DokumenListCard: FC<DokumenListCardProps> = ({
   };
 
   const getDocTypeBadge = (tipe?: string | null) => {
-    switch (tipe) {
+    switch (tipe?.toLowerCase()) {
       case 'surat_permohonan':
         return 'Surat Permohonan';
       case 'rkakl':
-      case 'RKAKL':
         return 'Dokumen RKAKL';
       case 'memo_persetujuan':
         return 'Memo Persetujuan';
@@ -92,8 +91,26 @@ export const DokumenListCard: FC<DokumenListCardProps> = ({
         return 'Dokumen Pengadaan';
       case 'bukti_tanda_tangan':
         return 'Bukti Tanda Tangan';
+      case 'surat_kontrak':
+      case 'kontrak':
+      case 'dokumen_kontrak':
+        return 'Surat Kontrak';
+      case 'spk':
+        return 'SPK';
+      case 'kwitansi':
+        return 'Kwitansi';
+      case 'invoice':
+      case 'faktur':
+        return 'Invoice';
+      case 'surat_pemesanan':
+      case 'surat_pembelian':
+        return 'Surat Pembelian';
+      case 'bast':
+      case 'berita_acara':
+      case 'surat_tanda_terima':
+        return 'BAST';
       default:
-        return 'Lampiran Berkas';
+        return tipe ? tipe.replace(/_/g, ' ') : 'Lampiran Berkas';
     }
   };
 

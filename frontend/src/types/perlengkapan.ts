@@ -27,12 +27,14 @@ export type PerlengkapanPengadaanListResponse = PaginatedApiResponse<Perlengkapa
 export interface PerlengkapanTrackingStep {
   key: string;
   label: string;
-  status: 'selesai' | 'sedang_diproses' | 'belum_dimulai';
+  status: 'selesai' | 'sedang_berlangsung' | 'belum_dimulai';
 }
 
 export interface PerlengkapanTimelineItem {
-  tanggal: string | null;
+  id?: number | string;
+  tanggal: string;
   keterangan: string;
+  actor_nama?: string;
   aktif?: boolean;
 }
 

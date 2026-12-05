@@ -39,9 +39,16 @@ export const ProfilePill: FC<ProfilePillProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const auth = useAuth();
 
-  const currentUser = (user || auth.user) as (ProfilePillUser & { nama?: string }) | null;
+  const currentUser = ((user && (user.nama || user.name)) ? user : auth.user) as
+    | (ProfilePillUser & { Role?: { nama?: string } })
+    | null;
   const displayName = currentUser?.nama || currentUser?.name || fallbackName;
-  const displayRole = (typeof currentUser?.role === 'string' ? currentUser.role : null) || auth.role || fallbackRole;
+  const displayRole =
+    (typeof currentUser?.role === 'string'
+      ? currentUser.role
+      : currentUser?.role?.nama || currentUser?.Role?.nama) ||
+    auth.role ||
+    fallbackRole;
   const displayEmail = currentUser?.email || fallbackEmail;
   const initials = getInitials(displayName);
 

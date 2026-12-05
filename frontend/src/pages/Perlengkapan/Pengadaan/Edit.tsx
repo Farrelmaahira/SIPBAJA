@@ -9,7 +9,6 @@ import { extractServerErrors } from '../../../utils/fileValidation';
 import api from '../../../services/api';
 import {
   openDocumentPreviewInNewTab,
-  downloadDocumentFile,
 } from '../../../utils/documentPreview';
 import type {
   PerlengkapanPengadaanDetail,
@@ -93,22 +92,38 @@ export const PerlengkapanPengadaanEdit: FC = () => {
   };
 
   /**
-   * Lihat Dokumen: Terbuka di halaman (tab) baru browser dengan pratinjau lengkap
+   * Lihat Dokumen: Terbuka di tab baru browser (mekanisme sama dengan PPK Pengadaan)
    */
-  const handleViewDokumen = (doc: PerlengkapanDokumenItem) => {
-    openDocumentPreviewInNewTab({
-      nama: doc.nama,
-      url: doc.url,
-      tipe: doc.tipe,
-      ukuran: doc.ukuran,
-    });
+  const handleViewDokumen = async (doc: PerlengkapanDokumenItem) => {
+    if (!doc.url) return;
+    try {
+      const { blob } = await perlengkapanService.fetchDokumenBlob(doc.url, 'inline');
+      const blobUrl = URL.createObjectURL(blob);
+      window.open(blobUrl, '_blank');
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+    } catch (err) {
+      console.error('Gagal membuka dokumen:', err);
+    }
   };
 
   /**
    * Unduh Dokumen
    */
   const handleDownloadDokumen = async (doc: PerlengkapanDokumenItem) => {
-    await downloadDocumentFile(doc.url, doc.nama);
+    if (!doc.url) return;
+    try {
+      const { blob } = await perlengkapanService.fetchDokumenBlob(doc.url, 'attachment');
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = doc.nama || 'dokumen.pdf';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error('Gagal mengunduh dokumen:', err);
+    }
   };
 
   /**

@@ -62,6 +62,14 @@ function resolveRoleConfig(roleName?: string): RoleConfig {
       basePath: '/ppk',
     };
   }
+  if (normalized.includes('ppbj')) {
+    return {
+      initials: 'PB',
+      title: 'PPBJ',
+      subtitle: 'Pejabat Pengadaan Barang & Jasa',
+      basePath: '/ppbj',
+    };
+  }
   if (normalized.includes('pengadaan') || normalized === 'pp') {
     return {
       initials: 'PP',
@@ -135,29 +143,32 @@ export const AppTopbar: FC<AppTopbarProps> = ({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const effectiveUser = user || (auth.user as AppTopbarUser | null);
+  const effectiveUser = (auth.user as AppTopbarUser | null) || user;
   const rawRole =
     auth.role ||
     (typeof effectiveUser?.role === 'string'
       ? effectiveUser.role
-      : effectiveUser?.role?.nama) ||
+      : effectiveUser?.role?.nama || effectiveUser?.Role?.nama) ||
     '';
 
   const defaultConfig = resolveRoleConfig(rawRole);
 
+  const userFullName = effectiveUser?.nama || effectiveUser?.name || '';
   const effectiveInitials =
+    (userFullName
+      ? userFullName
+          .trim()
+          .split(/\s+/)
+          .map((n) => n[0])
+          .slice(0, 2)
+          .join('')
+          .toUpperCase()
+      : null) ||
     roleInitials ||
-    (effectiveUser?.nama
-      ? effectiveUser.nama
-        .split(' ')
-        .map((n) => n[0])
-        .slice(0, 2)
-        .join('')
-        .toUpperCase()
-      : defaultConfig.initials);
+    defaultConfig.initials;
 
-  const displayName = roleTitle || effectiveUser?.nama || defaultConfig.title;
-  const displayRole = roleSubtitle || defaultConfig.subtitle;
+  const displayName = userFullName || roleTitle || defaultConfig.title;
+  const displayRole = rawRole || roleSubtitle || defaultConfig.subtitle;
 
   const effectiveProfileHref = profileHref || `${defaultConfig.basePath}/profil`;
   const effectiveNotifikasiHref = notifikasiHref || `${defaultConfig.basePath}/notifikasi`;

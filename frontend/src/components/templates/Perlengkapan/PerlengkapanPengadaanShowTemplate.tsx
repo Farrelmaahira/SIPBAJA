@@ -3,10 +3,7 @@ import { ArrowLeft, Info, Loader2, CheckCircle2, Edit3 } from 'lucide-react';
 import AppLayout, { type AppTopbarUser } from '../General/AppLayout';
 import StatusPill from '../../atoms/StatusPill';
 import HeroBanner from '../../organisms/HeroBanner';
-import TrackingPengadaanCard, {
-  type TrackingStepItem,
-  type TrackingTimelineEvent,
-} from '../../organisms/TrackingPengadaanCard';
+import TrackingPengadaanCard from '../../organisms/TrackingPengadaanCard';
 import DocumentPreviewModal from '../../organisms/DocumentPreviewModal';
 import KonfirmasiPenerimaanModal from '../../organisms/Perlengkapan/KonfirmasiPenerimaanModal';
 import PerlengkapanInformasiCard from '../../organisms/Perlengkapan/PerlengkapanInformasiCard';
@@ -122,36 +119,6 @@ export const PerlengkapanPengadaanShowTemplate: FC<PerlengkapanPengadaanShowTemp
     );
   }
 
-  const trackingStepper: TrackingStepItem[] = (detail?.tracking?.stepper || [
-    { key: 'permohonan', label: 'Permohonan', status: 'selesai' },
-    { key: 'pengadaan', label: 'Pengadaan', status: 'selesai' },
-    { key: 'pembelian_barang', label: 'Pembelian Barang', status: 'selesai' },
-    { key: 'penerimaan_barang', label: 'Penerimaan Barang', status: isSelesai ? 'selesai' : 'sedang_diproses' },
-    { key: 'selesai', label: 'Selesai', status: isSelesai ? 'selesai' : 'belum_dimulai' },
-  ]).map((step) => {
-    const isStepSelesai =
-      step.status === 'selesai' ||
-      (isSelesai && (step.key === 'penerimaan_barang' || step.key === 'selesai'));
-    return {
-      key: step.key,
-      label: step.label,
-      status: isStepSelesai
-        ? 'selesai'
-        : step.status === 'sedang_diproses'
-        ? 'sedang_berlangsung'
-        : 'belum_dimulai',
-    };
-  });
-
-  const trackingTimeline: TrackingTimelineEvent[] = (detail?.tracking?.timeline || []).map(
-    (t, idx) => ({
-      id: idx,
-      tanggal: t.tanggal,
-      keterangan: t.keterangan,
-      aktif: t.aktif,
-    })
-  );
-
   return (
     <AppLayout
       activeRoute="pengadaan"
@@ -191,8 +158,8 @@ export const PerlengkapanPengadaanShowTemplate: FC<PerlengkapanPengadaanShowTemp
           nominal={detail?.nominal_kontrak ?? detail?.nominal}
           statusPengadaan={detail?.status || (isSelesai ? 'barang_diterima' : 'berjalan')}
           statusLabel={detail?.status_label || (isSelesai ? 'Selesai' : 'Sedang Diproses')}
-          stepper={trackingStepper}
-          timeline={trackingTimeline}
+          stepper={detail?.tracking?.stepper}
+          timeline={detail?.tracking?.timeline}
         />
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
@@ -246,11 +213,18 @@ export const PerlengkapanPengadaanShowTemplate: FC<PerlengkapanPengadaanShowTemp
                 ? 'Pengadaan sudah memiliki dokumen pembayaran sehingga BAST dan dokumentasi barang tidak dapat diunggah atau diubah.'
                 : isSelesai
                 ? 'Seluruh berkas serah terima barang telah lengkap dan tersimpan secara permanen.'
-                : 'Pastikan dokumen barang/jasa sudah ditandatangani sebelum dikirim.'}
+                : 'Pastikan dokumen barang/jasa dan minimal 1 foto dokumentasi sudah diunggah sebelum dikirim.'}
             </span>
           </div>
 
-          <div className="flex items-center justify-end gap-3 shrink-0">
+          <div className="flex flex-wrap items-center justify-end gap-3 shrink-0">
+            {isSelesai && (
+              <div className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#E4F6EC] text-[#0B7A4E] text-xs font-bold border border-[#BDE8D1]">
+                <CheckCircle2 className="w-4 h-4" />
+                <span>Penerimaan Barang Selesai</span>
+              </div>
+            )}
+
             <button
               type="button"
               onClick={onBack}
@@ -265,7 +239,7 @@ export const PerlengkapanPengadaanShowTemplate: FC<PerlengkapanPengadaanShowTemp
                 <button
                   type="button"
                   onClick={handleOpenConfirm}
-                  disabled={isSubmitting || dokumenBarangFiles.length === 0}
+                  disabled={isSubmitting || dokumenBarangFiles.length === 0 || dokumentasiFotoFiles.length === 0}
                   className="inline-flex items-center justify-center gap-2 px-6 py-2.5 min-h-[44px] rounded-xl bg-[#0E7C5A] hover:bg-[#09573E] text-white text-xs font-bold transition-all shadow-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {isSubmitting ? (
@@ -279,24 +253,18 @@ export const PerlengkapanPengadaanShowTemplate: FC<PerlengkapanPengadaanShowTemp
                 </button>
               )
             ) : (
-              <div className="flex flex-wrap items-center gap-3">
-                <div className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#E4F6EC] text-[#0B7A4E] text-xs font-bold border border-[#BDE8D1]">
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>Penerimaan Barang Selesai</span>
-                </div>
-
-                {onEdit && !isLockedByPembayaran && (
-                  <button
-                    type="button"
-                    onClick={onEdit}
-                    className="inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] rounded-xl bg-[#0E7C5A] hover:bg-[#09573E] text-white text-xs font-bold transition-all shadow-sm cursor-pointer"
-                    title="Edit dokumen atau penerimaan pengadaan ini"
-                  >
-                    <Edit3 className="w-4 h-4" />
-                    <span>Edit Pengadaan</span>
-                  </button>
-                )}
-              </div>
+              onEdit &&
+              !isLockedByPembayaran && (
+                <button
+                  type="button"
+                  onClick={onEdit}
+                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] rounded-xl bg-[#0E7C5A] hover:bg-[#09573E] text-white text-xs font-bold transition-all shadow-sm cursor-pointer"
+                  title="Edit dokumen atau penerimaan pengadaan ini"
+                >
+                  <Edit3 className="w-4 h-4" />
+                  <span>Edit Pengadaan</span>
+                </button>
+              )
             )}
           </div>
         </div>

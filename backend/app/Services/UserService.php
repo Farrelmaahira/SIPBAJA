@@ -154,4 +154,39 @@ class UserService
 
         return false;
     }
+
+    public function getProfilPengguna(User $user): User
+    {
+        return $user->load(['Role', 'Unit']);
+    }
+
+    /**
+     * Format user profile payload with snake_case keys and ISO 8601 timestamps.
+     *
+     * @return array<string, mixed>
+     */
+    public function formatProfilUser(User $user): array
+    {
+        $loaded = $this->getProfilPengguna($user);
+
+        return [
+            'id' => $loaded->id,
+            'nama' => $loaded->nama,
+            'email' => $loaded->email,
+            'role_id' => $loaded->role_id,
+            'unit_id' => $loaded->unit_id,
+            'is_active' => (bool) ($loaded->isActive ?? true),
+            'role' => $loaded->Role ? [
+                'id' => $loaded->Role->id,
+                'nama' => $loaded->Role->nama,
+            ] : null,
+            'unit' => $loaded->Unit ? [
+                'id' => $loaded->Unit->id,
+                'kode' => $loaded->Unit->kode,
+                'nama' => $loaded->Unit->nama,
+            ] : null,
+            'created_at' => $loaded->created_at?->toIso8601String(),
+            'updated_at' => $loaded->updated_at?->toIso8601String(),
+        ];
+    }
 }

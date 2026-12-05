@@ -52,6 +52,8 @@ export const PpbjDashboardTemplate: FC<PpbjDashboardTemplateProps> = ({
     <AppLayout
       activeRoute="dashboard"
       navItems={PPBJ_NAV_ITEMS}
+      basePath="/ppbj"
+      notifikasiHref="/ppbj/notifikasi"
       roleInitials="PB"
       roleTitle="PPBJ"
       roleSubtitle="Unit PPBJ"

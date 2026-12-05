@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Models\ApprovalPermohonan;
 use App\Models\Dokumen;
 use App\Models\Mak;
 use App\Models\Permohonan;
@@ -201,47 +200,35 @@ class PermohonanService
         $nomorSurat = $permohonan->nomor_surat ?: '-';
         $judul = $permohonan->judul;
 
-        // 1. Notifikasi ke Perencanaan (Verifikator utama permohonan & penentu MAK)
-        $perencanaanUsers = User::whereHas('Role', fn ($q) => $q->where('nama', 'Perencanaan'))->pluck('id');
-        foreach ($perencanaanUsers as $pId) {
-            $this->notificationService->send(
-                user: (int) $pId,
-                judul: $isRevisi ? 'Permohonan Telah Direvisi' : 'Permohonan Baru Perlu Diverifikasi',
-                pesan: $isRevisi
-                    ? "Permohonan '{$judul}' ({$nomorSurat}) telah direvisi oleh pemohon dan siap diverifikasi kembali."
-                    : "Permohonan baru '{$judul}' ({$nomorSurat}) telah diajukan dan menunggu verifikasi serta penetapan MAK.",
-                refType: 'permohonan',
-                refId: $permohonan->id,
-            );
-        }
+        $this->notificationService->sendToRole(
+            roles: 'Perencanaan',
+            judul: $isRevisi ? 'Permohonan Telah Direvisi' : 'Permohonan Baru Perlu Diverifikasi',
+            pesan: $isRevisi
+                ? "Permohonan '{$judul}' ({$nomorSurat}) telah direvisi oleh pemohon dan siap diverifikasi kembali."
+                : "Permohonan baru '{$judul}' ({$nomorSurat}) telah diajukan dan menunggu verifikasi serta penetapan MAK.",
+            refType: 'permohonan',
+            refId: $permohonan->id,
+        );
 
-        // 2. Notifikasi ke Bidang 2 (Monitoring Pengajuan Permohonan)
-        $bidang2Users = User::whereHas('Role', fn ($q) => $q->where('nama', 'Bidang 2'))->pluck('id');
-        foreach ($bidang2Users as $bId) {
-            $this->notificationService->send(
-                user: (int) $bId,
-                judul: $isRevisi ? 'Permohonan Telah Direvisi' : 'Pengajuan Permohonan Baru',
-                pesan: $isRevisi
-                    ? "Permohonan '{$judul}' ({$nomorSurat}) telah direvisi oleh pemohon."
-                    : "Pengajuan permohonan baru '{$judul}' ({$nomorSurat}) telah masuk ke antrean pengajuan.",
-                refType: 'permohonan',
-                refId: $permohonan->id,
-            );
-        }
+        $this->notificationService->sendToRole(
+            roles: 'Bidang 2',
+            judul: $isRevisi ? 'Permohonan Telah Direvisi' : 'Pengajuan Permohonan Baru',
+            pesan: $isRevisi
+                ? "Permohonan '{$judul}' ({$nomorSurat}) telah direvisi oleh pemohon."
+                : "Pengajuan permohonan baru '{$judul}' ({$nomorSurat}) telah masuk ke antrean pengajuan.",
+            refType: 'permohonan',
+            refId: $permohonan->id,
+        );
 
-        // 3. Notifikasi ke PPBJ (Monitoring Daftar Permohonan Pengadaan)
-        $ppbjUsers = User::whereHas('Role', fn ($q) => $q->where('nama', 'PPBJ'))->pluck('id');
-        foreach ($ppbjUsers as $ppbjId) {
-            $this->notificationService->send(
-                user: (int) $ppbjId,
-                judul: $isRevisi ? 'Permohonan Telah Direvisi' : 'Permohonan Baru Masuk',
-                pesan: $isRevisi
-                    ? "Permohonan pengadaan '{$judul}' ({$nomorSurat}) telah direvisi oleh pemohon."
-                    : "Permohonan pengadaan baru '{$judul}' ({$nomorSurat}) telah diajukan oleh pemohon.",
-                refType: 'permohonan',
-                refId: $permohonan->id,
-            );
-        }
+        $this->notificationService->sendToRole(
+            roles: 'PPBJ',
+            judul: $isRevisi ? 'Permohonan Telah Direvisi' : 'Permohonan Baru Masuk',
+            pesan: $isRevisi
+                ? "Permohonan pengadaan '{$judul}' ({$nomorSurat}) telah direvisi oleh pemohon."
+                : "Permohonan pengadaan baru '{$judul}' ({$nomorSurat}) telah diajukan oleh pemohon.",
+            refType: 'permohonan',
+            refId: $permohonan->id,
+        );
 
         // 4. Notifikasi konfirmasi ke Pemohon
         if ($pemohon->id) {
@@ -370,11 +357,8 @@ class PermohonanService
         $isReviewer = in_array($user->role?->nama, ['Admin', 'Bidang 2', 'Perencanaan', 'PPBJ', 'PPK', 'PP', 'Perlengkapan', 'Keuangan']);
         abort_unless($isReviewer || ($user->unit_id && (int) $user->unit_id === (int) $permohonan->unit_id), 403, 'Akses tidak diizinkan untuk unit lain.');
 
+        $baseData = $this->buildBaseDetailData($permohonan, 'Pemohon', includeMakId: false, includePemeriksaNama: true, useFriendlyRoleLabel: false);
         $permohonan->loadMissing([
-            'Unit',
-            'Creator',
-            'Dokumen',
-            'Approvals.Actor.Role',
             'Pengadaan.Jenis',
             'Pengadaan.Metode',
             'Pengadaan.Level',
@@ -392,29 +376,7 @@ class PermohonanService
             'download_url' => "/api/v1/pemohon/permohonan/{$permohonan->id}/dokumen",
         ] : null;
 
-        // Ambil catatan penolakan jika status ditolak
-        $catatanPenolakan = null;
-        if ($permohonan->status === 'ditolak') {
-            $approvalDitolak = $permohonan->Approvals
-                ->where('keputusan', 'ditolak')
-                ->sortByDesc('id')
-                ->first();
-
-            if ($approvalDitolak) {
-                $pemeriksaRole = $approvalDitolak->Actor?->Role?->nama ?? $approvalDitolak->tahap ?? 'Pemeriksa';
-                $pemeriksaLabel = 'Tim '.$pemeriksaRole;
-                $diperiksaAt = $approvalDitolak->created_at
-                    ? Carbon::parse($approvalDitolak->created_at)->toIso8601String()
-                    : null;
-
-                $catatanPenolakan = [
-                    'alasan' => $approvalDitolak->alasan ?? 'Tidak ada catatan alasan penolakan.',
-                    'pemeriksa_peran' => $pemeriksaLabel,
-                    'pemeriksa_nama' => $approvalDitolak->Actor?->nama ?? $approvalDitolak->Actor?->name ?? 'Pemeriksa',
-                    'diperiksa_at' => $diperiksaAt,
-                ];
-            }
-        }
+        $catatanPenolakan = $baseData['catatan_penolakan'];
 
         // Ambil riwayat status_history
         $histories = StatusHistory::where('ref_type', 'permohonan')
@@ -635,9 +597,9 @@ class PermohonanService
         }
 
         if (! empty($filters['statuses']) && is_array($filters['statuses'])) {
-            $query->whereIn('status', $filters['statuses']);
+            RoleStatusMapper::applyPermohonanFilter($query, 'PPBJ', $filters['statuses']);
         } elseif (! empty($filters['status']) && $filters['status'] !== 'semua') {
-            $query->where('status', (string) $filters['status']);
+            RoleStatusMapper::applyPermohonanFilter($query, 'PPBJ', [(string) $filters['status']]);
         }
 
         if (! empty($filters['bulan']) && is_numeric($filters['bulan'])) {
@@ -691,8 +653,9 @@ class PermohonanService
             'Unit',
             'Creator',
             'Dokumen',
+            'Approvals.Actor.Role',
             'Approvals.Memo',
-            'PermohonanMak.Mak',
+            'PermohonanMak.Mak.Ppk',
             'Pengadaan.PermohonanMak.Mak.Ppk',
             'Pengadaan.Ppk',
             'Pengadaan.Jenis',
@@ -702,6 +665,7 @@ class PermohonanService
             'Pengadaan.Kontrak',
         ])->findOrFail($id);
 
+        $baseData = $this->buildBaseDetailData($permohonan, 'PPBJ', includeMakId: false);
         $dokumenList = $permohonan->Dokumen
             ->map(fn ($doc) => [
                 'id' => (int) $doc->id,
@@ -715,15 +679,7 @@ class PermohonanService
             ->values()
             ->all();
 
-        $makList = $permohonan->PermohonanMak
-            ->filter(fn ($pm) => $pm->Mak !== null)
-            ->map(fn ($pm) => [
-                'kode' => (string) ($pm->Mak->kode ?? $pm->Mak->nama),
-                'nama' => (string) $pm->Mak->nama,
-                'ppk_nama' => $pm->Mak->Ppk?->nama,
-            ])
-            ->values()
-            ->all();
+        $makList = $baseData['mak_list'];
 
         $paketList = $permohonan->Pengadaan
             ->map(fn ($p) => [
@@ -756,33 +712,14 @@ class PermohonanService
                     && $app->keputusan === 'disetujui';
             });
 
-        $memoList = $permohonan->Approvals
-            ->filter(fn ($app) => $app->keputusan === 'disetujui' && $app->Memo !== null)
-            ->sortBy('id')
-            ->map(function ($app) use ($permohonan) {
-                $memo = $app->Memo;
-                $tahap = strtoupper((string) $app->tahap);
-
-                return [
-                    'id' => (int) $memo->id,
-                    'tahap' => $tahap,
-                    'kategori' => $tahap === 'BIDANG2' ? 'Memo Persetujuan Bidang 2' : 'Memo Persetujuan PPK',
-                    'nama_asli' => (string) $memo->nama_asli,
-                    'ukuran_bytes' => (int) ($memo->ukuran_bytes ?? 0),
-                    'mime_type' => (string) ($memo->mime_type ?? 'application/pdf'),
-                    'versi' => (int) ($memo->versi ?? 1),
-                    'download_url' => "/api/v1/ppbj/permohonan/{$permohonan->id}/dokumen?dokumen_id={$memo->id}",
-                ];
-            })
-            ->values()
-            ->all();
+        $memoList = $baseData['memo_list'];
 
         $catatan = $approvalPerencanaan?->alasan;
         $catatanPerencanaan = (! empty($catatan) && trim($catatan) !== '')
             ? trim($catatan)
             : 'Tidak ada catatan dari pihak perencanaan';
 
-        $mappedPpbj = RoleStatusMapper::mapPermohonan('PPBJ', $permohonan);
+        $mappedPpbj = $baseData['mapped'];
 
         return [
             'id' => (int) $permohonan->id,
@@ -812,107 +749,7 @@ class PermohonanService
      */
     public function getDashboardPerencanaan(): array
     {
-        $tahunIni = Carbon::now()->year;
-        $bulanIni = Carbon::now()->month;
-
-        $total = Permohonan::count();
-        $diajukan = Permohonan::whereIn('status', ['diajukan', 'menunggu_verifikasi'])->count();
-        $selesai = Permohonan::whereIn('status', ['selesai', 'disetujui', 'diteruskan'])->count();
-        $ditolak = Permohonan::where('status', 'ditolak')->count();
-
-        $tambahanBulanIni = Permohonan::whereYear('created_at', $tahunIni)
-            ->whereMonth('created_at', $bulanIni)
-            ->count();
-
-        $selesaiBulanIni = Permohonan::whereYear('created_at', $tahunIni)
-            ->whereMonth('created_at', $bulanIni)
-            ->whereIn('status', ['selesai', 'disetujui', 'diteruskan'])
-            ->count();
-
-        $permohonanTerbaru = Permohonan::with(['Unit', 'Creator'])
-            ->orderByDesc('created_at')
-            ->orderByDesc('id')
-            ->limit(10)
-            ->get()
-            ->map(fn (Permohonan $item): array => [
-                'id' => (int) $item->id,
-                'unit_id' => (int) $item->unit_id,
-                'unit_nama' => (string) ($item->Unit?->nama ?? '-'),
-                'unit' => $item->Unit ? [
-                    'id' => (int) $item->Unit->id,
-                    'nama' => (string) $item->Unit->nama,
-                ] : null,
-                'created_by' => (int) $item->created_by,
-                'creator' => $item->Creator ? [
-                    'id' => (int) $item->Creator->id,
-                    'nama' => (string) $item->Creator->nama,
-                ] : null,
-                'nomor_surat' => (string) ($item->nomor_surat ?? '-'),
-                'judul' => (string) ($item->judul ?? '-'),
-                'ringkasan_tujuan' => (string) ($item->ringkasan_tujuan ?? ''),
-                'estimasi_anggaran' => (int) ($item->estimasi_anggaran ?? 0),
-                'revisi_ke' => (int) ($item->revisi_ke ?? 0),
-                'status' => (string) $item->status,
-                'created_at' => $item->created_at?->toIso8601String(),
-            ])
-            ->values()
-            ->all();
-
-        // Statistik bulanan (Jan - Des tahun ini)
-        $rowsBulan = Permohonan::whereYear('created_at', $tahunIni)
-            ->whereIn('status', ['disetujui', 'selesai', 'diteruskan', 'ditolak'])
-            ->get(['status', 'created_at']);
-
-        $groupedBulan = $rowsBulan->groupBy(function ($item) {
-            return Carbon::parse($item->created_at)->month;
-        });
-
-        $statistikBulanan = collect(range(1, 12))->map(function (int $bulan) use ($groupedBulan) {
-            $items = $groupedBulan->get($bulan, collect());
-
-            return [
-                'bulan' => $bulan,
-                'disetujui' => $items->whereIn('status', ['disetujui', 'selesai', 'diteruskan'])->count(),
-                'ditolak' => $items->where('status', 'ditolak')->count(),
-            ];
-        })->values()->all();
-
-        // Statistik tahunan (5 tahun terakhir: 2022 - 2026)
-        $tahunAwal = $tahunIni - 4;
-        $rowsTahun = Permohonan::whereBetween('created_at', [
-            Carbon::create($tahunAwal, 1, 1)->startOfDay(),
-            Carbon::create($tahunIni, 12, 31)->endOfDay(),
-        ])
-            ->whereIn('status', ['disetujui', 'selesai', 'diteruskan', 'ditolak'])
-            ->get(['status', 'created_at']);
-
-        $groupedTahun = $rowsTahun->groupBy(function ($item) {
-            return Carbon::parse($item->created_at)->year;
-        });
-
-        $statistikTahunan = collect(range($tahunAwal, $tahunIni))->map(function (int $thn) use ($groupedTahun) {
-            $items = $groupedTahun->get($thn, collect());
-
-            return [
-                'tahun' => $thn,
-                'disetujui' => $items->whereIn('status', ['disetujui', 'selesai', 'diteruskan'])->count(),
-                'ditolak' => $items->where('status', 'ditolak')->count(),
-            ];
-        })->values()->all();
-
-        return [
-            'stats' => [
-                'total' => $total,
-                'diajukan' => $diajukan,
-                'selesai' => $selesai,
-                'ditolak' => $ditolak,
-                'tambahan_bulan_ini' => $tambahanBulanIni,
-                'selesai_bulan_ini' => $selesaiBulanIni,
-            ],
-            'permohonan_terbaru' => $permohonanTerbaru,
-            'statistik_bulanan' => $statistikBulanan,
-            'statistik_tahunan' => $statistikTahunan,
-        ];
+        return app(DashboardPerencanaanService::class)->getDashboardPerencanaan();
     }
 
     // [BARU - Perencanaan: paginasi daftar permohonan dengan filter lengkap] ditambahkan untuk kebutuhan fitur List Pengajuan Perencanaan.
@@ -1216,14 +1053,7 @@ class PermohonanService
     {
         $this->approvalService->pastikanPpkBerhakAtasPermohonan($permohonan, $ppk);
 
-        $permohonan->load([
-            'Unit',
-            'Creator',
-            'PermohonanMak.Mak.Ppk',
-            'Approvals.Actor',
-            'Approvals.Memo',
-            'Dokumen',
-        ]);
+        $baseData = $this->buildBaseDetailData($permohonan, 'PPK', includeMakId: true, includePemeriksaNama: false, useFriendlyRoleLabel: true);
 
         $dokumenPermohonan = $permohonan->Dokumen
             ->sortByDesc('versi')
@@ -1247,43 +1077,9 @@ class PermohonanService
             'catatan' => $approvalPerencanaan?->alasan ?? null,
         ];
 
-        $makList = $permohonan->PermohonanMak
-            ->filter(fn ($pm) => $pm->Mak !== null)
-            ->map(fn ($pm) => [
-                'id' => $pm->Mak->id,
-                'kode' => (string) ($pm->Mak->kode ?? $pm->Mak->nama),
-                'nama' => (string) $pm->Mak->nama,
-                'ppk_nama' => $pm->Mak->Ppk?->nama,
-            ])
-            ->values()
-            ->all();
-
-        $catatanPenolakan = null;
-        if ($permohonan->status === 'ditolak') {
-            $penolakan = ApprovalPermohonan::with('Actor')
-                ->where('permohonan_id', $permohonan->id)
-                ->where('keputusan', 'ditolak')
-                ->orderByDesc('revisi_ke')
-                ->orderByDesc('id')
-                ->first();
-
-            if ($penolakan) {
-                $peranMap = [
-                    'PERENCANAAN' => 'Tim Perencanaan',
-                    'BIDANG2' => 'Wakil Direktur II (Bidang 2)',
-                    'PPK' => 'Pejabat Pembuat Komitmen (PPK)',
-                ];
-                $catatanPenolakan = [
-                    'pemeriksa_peran' => $peranMap[(string) $penolakan->tahap] ?? (string) $penolakan->tahap,
-                    'diperiksa_at' => $penolakan->created_at
-                        ? Carbon::parse($penolakan->created_at)->toIso8601String()
-                        : null,
-                    'alasan' => $penolakan->alasan,
-                ];
-            }
-        }
-
-        $mappedPpk = RoleStatusMapper::mapPermohonan('PPK', $permohonan);
+        $makList = $baseData['mak_list'];
+        $catatanPenolakan = $baseData['catatan_penolakan'];
+        $mappedPpk = $baseData['mapped'];
         $permohonan->setAttribute('status_display', $mappedPpk['status']);
         $permohonan->setAttribute('status_label', $mappedPpk['status_label']);
 
@@ -1296,6 +1092,105 @@ class PermohonanService
             'permohonan_mak_ppk' => $permohonan->PermohonanMak
                 ->filter(fn ($pm) => (int) ($pm->Mak?->ppk_user_id ?? 0) === (int) $ppk->id)
                 ->values(),
+        ];
+    }
+
+    /**
+     * Memuat relasi standar detail permohonan serta membentuk status mapping, MAK, memo, dan catatan penolakan.
+     *
+     * @return array<string, mixed>
+     */
+    private function buildBaseDetailData(
+        Permohonan $permohonan,
+        string $role,
+        bool $includeMakId = false,
+        bool $includePemeriksaNama = true,
+        bool $useFriendlyRoleLabel = false,
+    ): array {
+        $permohonan->loadMissing([
+            'Unit',
+            'Creator',
+            'Dokumen',
+            'PermohonanMak.Mak.Ppk',
+            'Approvals.Actor.Role',
+            'Approvals.Memo',
+        ]);
+
+        $makList = $permohonan->PermohonanMak
+            ->filter(fn ($pm) => $pm->Mak !== null)
+            ->map(function ($pm) use ($includeMakId) {
+                $item = [
+                    'kode' => (string) ($pm->Mak->kode ?? $pm->Mak->nama),
+                    'nama' => (string) $pm->Mak->nama,
+                    'ppk_nama' => $pm->Mak->Ppk?->nama,
+                ];
+
+                return $includeMakId ? array_merge(['id' => $pm->Mak->id], $item) : $item;
+            })
+            ->values()
+            ->all();
+
+        $memoList = $permohonan->Approvals
+            ->filter(fn ($app) => $app->keputusan === 'disetujui' && $app->Memo !== null)
+            ->sortBy('id')
+            ->map(function ($app) use ($permohonan) {
+                $memo = $app->Memo;
+                $tahap = strtoupper((string) $app->tahap);
+
+                return [
+                    'id' => (int) $memo->id,
+                    'tahap' => $tahap,
+                    'kategori' => $tahap === 'BIDANG2' ? 'Memo Persetujuan Bidang 2' : 'Memo Persetujuan PPK',
+                    'nama_asli' => (string) $memo->nama_asli,
+                    'ukuran_bytes' => (int) ($memo->ukuran_bytes ?? 0),
+                    'mime_type' => (string) ($memo->mime_type ?? 'application/pdf'),
+                    'versi' => (int) ($memo->versi ?? 1),
+                    'download_url' => "/api/v1/ppbj/permohonan/{$permohonan->id}/dokumen?dokumen_id={$memo->id}",
+                ];
+            })
+            ->values()
+            ->all();
+
+        $catatanPenolakan = null;
+        if ($permohonan->status === 'ditolak') {
+            $penolakan = $permohonan->Approvals
+                ->where('keputusan', 'ditolak')
+                ->sortByDesc(fn ($a) => [((int) ($a->revisi_ke ?? 0)), (int) $a->id])
+                ->first();
+
+            if ($penolakan) {
+                $peranMap = [
+                    'PERENCANAAN' => 'Tim Perencanaan',
+                    'BIDANG2' => 'Wakil Direktur II (Bidang 2)',
+                    'PPK' => 'Pejabat Pembuat Komitmen (PPK)',
+                ];
+                $pemeriksaRole = $penolakan->Actor?->Role?->nama ?? $penolakan->tahap ?? 'Pemeriksa';
+                $pemeriksaLabel = $useFriendlyRoleLabel
+                    ? ($peranMap[(string) $penolakan->tahap] ?? (string) $penolakan->tahap)
+                    : 'Tim '.$pemeriksaRole;
+                $diperiksaAt = $penolakan->created_at
+                    ? Carbon::parse($penolakan->created_at)->toIso8601String()
+                    : null;
+
+                $catatanPenolakan = [
+                    'pemeriksa_peran' => $pemeriksaLabel,
+                    'diperiksa_at' => $diperiksaAt,
+                    'alasan' => $includePemeriksaNama
+                        ? ($penolakan->alasan ?? 'Tidak ada catatan alasan penolakan.')
+                        : $penolakan->alasan,
+                ];
+
+                if ($includePemeriksaNama) {
+                    $catatanPenolakan['pemeriksa_nama'] = $penolakan->Actor?->nama ?? $penolakan->Actor?->name ?? 'Pemeriksa';
+                }
+            }
+        }
+
+        return [
+            'mapped' => RoleStatusMapper::mapPermohonan($role, $permohonan),
+            'mak_list' => $makList,
+            'memo_list' => $memoList,
+            'catatan_penolakan' => $catatanPenolakan,
         ];
     }
 }

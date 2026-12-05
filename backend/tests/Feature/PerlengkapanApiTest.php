@@ -212,16 +212,35 @@ class PerlengkapanApiTest extends TestCase
         Storage::fake('local');
 
         $bastFile = UploadedFile::fake()->create('BAST.pdf', 500, 'application/pdf');
+        $fotoFile = UploadedFile::fake()->image('foto_barang.jpg');
 
         $response = $this->actingAs($this->perlengkapanUser(), 'sanctum')
             ->postJson('/api/v1/perlengkapan/pengadaan/99999/penerimaan', [
                 'tanggal_terima' => '2027-03-12',
                 'dokumen_barang' => [$bastFile],
+                'dokumentasi_foto' => [$fotoFile],
             ]);
 
         $response->assertStatus(404)
             ->assertJsonPath('status', 404)
             ->assertJsonPath('data', null);
+    }
+
+    public function test_store_penerimaan_fails_without_dokumentasi_foto(): void
+    {
+        Storage::fake('local');
+
+        $pengadaan = $this->createPengadaan(['status' => 'berjalan']);
+        $bastFile = UploadedFile::fake()->create('BAST.pdf', 500, 'application/pdf');
+
+        $response = $this->actingAs($this->perlengkapanUser(), 'sanctum')
+            ->postJson("/api/v1/perlengkapan/pengadaan/{$pengadaan->id}/penerimaan", [
+                'tanggal_terima' => '2027-03-12',
+                'dokumen_barang' => [$bastFile],
+            ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['dokumentasi_foto'], 'data.errors');
     }
 
     public function test_perlengkapan_can_store_penerimaan_barang_and_download_real_document(): void

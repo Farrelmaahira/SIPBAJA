@@ -85,16 +85,13 @@ class ApprovalService
             ]);
 
             // 5. Kirim notifikasi ke Bidang 2, PPK terikat pada MAK, dan Pemohon
-            $bidang2Users = User::whereHas('Role', fn ($q) => $q->where('nama', 'Bidang 2'))->pluck('id');
-            foreach ($bidang2Users as $userId) {
-                $this->notificationService->send(
-                    user: (int) $userId,
-                    judul: 'Permohonan Menunggu Persetujuan Bidang 2',
-                    pesan: "Permohonan '{$permohonan->judul}' ({$permohonan->nomor_surat}) telah diverifikasi Perencanaan dan menunggu persetujuan awal Bidang 2.",
-                    refType: 'permohonan',
-                    refId: $permohonan->id,
-                );
-            }
+            $this->notificationService->sendToRole(
+                roles: 'Bidang 2',
+                judul: 'Permohonan Menunggu Persetujuan Bidang 2',
+                pesan: "Permohonan '{$permohonan->judul}' ({$permohonan->nomor_surat}) telah diverifikasi Perencanaan dan menunggu persetujuan awal Bidang 2.",
+                refType: 'permohonan',
+                refId: $permohonan->id,
+            );
 
             $ppkIds = Mak::whereIn('id', $uniqueMakIds)->pluck('ppk_user_id')->filter()->unique();
             foreach ($ppkIds as $ppkId) {
@@ -241,16 +238,13 @@ class ApprovalService
             ]);
 
             if ($bidang2Setuju) {
-                $ppbjUsers = User::whereHas('Role', fn ($q) => $q->where('nama', 'PPBJ'))->pluck('id');
-                foreach ($ppbjUsers as $ppbjId) {
-                    $this->notificationService->send(
-                        user: (int) $ppbjId,
-                        judul: 'Permohonan Siap Disusun Paket Pengadaan',
-                        pesan: "Permohonan '{$permohonan->judul}' ({$permohonan->nomor_surat}) telah disetujui oleh Bidang 2 dan PPK, serta siap disusun paket pengadaannya.",
-                        refType: 'permohonan',
-                        refId: $permohonan->id,
-                    );
-                }
+                $this->notificationService->sendToRole(
+                    roles: 'PPBJ',
+                    judul: 'Permohonan Siap Disusun Paket Pengadaan',
+                    pesan: "Permohonan '{$permohonan->judul}' ({$permohonan->nomor_surat}) telah disetujui oleh Bidang 2 dan PPK, serta siap disusun paket pengadaannya.",
+                    refType: 'permohonan',
+                    refId: $permohonan->id,
+                );
             }
 
             if ($permohonan->created_by) {
@@ -429,16 +423,13 @@ class ApprovalService
                 'actor_id' => $actor->id,
             ]);
 
-            $ppbjUsers = User::whereHas('Role', fn ($q) => $q->where('nama', 'PPBJ'))->pluck('id');
-            foreach ($ppbjUsers as $ppbjId) {
-                $this->notificationService->send(
-                    user: (int) $ppbjId,
-                    judul: 'Dokumen Pengadaan Perlu Revisi (PP)',
-                    pesan: "Dokumen pengadaan '{$pengadaan->Permohonan?->judul}' dikembalikan oleh PP: {$catatanBersih}",
-                    refType: 'pengadaan',
-                    refId: $pengadaan->id,
-                );
-            }
+            $this->notificationService->sendToRole(
+                roles: 'PPBJ',
+                judul: 'Dokumen Pengadaan Perlu Revisi (PP)',
+                pesan: "Dokumen pengadaan '{$pengadaan->Permohonan?->judul}' dikembalikan oleh PP: {$catatanBersih}",
+                refType: 'pengadaan',
+                refId: $pengadaan->id,
+            );
 
             return $pengadaan;
         });
@@ -483,16 +474,13 @@ class ApprovalService
                 'actor_id' => $actor->id,
             ]);
 
-            $ppbjUsers = User::whereHas('Role', fn ($q) => $q->where('nama', 'PPBJ'))->pluck('id');
-            foreach ($ppbjUsers as $ppbjId) {
-                $this->notificationService->send(
-                    user: (int) $ppbjId,
-                    judul: 'Dokumen Pengadaan Disetujui PPK',
-                    pesan: "Dokumen pengadaan '{$pengadaan->Permohonan?->judul}' telah diotorisasi oleh PPK dan diteruskan ke PPBJ.",
-                    refType: 'pengadaan',
-                    refId: $pengadaan->id,
-                );
-            }
+            $this->notificationService->sendToRole(
+                roles: 'PPBJ',
+                judul: 'Dokumen Pengadaan Disetujui PPK',
+                pesan: "Dokumen pengadaan '{$pengadaan->Permohonan?->judul}' telah diotorisasi oleh PPK dan diteruskan ke PPBJ.",
+                refType: 'pengadaan',
+                refId: $pengadaan->id,
+            );
 
             return $pengadaan;
         });
@@ -544,16 +532,13 @@ class ApprovalService
                 'actor_id' => $actor->id,
             ]);
 
-            $ppbjUsers = User::whereHas('Role', fn ($q) => $q->where('nama', 'PPBJ'))->pluck('id');
-            foreach ($ppbjUsers as $ppbjId) {
-                $this->notificationService->send(
-                    user: (int) $ppbjId,
-                    judul: 'Dokumen Pengadaan Ditolak PPK',
-                    pesan: "Dokumen pengadaan '{$pengadaan->Permohonan?->judul}' ditolak oleh PPK dan dikembalikan ke PPBJ: {$alasanBersih}",
-                    refType: 'pengadaan',
-                    refId: $pengadaan->id,
-                );
-            }
+            $this->notificationService->sendToRole(
+                roles: 'PPBJ',
+                judul: 'Dokumen Pengadaan Ditolak PPK',
+                pesan: "Dokumen pengadaan '{$pengadaan->Permohonan?->judul}' ditolak oleh PPK dan dikembalikan ke PPBJ: {$alasanBersih}",
+                refType: 'pengadaan',
+                refId: $pengadaan->id,
+            );
 
             return $pengadaan;
         });
@@ -570,114 +555,7 @@ class ApprovalService
         UploadedFile|string|null $memo = null,
         ?string $catatan = null
     ): Pengadaan {
-        $this->pastikanPpkBerhakAtasPengadaan($pengadaan, $actor);
-
-        $pengadaan->loadMissing('Kontrak.RencanaPembayaran.Pembayaran');
-        $pembayaran = $pengadaan->Kontrak?->RencanaPembayaran?->first()?->Pembayaran;
-        if ($pembayaran && in_array($pembayaran->status, ['perlu_revisi', 'ditolak'], true)) {
-            throw ValidationException::withMessages([
-                'memo' => ['Pembayaran saat ini berstatus revisi/ditolak oleh salah satu pihak, sehingga tidak dapat disetujui sampai PPBJ mengunggah dokumen baru.'],
-            ]);
-        }
-
-        return DB::transaction(function () use ($pengadaan, $actor, $memo, $catatan, $pembayaran) {
-            $statusLama = $pengadaan->status;
-
-            if ($memo instanceof UploadedFile) {
-                $memoDoc = $this->dokumenService->simpanDokumen(
-                    file: $memo,
-                    actor: $actor,
-                    refType: 'approval_pembayaran',
-                    refId: $pembayaran?->id ?? $pengadaan->id,
-                    tipeDokumen: 'memo_persetujuan_pembayaran',
-                    folder: 'dokumen/pembayaran/memo',
-                    field: 'memo'
-                );
-            } else {
-                $filename = is_string($memo) && $memo !== ''
-                    ? $memo
-                    : "Memo_Persetujuan_Pembayaran_PPK_{$pengadaan->id}.pdf";
-
-                $memoDoc = Dokumen::create([
-                    'ref_type' => 'approval_pembayaran',
-                    'ref_id' => $pembayaran?->id ?? $pengadaan->id,
-                    'tipe_dokumen' => 'memo_persetujuan_pembayaran',
-                    'versi' => 1,
-                    'nama_asli' => $filename,
-                    'nama_hash' => "dokumen/pembayaran/memo/{$filename}",
-                    'mime_type' => 'application/pdf',
-                    'ukuran_bytes' => 1250000,
-                    'uploaded_by' => $actor->id,
-                ]);
-            }
-
-            ApprovalPengadaan::updateOrCreate(
-                [
-                    'pengadaan_id' => $pengadaan->id,
-                    'tahap' => 'PPK_PEMBAYARAN',
-                    'revisi_ke' => (int) ($pengadaan->revisi_ke ?? 0),
-                ],
-                [
-                    'keputusan' => 'disetujui',
-                    'alasan' => $catatan,
-                    'bukti_tanda_tangan_id' => $memoDoc->id,
-                    'actor_id' => $actor->id,
-                ]
-            );
-
-            if ($pembayaran instanceof Pembayaran) {
-                $revPembayaran = (int) ($pembayaran->revisi_ke ?? 0);
-                ApprovalPembayaran::updateOrCreate(
-                    [
-                        'pembayaran_id' => $pembayaran->id,
-                        'tahap' => 'PPK',
-                        'revisi_ke' => $revPembayaran,
-                    ],
-                    [
-                        'keputusan' => 'disetujui',
-                        'alasan' => $catatan,
-                        'memo_dokumen_id' => $memoDoc->id,
-                        'actor_id' => $actor->id,
-                    ]
-                );
-
-                $bidang2Setuju = ApprovalPembayaran::where('pembayaran_id', $pembayaran->id)
-                    ->where('tahap', 'BIDANG2')
-                    ->where('revisi_ke', $revPembayaran)
-                    ->where('keputusan', 'disetujui')
-                    ->whereNotNull('memo_dokumen_id')
-                    ->exists();
-
-                $pembayaran->update([
-                    'status' => $bidang2Setuju ? 'disetujui' : 'menunggu_bidang2',
-                ]);
-            }
-
-            // Status pengadaan tetap pembayaran sampai proses pencairan/legalitas selesai
-            $statusBaru = 'pembayaran';
-            $pengadaan->update(['status' => $statusBaru]);
-
-            StatusHistory::create([
-                'ref_type' => 'pengadaan',
-                'ref_id' => $pengadaan->id,
-                'status_lama' => $statusLama,
-                'status_baru' => $statusBaru,
-                'actor_id' => $actor->id,
-            ]);
-
-            $ppbjUsers = User::whereHas('Role', fn ($q) => $q->where('nama', 'PPBJ'))->pluck('id');
-            foreach ($ppbjUsers as $ppbjId) {
-                $this->notificationService->send(
-                    user: (int) $ppbjId,
-                    judul: 'Persetujuan Pembayaran dari PPK',
-                    pesan: "Dokumen pembayaran pengadaan '{$pengadaan->Permohonan?->judul}' telah disetujui oleh PPK beserta Memo Persetujuan.",
-                    refType: 'pengadaan',
-                    refId: $pengadaan->id,
-                );
-            }
-
-            return $pengadaan;
-        });
+        return $this->approvePembayaranByTahap($pengadaan, $actor, 'PPK', $memo, $catatan);
     }
 
     /**
@@ -691,6 +569,43 @@ class ApprovalService
         UploadedFile|string|null $memo = null,
         ?string $catatan = null
     ): Pengadaan {
+        return $this->approvePembayaranByTahap($pengadaan, $actor, 'BIDANG2', $memo, $catatan);
+    }
+
+    /**
+     * Penolakan Dokumen Pembayaran oleh PPK -> wajib alasan dan mengembalikan status ke revisi PPBJ.
+     *
+     * @throws ValidationException
+     */
+    public function rejectPembayaranPpk(Pengadaan $pengadaan, User $actor, string $alasan): Pengadaan
+    {
+        return $this->rejectPembayaranByTahap($pengadaan, $actor, 'PPK', $alasan);
+    }
+
+    /**
+     * Penolakan Dokumen Pembayaran oleh Bidang 2 -> wajib alasan dan mengembalikan status ke revisi PPBJ.
+     *
+     * @throws ValidationException
+     */
+    public function rejectPembayaranBidang2(Pengadaan $pengadaan, User $actor, string $alasan): Pengadaan
+    {
+        return $this->rejectPembayaranByTahap($pengadaan, $actor, 'BIDANG2', $alasan);
+    }
+
+    /**
+     * @throws ValidationException
+     */
+    private function approvePembayaranByTahap(
+        Pengadaan $pengadaan,
+        User $actor,
+        string $tahap,
+        UploadedFile|string|null $memo = null,
+        ?string $catatan = null
+    ): Pengadaan {
+        if ($tahap === 'PPK') {
+            $this->pastikanPpkBerhakAtasPengadaan($pengadaan, $actor);
+        }
+
         $pengadaan->loadMissing('Kontrak.RencanaPembayaran.Pembayaran');
         $pembayaran = $pengadaan->Kontrak?->RencanaPembayaran?->first()?->Pembayaran;
         if ($pembayaran && in_array($pembayaran->status, ['perlu_revisi', 'ditolak'], true)) {
@@ -699,41 +614,27 @@ class ApprovalService
             ]);
         }
 
-        return DB::transaction(function () use ($pengadaan, $actor, $memo, $catatan, $pembayaran) {
+        $actorLabel = $tahap === 'PPK' ? 'PPK' : 'Bidang 2';
+        $prefixFile = $tahap === 'PPK' ? 'PPK' : 'WD2';
+        $otherTahap = $tahap === 'PPK' ? 'BIDANG2' : 'PPK';
+        $pendingStatus = $tahap === 'PPK' ? 'menunggu_bidang2' : 'menunggu_ppk';
+
+        return DB::transaction(function () use ($pengadaan, $actor, $tahap, $memo, $catatan, $pembayaran, $actorLabel, $prefixFile, $otherTahap, $pendingStatus) {
             $statusLama = $pengadaan->status;
-
-            if ($memo instanceof UploadedFile) {
-                $memoDoc = $this->dokumenService->simpanDokumen(
-                    file: $memo,
-                    actor: $actor,
-                    refType: 'approval_pembayaran',
-                    refId: $pembayaran?->id ?? $pengadaan->id,
-                    tipeDokumen: 'memo_persetujuan_pembayaran',
-                    folder: 'dokumen/pembayaran/memo',
-                    field: 'memo'
-                );
-            } else {
-                $filename = is_string($memo) && $memo !== ''
-                    ? $memo
-                    : "Memo_Persetujuan_Pembayaran_WD2_{$pengadaan->id}.pdf";
-
-                $memoDoc = Dokumen::create([
-                    'ref_type' => 'approval_pembayaran',
-                    'ref_id' => $pembayaran?->id ?? $pengadaan->id,
-                    'tipe_dokumen' => 'memo_persetujuan_pembayaran',
-                    'versi' => 1,
-                    'nama_asli' => $filename,
-                    'nama_hash' => "dokumen/pembayaran/memo/{$filename}",
-                    'mime_type' => 'application/pdf',
-                    'ukuran_bytes' => 1250000,
-                    'uploaded_by' => $actor->id,
-                ]);
-            }
+            $memoDoc = $this->simpanMemoDokumen(
+                memo: $memo,
+                actor: $actor,
+                refType: 'approval_pembayaran',
+                refId: $pembayaran?->id ?? $pengadaan->id,
+                tipeDokumen: 'memo_persetujuan_pembayaran',
+                folder: 'dokumen/pembayaran/memo',
+                fallbackFilename: "Memo_Persetujuan_Pembayaran_{$prefixFile}_{$pengadaan->id}.pdf",
+            );
 
             ApprovalPengadaan::updateOrCreate(
                 [
                     'pengadaan_id' => $pengadaan->id,
-                    'tahap' => 'BIDANG2_PEMBAYARAN',
+                    'tahap' => "{$tahap}_PEMBAYARAN",
                     'revisi_ke' => (int) ($pengadaan->revisi_ke ?? 0),
                 ],
                 [
@@ -749,7 +650,7 @@ class ApprovalService
                 ApprovalPembayaran::updateOrCreate(
                     [
                         'pembayaran_id' => $pembayaran->id,
-                        'tahap' => 'BIDANG2',
+                        'tahap' => $tahap,
                         'revisi_ke' => $revPembayaran,
                     ],
                     [
@@ -760,15 +661,15 @@ class ApprovalService
                     ]
                 );
 
-                $ppkSetuju = ApprovalPembayaran::where('pembayaran_id', $pembayaran->id)
-                    ->where('tahap', 'PPK')
+                $otherApproved = ApprovalPembayaran::where('pembayaran_id', $pembayaran->id)
+                    ->where('tahap', $otherTahap)
                     ->where('revisi_ke', $revPembayaran)
                     ->where('keputusan', 'disetujui')
                     ->whereNotNull('memo_dokumen_id')
                     ->exists();
 
                 $pembayaran->update([
-                    'status' => $ppkSetuju ? 'disetujui' : 'menunggu_ppk',
+                    'status' => $otherApproved ? 'disetujui' : $pendingStatus,
                 ]);
             }
 
@@ -783,29 +684,26 @@ class ApprovalService
                 'actor_id' => $actor->id,
             ]);
 
-            $ppbjUsers = User::whereHas('Role', fn ($q) => $q->where('nama', 'PPBJ'))->pluck('id');
-            foreach ($ppbjUsers as $ppbjId) {
-                $this->notificationService->send(
-                    user: (int) $ppbjId,
-                    judul: 'Persetujuan Pembayaran dari Bidang 2',
-                    pesan: "Dokumen pembayaran pengadaan '{$pengadaan->Permohonan?->judul}' telah disetujui oleh Bidang 2 beserta Memo Persetujuan.",
-                    refType: 'pengadaan',
-                    refId: $pengadaan->id,
-                );
-            }
+            $this->notificationService->sendToRole(
+                roles: 'PPBJ',
+                judul: "Persetujuan Pembayaran dari {$actorLabel}",
+                pesan: "Dokumen pembayaran pengadaan '{$pengadaan->Permohonan?->judul}' telah disetujui oleh {$actorLabel} beserta Memo Persetujuan.",
+                refType: 'pengadaan',
+                refId: $pengadaan->id,
+            );
 
             return $pengadaan;
         });
     }
 
     /**
-     * Penolakan Dokumen Pembayaran oleh PPK -> wajib alasan dan mengembalikan status ke revisi PPBJ.
-     *
      * @throws ValidationException
      */
-    public function rejectPembayaranPpk(Pengadaan $pengadaan, User $actor, string $alasan): Pengadaan
+    private function rejectPembayaranByTahap(Pengadaan $pengadaan, User $actor, string $tahap, string $alasan): Pengadaan
     {
-        $this->pastikanPpkBerhakAtasPengadaan($pengadaan, $actor);
+        if ($tahap === 'PPK') {
+            $this->pastikanPpkBerhakAtasPengadaan($pengadaan, $actor);
+        }
 
         $alasanBersih = trim($alasan);
         if ($alasanBersih === '') {
@@ -822,14 +720,16 @@ class ApprovalService
             ]);
         }
 
-        return DB::transaction(function () use ($pengadaan, $actor, $alasanBersih, $pembayaran) {
+        $actorLabel = $tahap === 'PPK' ? 'PPK' : 'Bidang 2';
+
+        return DB::transaction(function () use ($pengadaan, $actor, $tahap, $alasanBersih, $pembayaran, $actorLabel) {
             $statusLama = $pengadaan->status;
             $statusBaru = 'pembayaran';
 
             ApprovalPengadaan::updateOrCreate(
                 [
                     'pengadaan_id' => $pengadaan->id,
-                    'tahap' => 'PPK_PEMBAYARAN',
+                    'tahap' => "{$tahap}_PEMBAYARAN",
                     'revisi_ke' => (int) ($pengadaan->revisi_ke ?? 0),
                 ],
                 [
@@ -844,7 +744,7 @@ class ApprovalService
                 ApprovalPembayaran::updateOrCreate(
                     [
                         'pembayaran_id' => $pembayaran->id,
-                        'tahap' => 'PPK',
+                        'tahap' => $tahap,
                         'revisi_ke' => $revPembayaran,
                     ],
                     [
@@ -869,109 +769,55 @@ class ApprovalService
                 'status_lama' => $statusLama,
                 'status_baru' => $statusBaru,
                 'actor_id' => $actor->id,
-                'catatan' => 'PPK menolak tagihan pembayaran: '.$alasanBersih,
+                'catatan' => "{$actorLabel} menolak tagihan pembayaran: {$alasanBersih}",
             ]);
 
-            $ppbjUsers = User::whereHas('Role', fn ($q) => $q->where('nama', 'PPBJ'))->pluck('id');
-            foreach ($ppbjUsers as $ppbjId) {
-                $this->notificationService->send(
-                    user: (int) $ppbjId,
-                    judul: 'Dokumen Pembayaran Ditolak PPK',
-                    pesan: "Dokumen pembayaran pengadaan '{$pengadaan->Permohonan?->judul}' ditolak oleh PPK: {$alasanBersih}",
-                    refType: 'pengadaan',
-                    refId: $pengadaan->id,
-                );
-            }
+            $this->notificationService->sendToRole(
+                roles: 'PPBJ',
+                judul: "Dokumen Pembayaran Ditolak {$actorLabel}",
+                pesan: "Dokumen pembayaran pengadaan '{$pengadaan->Permohonan?->judul}' ditolak oleh {$actorLabel}: {$alasanBersih}",
+                refType: 'pengadaan',
+                refId: $pengadaan->id,
+            );
 
             return $pengadaan;
         });
     }
 
-    /**
-     * Penolakan Dokumen Pembayaran oleh Bidang 2 -> wajib alasan dan mengembalikan status ke revisi PPBJ.
-     *
-     * @throws ValidationException
-     */
-    public function rejectPembayaranBidang2(Pengadaan $pengadaan, User $actor, string $alasan): Pengadaan
-    {
-        $alasanBersih = trim($alasan);
-        if ($alasanBersih === '') {
-            throw ValidationException::withMessages([
-                'alasan' => ['Alasan penolakan dokumen pembayaran wajib diisi.'],
-            ]);
-        }
-
-        $pengadaan->loadMissing('Kontrak.RencanaPembayaran.Pembayaran');
-        $pembayaran = $pengadaan->Kontrak?->RencanaPembayaran?->first()?->Pembayaran;
-        if ($pembayaran && in_array($pembayaran->status, ['perlu_revisi', 'ditolak'], true)) {
-            throw ValidationException::withMessages([
-                'alasan' => ['Dokumen pembayaran sudah dalam status penolakan/revisi.'],
-            ]);
-        }
-
-        return DB::transaction(function () use ($pengadaan, $actor, $alasanBersih, $pembayaran) {
-            $statusLama = $pengadaan->status;
-            $statusBaru = 'pembayaran';
-
-            ApprovalPengadaan::updateOrCreate(
-                [
-                    'pengadaan_id' => $pengadaan->id,
-                    'tahap' => 'BIDANG2_PEMBAYARAN',
-                    'revisi_ke' => (int) ($pengadaan->revisi_ke ?? 0),
-                ],
-                [
-                    'keputusan' => 'ditolak',
-                    'alasan' => $alasanBersih,
-                    'actor_id' => $actor->id,
-                ]
+    private function simpanMemoDokumen(
+        UploadedFile|string|null $memo,
+        User $actor,
+        string $refType,
+        int $refId,
+        string $tipeDokumen,
+        string $folder,
+        string $fallbackFilename
+    ): Dokumen {
+        if ($memo instanceof UploadedFile) {
+            return $this->dokumenService->simpanDokumen(
+                file: $memo,
+                actor: $actor,
+                refType: $refType,
+                refId: $refId,
+                tipeDokumen: $tipeDokumen,
+                folder: $folder,
+                field: 'memo',
             );
+        }
 
-            if ($pembayaran instanceof Pembayaran) {
-                $revPembayaran = (int) ($pembayaran->revisi_ke ?? 0);
-                ApprovalPembayaran::updateOrCreate(
-                    [
-                        'pembayaran_id' => $pembayaran->id,
-                        'tahap' => 'BIDANG2',
-                        'revisi_ke' => $revPembayaran,
-                    ],
-                    [
-                        'keputusan' => 'ditolak',
-                        'alasan' => $alasanBersih,
-                        'actor_id' => $actor->id,
-                    ]
-                );
+        $filename = is_string($memo) && $memo !== '' ? $memo : $fallbackFilename;
 
-                $pembayaran->update([
-                    'status' => 'perlu_revisi',
-                ]);
-            }
-
-            $pengadaan->update([
-                'status' => $statusBaru,
-            ]);
-
-            StatusHistory::create([
-                'ref_type' => 'pengadaan',
-                'ref_id' => $pengadaan->id,
-                'status_lama' => $statusLama,
-                'status_baru' => $statusBaru,
-                'actor_id' => $actor->id,
-                'catatan' => 'Bidang 2 menolak tagihan pembayaran: '.$alasanBersih,
-            ]);
-
-            $ppbjUsers = User::whereHas('Role', fn ($q) => $q->where('nama', 'PPBJ'))->pluck('id');
-            foreach ($ppbjUsers as $ppbjId) {
-                $this->notificationService->send(
-                    user: (int) $ppbjId,
-                    judul: 'Dokumen Pembayaran Ditolak Bidang 2',
-                    pesan: "Dokumen pembayaran pengadaan '{$pengadaan->Permohonan?->judul}' ditolak oleh Bidang 2: {$alasanBersih}",
-                    refType: 'pengadaan',
-                    refId: $pengadaan->id,
-                );
-            }
-
-            return $pengadaan;
-        });
+        return Dokumen::create([
+            'ref_type' => $refType,
+            'ref_id' => $refId,
+            'tipe_dokumen' => $tipeDokumen,
+            'versi' => 1,
+            'nama_asli' => $filename,
+            'nama_hash' => "{$folder}/{$filename}",
+            'mime_type' => 'application/pdf',
+            'ukuran_bytes' => 1250000,
+            'uploaded_by' => $actor->id,
+        ]);
     }
 
     /**

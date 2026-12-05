@@ -47,6 +47,7 @@ import Bidang2RkaklIndex from '../pages/Bidang2/Rkakl/Index';
 import PpbjDashboard from '../pages/Ppbj/Dashboard';
 import PpbjPermohonanIndex from '../pages/Ppbj/Permohonan/Index';
 import PpbjPermohonanShow from '../pages/Ppbj/Permohonan/Show';
+import PpbjNotifikasiIndex from '../pages/Ppbj/Notifikasi/Index';
 
 // PP Pages
 import PpDashboard from '../pages/Pp/Dashboard';
@@ -255,6 +256,7 @@ export const AppRoutes: FC = () => {
           <Route path="/ppbj/permohonan/:id" element={<PpbjPermohonanShow />} />
           <Route path='/ppbj/pengadaan' element={<PpbjPengadaanIndex />} />
           <Route path='/ppbj/pengadaan/:id' element={<PpbjPengadaanShow />} />
+          <Route path="/ppbj/notifikasi" element={<PpbjNotifikasiIndex />} />
         </Route>
 
         {/* PP Routes */}

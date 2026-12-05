@@ -233,4 +233,27 @@ class PengadaanBidang2Test extends TestCase
         $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T/', (string) $res->json('data.active_doc.created_at'));
         $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T/', (string) $res->json('data.history.0.created_at'));
     }
+
+    public function test_bidang2_pengadaan_selesai_dibayar_maps_to_selesai_and_filters_correctly(): void
+    {
+        $bidang2 = $this->getBidang2User();
+        $this->createPengadaan('Pengadaan Selesai Bayar', 'selesai', 50000000, 'SRT-SLS-01');
+        $this->createPengadaan('Pengadaan Masih Proses', 'pembayaran', 25000000, 'SRT-PRS-01');
+
+        $resSelesai = $this->actingAs($bidang2, 'sanctum')
+            ->getJson('/api/v1/bidang-2/pengadaan?status=selesai');
+
+        $resSelesai->assertStatus(200)
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.judul', 'Pengadaan Selesai Bayar')
+            ->assertJsonPath('data.0.status', 'selesai')
+            ->assertJsonPath('data.0.status_label', 'Selesai');
+
+        $resDiproses = $this->actingAs($bidang2, 'sanctum')
+            ->getJson('/api/v1/bidang-2/pengadaan?status=diproses');
+
+        $resDiproses->assertStatus(200)
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.judul', 'Pengadaan Masih Proses');
+    }
 }

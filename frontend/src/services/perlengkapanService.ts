@@ -76,6 +76,33 @@ export const perlengkapanService = {
     );
     return response.data;
   },
+
+  /**
+   * Mengambil blob dokumen dengan content-type eksplisit (inline atau attachment).
+   */
+  async fetchDokumenBlob(
+    downloadUrl: string,
+    disposition: 'inline' | 'attachment' = 'inline',
+    signal?: AbortSignal
+  ): Promise<{ blob: Blob; contentType: string }> {
+    const cleanedUrl = downloadUrl.startsWith('/api')
+      ? downloadUrl.replace(/^\/api/, '')
+      : downloadUrl;
+    const separator = cleanedUrl.includes('?') ? '&' : '?';
+    const finalUrl = `${cleanedUrl}${separator}disposition=${disposition}`;
+
+    const response = await api.get<Blob>(finalUrl, {
+      responseType: 'blob',
+      signal,
+    });
+    const rawContentType = response.headers['content-type'];
+    const contentType =
+      typeof rawContentType === 'string' ? rawContentType : 'application/pdf';
+    return {
+      blob: new Blob([response.data], { type: contentType }),
+      contentType,
+    };
+  },
 };
 
 export default perlengkapanService;

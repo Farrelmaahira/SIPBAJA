@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, type FC, type RefObject } from 'react';
 import { X } from 'lucide-react';
+import { getStatusTheme } from '../atoms/StatusPill';
 
 export interface FilterStatusOption {
   key?: string;
@@ -128,6 +129,7 @@ export const FilterStatusPopover: FC<FilterStatusPopoverProps> = ({
           {options.map((opt) => {
             const optKey = opt.key || opt.value || '';
             const isChecked = tempStatuses.includes(optKey);
+            const theme = getStatusTheme(optKey);
             return (
               <label
                 key={optKey}
@@ -141,11 +143,11 @@ export const FilterStatusPopover: FC<FilterStatusPopoverProps> = ({
                 />
                 <span
                   className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
-                    opt.pillClass || 'bg-slate-100 text-slate-800'
+                    opt.pillClass || `${theme.bg} ${theme.text}`
                   }`}
                 >
                   <span
-                    className={`w-1.5 h-1.5 rounded-full ${opt.dotClass || 'bg-slate-500'}`}
+                    className={`w-1.5 h-1.5 rounded-full ${opt.dotClass || theme.dot}`}
                   />
                   {opt.label}
                 </span>

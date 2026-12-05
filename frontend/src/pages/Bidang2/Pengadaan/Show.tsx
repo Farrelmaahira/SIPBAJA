@@ -15,7 +15,6 @@ export const Bidang2PengadaanShow: FC = () => {
   const [detailData, setDetailData] = useState<any>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [flash, setFlash] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
   const [pembayaranContext, setPembayaranContext] = useState<PpbjPembayaranContext | null>(null);
@@ -71,7 +70,6 @@ export const Bidang2PengadaanShow: FC = () => {
     try {
       const res = await bidang2Service.approvePembayaran(id, memo, catatan);
       const msg = res.message || 'Persetujuan pembayaran berhasil dikirim.';
-      setSuccessMessage(msg);
       setFlash({ type: 'success', message: msg });
       fetchPembayaranContext();
       fetchDetail();
@@ -90,7 +88,6 @@ export const Bidang2PengadaanShow: FC = () => {
     try {
       const res = await bidang2Service.rejectPembayaran(id, alasan);
       const msg = res.message || 'Penolakan pembayaran berhasil dikirim.';
-      setSuccessMessage(msg);
       setFlash({ type: 'success', message: msg });
       fetchPembayaranContext();
       fetchDetail();
@@ -148,8 +145,6 @@ export const Bidang2PengadaanShow: FC = () => {
         isLoading={isLoading}
         isLoadingPembayaran={isLoadingPembayaran}
         errorMessage={errorMessage}
-        successMessage={successMessage}
-        onCloseSuccess={() => setSuccessMessage(null)}
         onCloseError={() => setErrorMessage(null)}
         isViewingDocId={isViewingDocId}
         isDownloadingDocId={isDownloadingDocId}

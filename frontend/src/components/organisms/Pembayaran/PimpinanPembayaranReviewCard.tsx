@@ -53,7 +53,6 @@ export const PimpinanPembayaranReviewCard: FC<PimpinanPembayaranReviewCardProps>
   const [isApproveModalOpen, setIsApproveModalOpen] = useState<boolean>(false);
   const [isRejectModalOpen, setIsRejectModalOpen] = useState<boolean>(false);
   const [memoFile, setMemoFile] = useState<File | null>(null);
-  const [catatanApprove, setCatatanApprove] = useState<string>('');
   const [alasanReject, setAlasanReject] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -146,10 +145,9 @@ export const PimpinanPembayaranReviewCard: FC<PimpinanPembayaranReviewCardProps>
     setActionError(null);
     setIsSubmitting(true);
     try {
-      await onApprove(memoFile, catatanApprove);
+      await onApprove(memoFile);
       setIsApproveModalOpen(false);
       setMemoFile(null);
-      setCatatanApprove('');
     } catch (err: any) {
       setActionError(err?.response?.data?.message || 'Gagal menyetujui pembayaran.');
     } finally {
@@ -572,19 +570,6 @@ export const PimpinanPembayaranReviewCard: FC<PimpinanPembayaranReviewCardProps>
                     setMemoFile(f);
                   }}
                   className="w-full text-xs text-[#5F6F6A] file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#EAF6F1] file:text-[#0E7C5A] hover:file:bg-[#D5EFE5] file:cursor-pointer"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-[#14201C] mb-1.5">
-                  Catatan Persetujuan (Opsional)
-                </label>
-                <textarea
-                  rows={3}
-                  value={catatanApprove}
-                  onChange={(e) => setCatatanApprove(e.target.value)}
-                  placeholder="Masukkan catatan pendukung persetujuan jika ada..."
-                  className="w-full rounded-xl border border-[#D0DCD7] p-3 text-xs text-[#14201C] focus:outline-none focus:ring-2 focus:ring-[#0E7C5A]"
                 />
               </div>
 

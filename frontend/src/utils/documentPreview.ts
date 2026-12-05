@@ -59,8 +59,9 @@ export const openDocumentPreviewInNewTab = (options: DocumentPreviewOptions): vo
  * Unduh dokumen langsung menggunakan Axios (dengan Bearer token)
  */
 export const downloadDocumentFile = async (url: string, filename: string): Promise<void> => {
+  const cleanedUrl = url.startsWith('/api/') ? url.replace(/^\/api/, '') : url;
   try {
-    const res = await api.get(url, { responseType: 'blob' });
+    const res = await api.get(cleanedUrl, { responseType: 'blob' });
     const rawType = res.headers['content-type'];
     const contentType = typeof rawType === 'string' ? rawType : 'application/octet-stream';
     const blob = new Blob([res.data], { type: contentType });

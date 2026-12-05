@@ -34,7 +34,7 @@ class SimpanPenerimaanBarangRequest extends FormRequest
     }
 
     /**
-     * Konfigurasi validator untuk memastikan minimal 1 dokumen barang/jasa ada (baik berkas baru maupun yang dipertahankan).
+     * Konfigurasi validator untuk memastikan minimal 1 dokumen barang/jasa dan minimal 1 foto dokumentasi ada.
      */
     public function withValidator($validator): void
     {
@@ -44,6 +44,13 @@ class SimpanPenerimaanBarangRequest extends FormRequest
 
             if (! $hasNewFiles && ! $hasRetained) {
                 $validator->errors()->add('dokumen_barang', 'Minimal 1 dokumen barang/jasa (BAST) wajib dilampirkan.');
+            }
+
+            $hasNewPhotos = $this->hasFile('dokumentasi_foto') && ! empty($this->file('dokumentasi_foto'));
+            $hasRetainedPhotos = ! empty($this->input('retained_foto_ids', []));
+
+            if (! $hasNewPhotos && ! $hasRetainedPhotos) {
+                $validator->errors()->add('dokumentasi_foto', 'Minimal 1 foto dokumentasi penerimaan barang wajib dilampirkan.');
             }
         });
     }

@@ -269,7 +269,7 @@ class KeuanganApiTest extends TestCase
         $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T/', (string) $data['tanggal_pengajuan']);
         $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T/', (string) $data['tanggal_pengingat']);
         $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T/', (string) $data['informasi_pengadaan']['tanggal_pengajuan']);
-        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T/', (string) $data['tracking_proses']['timeline'][0]['waktu']);
+        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T/', (string) $data['tracking_proses']['timeline'][0]['tanggal']);
     }
 
     public function test_store_bukti_bayar_returns_404_for_missing_pengadaan(): void
@@ -293,15 +293,22 @@ class KeuanganApiTest extends TestCase
     {
         Mail::fake();
         Storage::fake('local');
-        $pengadaan = $this->createPengadaanWithKontrak(['nominal_kontrak' => null]);
+        $pengadaan = $this->createPengadaanWithKontrak([
+            'nominal_kontrak' => null,
+            'with_pembayaran' => true,
+            'pembayaran_status' => 'menunggu_keuangan',
+        ]);
+
+        $today = now()->toDateString();
+        $yesterday = now()->subDay()->toDateString();
 
         $file1 = UploadedFile::fake()->create('Bukti_Transfer_001.jpg', 240, 'image/jpeg');
         $file2 = UploadedFile::fake()->create('Bukti_Transfer_002.png', 180, 'image/png');
 
         $response = $this->actingAs($this->keuanganUser(), 'sanctum')
             ->postJson("/api/v1/keuangan/pengadaan/{$pengadaan->id}/bukti-bayar", [
-                'tanggal_pembayaran' => '2027-03-18',
-                'tanggal_pembayaran_list' => ['2027-03-17', '2027-03-18'],
+                'tanggal_pembayaran' => $today,
+                'tanggal_pembayaran_list' => [$yesterday, $today],
                 'bukti_bayar' => [$file1, $file2],
             ]);
 
@@ -387,13 +394,20 @@ class KeuanganApiTest extends TestCase
     public function test_keuangan_can_edit_existing_bukti_pembayaran(): void
     {
         Storage::fake('local');
-        $pengadaan = $this->createPengadaanWithKontrak();
+        $pengadaan = $this->createPengadaanWithKontrak([
+            'with_pembayaran' => true,
+            'pembayaran_status' => 'menunggu_keuangan',
+        ]);
+
+        $tglAwal = now()->subDays(3)->toDateString();
+        $tglEdit1 = now()->subDays(2)->toDateString();
+        $tglEdit2 = now()->toDateString();
 
         $file1 = UploadedFile::fake()->create('Bukti_Lama.jpg', 150, 'image/jpeg');
 
         $this->actingAs($this->keuanganUser(), 'sanctum')
             ->postJson("/api/v1/keuangan/pengadaan/{$pengadaan->id}/bukti-bayar", [
-                'tanggal_pembayaran' => '2027-04-01',
+                'tanggal_pembayaran' => $tglAwal,
                 'bukti_bayar' => [$file1],
             ])
             ->assertStatus(201);
@@ -403,22 +417,22 @@ class KeuanganApiTest extends TestCase
             ->json('data');
 
         $existingDoc = $detailBefore['pembayaran']['dokumen_bukti_bayar'][0];
-        $this->assertStringStartsWith('2027-04-01T', $existingDoc['tanggal_pembayaran']);
+        $this->assertStringStartsWith($tglAwal.'T', $existingDoc['tanggal_pembayaran']);
 
         $file2 = UploadedFile::fake()->create('Bukti_Tambahan.pdf', 120, 'application/pdf');
 
         $editRes = $this->actingAs($this->keuanganUser(), 'sanctum')
             ->postJson("/api/v1/keuangan/pengadaan/{$pengadaan->id}/bukti-bayar", [
                 'is_edit' => true,
-                'tanggal_pembayaran' => '2027-04-05',
+                'tanggal_pembayaran' => $tglEdit2,
                 'existing_items' => [
                     [
                         'id' => $existingDoc['id'],
-                        'tanggal_pembayaran' => '2027-04-02',
+                        'tanggal_pembayaran' => $tglEdit1,
                     ],
                 ],
                 'bukti_bayar' => [$file2],
-                'tanggal_pembayaran_list' => ['2027-04-05'],
+                'tanggal_pembayaran_list' => [$tglEdit2],
             ]);
 
         $editRes->assertStatus(201)
@@ -430,7 +444,7 @@ class KeuanganApiTest extends TestCase
 
         $docs = $detailAfter['pembayaran']['dokumen_bukti_bayar'];
         $this->assertCount(2, $docs);
-        $this->assertStringStartsWith('2027-04-02T', $docs[0]['tanggal_pembayaran']);
-        $this->assertStringStartsWith('2027-04-05T', $docs[1]['tanggal_pembayaran']);
+        $this->assertStringStartsWith($tglEdit1.'T', $docs[0]['tanggal_pembayaran']);
+        $this->assertStringStartsWith($tglEdit2.'T', $docs[1]['tanggal_pembayaran']);
     }
 }

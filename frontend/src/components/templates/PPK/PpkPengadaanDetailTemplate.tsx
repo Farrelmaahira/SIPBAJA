@@ -451,7 +451,7 @@ export const PpkPengadaanDetailTemplate: FC<PpkPengadaanDetailTemplateProps> = (
                     className="py-2.5 px-4 rounded-xl border border-[#FECDCA] bg-[#FEE4E2]/70 hover:bg-[#FEE4E2] text-xs font-bold text-[#D92D20] disabled:opacity-50 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <XCircle className="w-4 h-4 shrink-0" />
-                    <span>Revisi Dokumen</span>
+                    <span>Tolak Dokumen Pengadaan</span>
                   </button>
                   <button
                     type="button"
@@ -460,7 +460,7 @@ export const PpkPengadaanDetailTemplate: FC<PpkPengadaanDetailTemplateProps> = (
                     className="py-2.5 px-4 rounded-xl bg-[#0E7C5A] hover:bg-[#0A5C43] text-xs font-bold text-white disabled:opacity-50 transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
                   >
                     <CheckCircle2 className="w-4 h-4 shrink-0" />
-                    <span>Konfirmasi Otorisasi</span>
+                    <span>Setujui Dokumen Pengadaan</span>
                   </button>
                 </div>
               </div>

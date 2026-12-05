@@ -119,33 +119,12 @@ class PengajuanBidang2Controller extends Controller
         $statuses = $request->query('statuses');
         $perPage = $this->resolvePerPage($request);
 
-        $query = Pengadaan::with(['Permohonan.unit', 'Jenis', 'Metode', 'Level', 'Kontrak']);
-
-        if (is_array($statuses) && $statuses !== []) {
-            RoleStatusMapper::applyPengadaanFilter($query, 'Bidang 2', $statuses);
-        } elseif (is_string($status) && $status !== '' && $status !== 'semua') {
-            RoleStatusMapper::applyPengadaanFilter($query, 'Bidang 2', explode(',', $status));
-        }
-
-        if ($search !== '') {
-            $query->where(function ($q) use ($search) {
-                if (preg_match('/^PGD-(\d+)$/i', $search, $matches)) {
-                    $q->orWhere('id', (int) $matches[1]);
-                } elseif (is_numeric($search)) {
-                    $q->orWhere('id', (int) $search);
-                }
-
-                $q->orWhereHas('Permohonan', function ($pq) use ($search) {
-                    $pq->whereLike('nomor_surat', "%{$search}%", caseSensitive: false)
-                        ->orWhereLike('judul', "%{$search}%", caseSensitive: false)
-                        ->orWhereHas('Unit', function ($uq) use ($search) {
-                            $uq->whereLike('nama', "%{$search}%", caseSensitive: false);
-                        });
-                });
-            });
-        }
-
-        $paginator = $query->orderBy('id', 'desc')->paginate($perPage)->withQueryString();
+        $paginator = $this->bidang2Service->getPengadaanList(
+            search: $search,
+            status: $status,
+            statuses: is_array($statuses) ? $statuses : null,
+            perPage: $perPage,
+        );
 
         return $this->paginatedResponse(
             $paginator,

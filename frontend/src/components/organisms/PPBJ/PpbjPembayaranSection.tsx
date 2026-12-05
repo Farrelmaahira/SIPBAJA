@@ -15,6 +15,7 @@ import {
 import type { PpbjPembayaranContext, PpbjDokumenItem } from '@/types/ppbj';
 import type { DokumenItem } from '@/types/dokumen';
 import { DokumenListCard } from '@/components/organisms/DokumenListCard';
+import { MoneyInput } from '@/components/molecules/MoneyInput';
 import { formatRupiah, formatTanggalIndo } from '@/utils/formatters';
 
 export interface PpbjPembayaranSectionProps {
@@ -23,6 +24,7 @@ export interface PpbjPembayaranSectionProps {
   isLoading: boolean;
   onUploadTagihan: (file: File, nominal?: number, catatan?: string) => Promise<void>;
   onUploadLegalitas: (file: File) => Promise<void>;
+  onForwardToKeuangan?: () => Promise<void>;
   onViewDokumen: (doc: PpbjDokumenItem) => void;
   onDownloadDokumen?: (doc: PpbjDokumenItem) => void;
   previewBlobUrl?: string | null;
@@ -35,6 +37,7 @@ export const PpbjPembayaranSection: FC<PpbjPembayaranSectionProps> = ({
   isLoading,
   onUploadTagihan,
   onUploadLegalitas,
+  onForwardToKeuangan,
   onViewDokumen,
   onDownloadDokumen,
   previewBlobUrl,
@@ -42,12 +45,13 @@ export const PpbjPembayaranSection: FC<PpbjPembayaranSectionProps> = ({
   isLoadingPreview,
 }) => {
   const [tagihanFile, setTagihanFile] = useState<File | null>(null);
-  const [nominalTagihan, setNominalTagihan] = useState<string>('');
+  const [nominalTagihan, setNominalTagihan] = useState<number | ''>('');
   const [catatanTagihan, setCatatanTagihan] = useState<string>('');
   const [isUploadingTagihan, setIsUploadingTagihan] = useState<boolean>(false);
 
   const [legalitasFile, setLegalitasFile] = useState<File | null>(null);
   const [isUploadingLegalitas, setIsUploadingLegalitas] = useState<boolean>(false);
+  const [isForwardingToKeuangan, setIsForwardingToKeuangan] = useState<boolean>(false);
 
   const [selectedImage, setSelectedImage] = useState<PpbjDokumenItem | null>(null);
   const [isFotoDrawerOpen, setIsFotoDrawerOpen] = useState<boolean>(false);
@@ -70,6 +74,8 @@ export const PpbjPembayaranSection: FC<PpbjPembayaranSectionProps> = ({
     approvals,
     can_upload_tagihan,
     can_upload_legalitas,
+    can_forward_to_keuangan,
+    is_forwarded_to_keuangan,
     dokumen_legalitas,
     is_locked,
   } = context;
@@ -83,9 +89,10 @@ export const PpbjPembayaranSection: FC<PpbjPembayaranSectionProps> = ({
     if (!tagihanFile) return;
     setIsUploadingTagihan(true);
     try {
-      const numNominal = nominalTagihan ? parseFloat(nominalTagihan) : undefined;
+      const numNominal = typeof nominalTagihan === 'number' ? nominalTagihan : undefined;
       await onUploadTagihan(tagihanFile, numNominal, catatanTagihan);
       setTagihanFile(null);
+      setNominalTagihan('');
       setCatatanTagihan('');
     } finally {
       setIsUploadingTagihan(false);
@@ -263,6 +270,110 @@ export const PpbjPembayaranSection: FC<PpbjPembayaranSectionProps> = ({
         )}
       </section>
 
+      {/* 3. KARTU DOKUMEN LEGALITAS VENDOR (FR-43, FR-44, FR-45 - Opsional) */}
+      <section className="bg-white rounded-3xl p-6 border border-[#E4EBE8] shadow-[0_4px_24px_rgba(13,51,38,0.04)]">
+        <div className="pb-4 mb-5 border-b border-[#F0F4F2] flex items-center justify-between flex-wrap gap-2">
+          <div>
+            <h2 className="text-base font-bold text-[#14201C]">
+              Dokumen Legalitas Rekanan Vendor (Opsional)
+            </h2>
+            <p className="text-xs text-[#5F6F6A] mt-0.5">
+              Kelengkapan berkas legalitas rekanan (SIUP, NIB, NPWP, Akta) bersifat opsional untuk pencairan dana oleh Keuangan
+            </p>
+          </div>
+          {can_upload_legalitas ? (
+            <span className="px-3 py-1 rounded-full text-xs font-semibold bg-[#E4F6EC] text-[#0B7A4E] border border-[#BDE8D1]">
+              Akses Upload Terbuka
+            </span>
+          ) : (
+            <span className="px-3 py-1 rounded-full text-xs font-semibold bg-[#F4F7F5] text-[#8A9A95] border border-[#E4EBE8] flex items-center gap-1.5">
+              <Lock className="w-3 h-3" />
+              Terkunci
+            </span>
+          )}
+        </div>
+
+        {/* Existing Dokumen Legalitas */}
+        {dokumen_legalitas && (
+          <div className="mb-5 p-4 rounded-2xl bg-[#F8FAF9] border border-[#E4EBE8]">
+            <div className="flex items-center justify-between flex-wrap gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-[#EBF7F2] text-[#0E7C5A] flex items-center justify-center">
+                  <FileText className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="text-xs font-bold text-[#14201C]">{dokumen_legalitas.nama_asli}</p>
+                  <p className="text-[11px] text-[#5F6F6A]">
+                    {(dokumen_legalitas.ukuran_bytes / 1024).toFixed(0)} KB · Berkas Bundel Legalitas Vendor
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => onViewDokumen(dokumen_legalitas)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-[#E4EBE8] text-xs font-bold text-[#0E7C5A] hover:bg-[#F4F7F5] transition-colors cursor-pointer shadow-xs"
+              >
+                <ExternalLink className="w-4 h-4" />
+                Pratinjau Legalitas Vendor
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Upload form or Locked Message */}
+        {can_upload_legalitas ? (
+          <form onSubmit={handleLegalitasSubmit} className="space-y-4">
+            <div>
+              <label className="block text-xs font-bold text-[#14201C] mb-1.5">
+                Pilih Berkas Bundel Legalitas Vendor (PDF maks 10MB, Opsional)
+              </label>
+              <input
+                type="file"
+                accept=".pdf,application/pdf"
+                onChange={(e: ChangeEvent<HTMLInputElement>) => {
+                  if (e.target.files && e.target.files[0]) {
+                    setLegalitasFile(e.target.files[0]);
+                  }
+                }}
+                className="w-full px-3 py-2 text-xs text-[#5F6F6A] file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#EBF7F2] file:text-[#0E7C5A] file:cursor-pointer border border-[#E4EBE8] rounded-xl bg-white"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={isUploadingLegalitas || !legalitasFile}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0E7C5A] hover:bg-[#0B6549] text-white text-xs font-bold transition-all disabled:opacity-50 cursor-pointer shadow-xs"
+            >
+              {isUploadingLegalitas ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Mengunggah Legalitas...
+                </>
+              ) : dokumen_legalitas ? (
+                <>
+                  <RefreshCw className="w-4 h-4" />
+                  Perbarui Dokumen Legalitas Vendor (Re-upload)
+                </>
+              ) : (
+                <>
+                  <Upload className="w-4 h-4" />
+                  Unggah Dokumen Legalitas Vendor
+                </>
+              )}
+            </button>
+          </form>
+        ) : (
+          <div className="p-4 rounded-2xl bg-[#F8FAF9] border border-[#E4EBE8] flex items-center gap-3 text-xs text-[#5F6F6A]">
+            <Lock className="w-4 h-4 text-[#8A9A95] shrink-0" />
+            <span>
+              {is_locked
+                ? 'Dokumen legalitas vendor terkunci karena bagian Keuangan telah mencairkan dana / mengunggah bukti bayar.'
+                : 'Form upload legalitas vendor hanya dapat diakses setelah kedua peninjau (PPK dan Bidang 2) menerbitkan Memo Persetujuan Pembayaran.'}
+            </span>
+          </div>
+        )}
+      </section>
+
       {/* 2. KARTU DOKUMEN TAGIHAN & STATUS DUAL APPROVAL (FR-41, FR-42) */}
       <section className="bg-white rounded-3xl p-6 border border-[#E4EBE8] shadow-[0_4px_24px_rgba(13,51,38,0.04)]">
         <div className="pb-4 mb-5 border-b border-[#F0F4F2] flex items-center justify-between flex-wrap gap-2">
@@ -384,15 +495,15 @@ export const PpbjPembayaranSection: FC<PpbjPembayaranSectionProps> = ({
           <form onSubmit={handleTagihanSubmit} className="space-y-4 pt-2">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-[#14201C] mb-1.5">
+                <label htmlFor="nominal_tagihan" className="block text-xs font-bold text-[#14201C] mb-1.5">
                   Nominal Tagihan (Opsional)
                 </label>
-                <input
-                  type="number"
+                <MoneyInput
+                  id="nominal_tagihan"
+                  name="nominal_tagihan"
                   value={nominalTagihan}
-                  onChange={(e) => setNominalTagihan(e.target.value)}
-                  placeholder="Contoh: 50000000 (biarkan kosong jika sesuai kontrak)"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E4EBE8] text-xs text-[#14201C] focus:ring-2 focus:ring-[#0E7C5A] outline-none"
+                  onChange={setNominalTagihan}
+                  placeholder="Contoh: 50.000.000 (kosongkan jika sesuai kontrak)"
                 />
               </div>
               <div>
@@ -461,108 +572,44 @@ export const PpbjPembayaranSection: FC<PpbjPembayaranSectionProps> = ({
             </span>
           </div>
         )}
-      </section>
 
-      {/* 3. KARTU DOKUMEN LEGALITAS VENDOR (FR-43, FR-44, FR-45 - Opsional) */}
-      <section className="bg-white rounded-3xl p-6 border border-[#E4EBE8] shadow-[0_4px_24px_rgba(13,51,38,0.04)]">
-        <div className="pb-4 mb-5 border-b border-[#F0F4F2] flex items-center justify-between flex-wrap gap-2">
-          <div>
-            <h2 className="text-base font-bold text-[#14201C]">
-              Dokumen Legalitas Rekanan Vendor (Opsional)
-            </h2>
-            <p className="text-xs text-[#5F6F6A] mt-0.5">
-              Kelengkapan berkas legalitas rekanan (SIUP, NIB, NPWP, Akta) bersifat opsional untuk pencairan dana oleh Keuangan
-            </p>
-          </div>
-          {can_upload_legalitas ? (
-            <span className="px-3 py-1 rounded-full text-xs font-semibold bg-[#E4F6EC] text-[#0B7A4E] border border-[#BDE8D1]">
-              Akses Upload Terbuka
-            </span>
-          ) : (
-            <span className="px-3 py-1 rounded-full text-xs font-semibold bg-[#F4F7F5] text-[#8A9A95] border border-[#E4EBE8] flex items-center gap-1.5">
-              <Lock className="w-3 h-3" />
-              Terkunci
-            </span>
-          )}
-        </div>
-
-        {/* Existing Dokumen Legalitas */}
-        {dokumen_legalitas && (
-          <div className="mb-5 p-4 rounded-2xl bg-[#F8FAF9] border border-[#E4EBE8]">
-            <div className="flex items-center justify-between flex-wrap gap-3">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[#EBF7F2] text-[#0E7C5A] flex items-center justify-center">
-                  <FileText className="w-5 h-5" />
-                </div>
-                <div>
-                  <p className="text-xs font-bold text-[#14201C]">{dokumen_legalitas.nama_asli}</p>
-                  <p className="text-[11px] text-[#5F6F6A]">
-                    {(dokumen_legalitas.ukuran_bytes / 1024).toFixed(0)} KB · Berkas Bundel Legalitas Vendor
-                  </p>
-                </div>
+        {(can_forward_to_keuangan || is_forwarded_to_keuangan) && (
+          <div className="mt-4 pt-4 border-t border-[#F0F4F2] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            {is_forwarded_to_keuangan ? (
+              <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#E4F6EC] text-[#0B7A4E] border border-[#BDE8D1] text-xs font-bold">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>Pembayaran Sudah Diteruskan ke Bagian Keuangan</span>
               </div>
-              <button
-                type="button"
-                onClick={() => onViewDokumen(dokumen_legalitas)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-[#E4EBE8] text-xs font-bold text-[#0E7C5A] hover:bg-[#F4F7F5] transition-colors cursor-pointer shadow-xs"
-              >
-                <ExternalLink className="w-4 h-4" />
-                Pratinjau Legalitas Vendor
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Upload form or Locked Message */}
-        {can_upload_legalitas ? (
-          <form onSubmit={handleLegalitasSubmit} className="space-y-4">
-            <div>
-              <label className="block text-xs font-bold text-[#14201C] mb-1.5">
-                Pilih Berkas Bundel Legalitas Vendor (PDF maks 10MB, Opsional)
-              </label>
-              <input
-                type="file"
-                accept=".pdf,application/pdf"
-                onChange={(e: ChangeEvent<HTMLInputElement>) => {
-                  if (e.target.files && e.target.files[0]) {
-                    setLegalitasFile(e.target.files[0]);
-                  }
-                }}
-                className="w-full px-3 py-2 text-xs text-[#5F6F6A] file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#EBF7F2] file:text-[#0E7C5A] file:cursor-pointer border border-[#E4EBE8] rounded-xl bg-white"
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={isUploadingLegalitas || !legalitasFile}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0E7C5A] hover:bg-[#0B6549] text-white text-xs font-bold transition-all disabled:opacity-50 cursor-pointer shadow-xs"
-            >
-              {isUploadingLegalitas ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Mengunggah Legalitas...
-                </>
-              ) : dokumen_legalitas ? (
-                <>
-                  <RefreshCw className="w-4 h-4" />
-                  Perbarui Dokumen Legalitas Vendor (Re-upload)
-                </>
-              ) : (
-                <>
-                  <Upload className="w-4 h-4" />
-                  Unggah Dokumen Legalitas Vendor
-                </>
-              )}
-            </button>
-          </form>
-        ) : (
-          <div className="p-4 rounded-2xl bg-[#F8FAF9] border border-[#E4EBE8] flex items-center gap-3 text-xs text-[#5F6F6A]">
-            <Lock className="w-4 h-4 text-[#8A9A95] shrink-0" />
-            <span>
-              {is_locked
-                ? 'Dokumen legalitas vendor terkunci karena bagian Keuangan telah mencairkan dana / mengunggah bukti bayar.'
-                : 'Form upload legalitas vendor hanya dapat diakses setelah kedua peninjau (PPK dan Bidang 2) menerbitkan Memo Persetujuan Pembayaran.'}
-            </span>
+            ) : (
+              <>
+                <p className="text-xs text-[#5F6F6A]">
+                  Persetujuan PPK dan Bidang 2 sudah lengkap. Silakan lanjutkan pembayaran ke bagian Keuangan.
+                </p>
+                <button
+                  type="button"
+                  disabled={isForwardingToKeuangan}
+                  onClick={async () => {
+                    if (!onForwardToKeuangan) return;
+                    setIsForwardingToKeuangan(true);
+                    try {
+                      await onForwardToKeuangan();
+                    } finally {
+                      setIsForwardingToKeuangan(false);
+                    }
+                  }}
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#0E7C5A] hover:bg-[#0B6549] text-white text-xs font-bold transition-all disabled:opacity-50 cursor-pointer shadow-xs shrink-0"
+                >
+                  {isForwardingToKeuangan ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Meneruskan...</span>
+                    </>
+                  ) : (
+                    <span>Lanjutkan Pembayaran ke Keuangan</span>
+                  )}
+                </button>
+              </>
+            )}
           </div>
         )}
       </section>

@@ -24,16 +24,17 @@ export interface KeuanganDashboardData {
 export type KeuanganPengadaanListResponse = PaginatedApiResponse<KeuanganPengadaanItem>;
 
 export interface KeuanganTrackingStep {
-  id: string;
+  key: string;
   label: string;
-  status: 'selesai' | 'current' | 'pending';
-  sublabel?: string;
-  icon?: string;
+  status: 'selesai' | 'sedang_berlangsung' | 'belum_dimulai';
 }
 
 export interface KeuanganTimelineItem {
-  waktu: string | null;
-  deskripsi: string;
+  id?: number | string;
+  tanggal: string;
+  keterangan: string;
+  actor_nama?: string;
+  aktif?: boolean;
 }
 
 export interface KeuanganDokumenItem {
@@ -105,6 +106,7 @@ export interface KeuanganPembayaranDetail {
   status: string;
   status_label?: string;
   tanggal_pembayaran?: string | null;
+  can_input_pembayaran?: boolean;
   dokumen_bukti_bayar?: KeuanganBuktiBayarItem[];
 }
 
