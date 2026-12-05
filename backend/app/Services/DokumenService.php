@@ -201,6 +201,7 @@ class DokumenService
             ] : null,
             'tahun_anggaran' => $doc->ref_id > 1900 ? (string) $doc->ref_id : '2026',
             'download_url' => "{$downloadPrefix}/{$doc->id}",
+            'view_url' => "{$downloadPrefix}/{$doc->id}?disposition=inline",
             'created_at' => $doc->created_at?->toIso8601String(),
             'updated_at' => $doc->updated_at?->toIso8601String(),
         ];
@@ -521,6 +522,8 @@ class DokumenService
             $dokumenModel->nama_hash,
             $dokumenModel->ref_type === 'penerimaan_barang' ? "dokumen/penerimaan/{$dokumenModel->nama_hash}" : null,
             $dokumenModel->ref_type === 'kontrak' ? "dokumen/kontrak/{$dokumenModel->nama_hash}" : null,
+            "docs/{$namaHash}",
+            "dokumen/pembayaran/{$namaHash}",
             "dokumen/penerimaan/{$namaHash}",
             "dokumen/pembayaran/tagihan/{$namaHash}",
             "dokumen/pembayaran/legalitas/{$namaHash}",
