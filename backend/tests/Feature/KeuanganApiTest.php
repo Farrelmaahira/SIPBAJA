@@ -269,7 +269,7 @@ class KeuanganApiTest extends TestCase
         $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T/', (string) $data['tanggal_pengajuan']);
         $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T/', (string) $data['tanggal_pengingat']);
         $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T/', (string) $data['informasi_pengadaan']['tanggal_pengajuan']);
-        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T/', (string) $data['tracking_proses']['timeline'][0]['waktu']);
+        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T/', (string) $data['tracking_proses']['timeline'][0]['tanggal']);
     }
 
     public function test_store_bukti_bayar_returns_404_for_missing_pengadaan(): void

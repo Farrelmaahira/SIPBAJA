@@ -3,10 +3,7 @@ import { ArrowLeft, Info, Loader2, CheckCircle2, Edit3 } from 'lucide-react';
 import AppLayout, { type AppTopbarUser } from '../General/AppLayout';
 import StatusPill from '../../atoms/StatusPill';
 import HeroBanner from '../../organisms/HeroBanner';
-import TrackingPengadaanCard, {
-  type TrackingStepItem,
-  type TrackingTimelineEvent,
-} from '../../organisms/TrackingPengadaanCard';
+import TrackingPengadaanCard from '../../organisms/TrackingPengadaanCard';
 import DocumentPreviewModal from '../../organisms/DocumentPreviewModal';
 import KonfirmasiPenerimaanModal from '../../organisms/Perlengkapan/KonfirmasiPenerimaanModal';
 import PerlengkapanInformasiCard from '../../organisms/Perlengkapan/PerlengkapanInformasiCard';
@@ -122,36 +119,6 @@ export const PerlengkapanPengadaanShowTemplate: FC<PerlengkapanPengadaanShowTemp
     );
   }
 
-  const trackingStepper: TrackingStepItem[] = (detail?.tracking?.stepper || [
-    { key: 'permohonan', label: 'Permohonan', status: 'selesai' },
-    { key: 'pengadaan', label: 'Pengadaan', status: 'selesai' },
-    { key: 'pembelian_barang', label: 'Pembelian Barang', status: 'selesai' },
-    { key: 'penerimaan_barang', label: 'Penerimaan Barang', status: isSelesai ? 'selesai' : 'sedang_diproses' },
-    { key: 'selesai', label: 'Selesai', status: isSelesai ? 'selesai' : 'belum_dimulai' },
-  ]).map((step) => {
-    const isStepSelesai =
-      step.status === 'selesai' ||
-      (isSelesai && (step.key === 'penerimaan_barang' || step.key === 'selesai'));
-    return {
-      key: step.key,
-      label: step.label,
-      status: isStepSelesai
-        ? 'selesai'
-        : step.status === 'sedang_diproses'
-        ? 'sedang_berlangsung'
-        : 'belum_dimulai',
-    };
-  });
-
-  const trackingTimeline: TrackingTimelineEvent[] = (detail?.tracking?.timeline || []).map(
-    (t, idx) => ({
-      id: idx,
-      tanggal: t.tanggal,
-      keterangan: t.keterangan,
-      aktif: t.aktif,
-    })
-  );
-
   return (
     <AppLayout
       activeRoute="pengadaan"
@@ -191,8 +158,8 @@ export const PerlengkapanPengadaanShowTemplate: FC<PerlengkapanPengadaanShowTemp
           nominal={detail?.nominal_kontrak ?? detail?.nominal}
           statusPengadaan={detail?.status || (isSelesai ? 'barang_diterima' : 'berjalan')}
           statusLabel={detail?.status_label || (isSelesai ? 'Selesai' : 'Sedang Diproses')}
-          stepper={trackingStepper}
-          timeline={trackingTimeline}
+          stepper={detail?.tracking?.stepper}
+          timeline={detail?.tracking?.timeline}
         />
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">

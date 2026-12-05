@@ -431,41 +431,6 @@ class KeuanganService
             ],
         ] : [];
 
-        $tracking = $this->pengadaanService->buildTrackingData($dbItem);
-        $iconMap = [
-            'permohonan' => 'check',
-            'pengadaan' => 'file',
-            'pembelian_barang' => 'cart',
-            'penerimaan_barang' => 'package',
-            'selesai' => 'target',
-        ];
-        $idMap = [
-            'pembelian_barang' => 'pembelian',
-            'penerimaan_barang' => 'penerimaan',
-        ];
-
-        $stepper = array_map(function (array $step) use ($iconMap, $idMap, $isSelesai): array {
-            $item = [
-                'id' => $idMap[$step['key']] ?? $step['key'],
-                'label' => $step['label'],
-                'status' => $step['status'] === 'selesai'
-                    ? 'selesai'
-                    : ($step['status'] === 'sedang_berlangsung' ? 'current' : 'pending'),
-                'icon' => $iconMap[$step['key']] ?? 'file',
-            ];
-
-            if ($step['key'] === 'selesai') {
-                $item['sublabel'] = $isSelesai ? 'Pembayaran Selesai' : 'Menunggu bukti pembayaran';
-            }
-
-            return $item;
-        }, $tracking['stepper']);
-
-        $timeline = array_map(fn (array $ev): array => [
-            'waktu' => $ev['tanggal'],
-            'deskripsi' => $ev['keterangan'],
-        ], $tracking['timeline']);
-
         // Data Bukti Bayar jika sudah selesai
         $existingBuktiDocs = [];
         if ($pembayaran) {
@@ -510,10 +475,7 @@ class KeuanganService
                 'status_pengadaan' => $isSelesai ? 'selesai' : 'menunggu_input',
                 'status_label' => $isSelesai ? 'Selesai' : 'Menunggu Input',
             ],
-            'tracking_proses' => [
-                'stepper' => $stepper,
-                'timeline' => $timeline,
-            ],
+            'tracking_proses' => $this->pengadaanService->buildTrackingData($dbItem),
             'dokumen_diterima' => $listDokumen,
             'dokumen_kategori' => $dokumenKategori,
             'jenis_mak' => $jenisMakCards,

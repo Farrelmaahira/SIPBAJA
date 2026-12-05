@@ -228,13 +228,6 @@ class PerlengkapanService
             ];
         }
 
-        $tracking = $this->pengadaanService->buildTrackingData($dbItem);
-        $stepper = array_map(fn (array $step): array => [
-            'key' => $step['key'],
-            'label' => $step['label'],
-            'status' => $step['status'] === 'sedang_berlangsung' ? 'sedang_diproses' : $step['status'],
-        ], $tracking['stepper']);
-
         $nominalFix = $this->resolveNilaiRiil($dbItem);
 
         return [
@@ -252,10 +245,7 @@ class PerlengkapanService
                 'nama' => $dbItem->Kontrak?->vendor_nama ?: '-',
                 'dokumen' => $dokumenKontrak,
             ],
-            'tracking' => [
-                'stepper' => $stepper,
-                'timeline' => $tracking['timeline'],
-            ],
+            'tracking' => $this->pengadaanService->buildTrackingData($dbItem),
             'penerimaan' => $penerimaanData,
             'has_dokumen_pembayaran' => $this->hasDokumenPembayaran($dbItem),
         ];
