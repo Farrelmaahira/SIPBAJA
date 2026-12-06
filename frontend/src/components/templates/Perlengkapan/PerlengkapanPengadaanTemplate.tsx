@@ -121,6 +121,10 @@ export const PerlengkapanPengadaanTemplate: FC<PerlengkapanPengadaanTemplateProp
       basePath="/perlengkapan"
       profileHref="/perlengkapan/profil"
       notifikasiHref="/perlengkapan/notifikasi"
+      breadcrumb={[
+        { label: 'PERLENGKAPAN', href: '/perlengkapan/dashboard' },
+        { label: 'DAFTAR PENGADAAN' },
+      ]}
     >
       <div className="space-y-6">
         <HeroBanner

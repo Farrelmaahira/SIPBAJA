@@ -47,6 +47,10 @@ export const RolePermissionTemplate: FC<RolePermissionTemplateProps> = ({
       roleSubtitle="Panel Admin"
       profileHref="/admin/pengguna"
       notifikasiHref="/admin/dashboard"
+      breadcrumb={[
+        { label: 'ADMIN', href: '/admin/dashboard' },
+        { label: 'HAK AKSES PERAN' },
+      ]}
     >
       <div className="fixed top-5 right-6 lg:right-8 z-50">
         <FlashMessage type={flashType} message={flashMessage} onClose={onDismissFlash} />

@@ -379,6 +379,7 @@ export const PpPengadaanDetailTemplate: FC<PpPengadaanDetailTemplateProps> = ({
       unreadCount={unreadNotificationsCount}
       flash={flashError ? { error: flashError } : undefined}
       breadcrumb={[
+        { label: 'PP', href: `${basePath}/dashboard` },
         { label: 'DAFTAR PENGADAAN', href: `${basePath}/pengadaan` },
         { label: 'DETAIL PENGADAAN' },
       ]}

@@ -200,12 +200,15 @@ export const PemohonPermohonanShowTemplate: FC<
         flash={flashMessage ? { success: flashMessage } : undefined}
         breadcrumb={[
           {
-            label: 'Dashboard',
+            label: 'PEMOHON',
             href: '/pemohon/dashboard'
           },
           {
-            label: 'Detail Permohonan',
-            href: `/pemohon/permohonan/${permohonan?.id}`
+            label: 'DAFTAR PERMOHONAN',
+            href: '/pemohon/permohonan'
+          },
+          {
+            label: 'DETAIL PERMOHONAN',
           },
         ]}
       >

@@ -94,8 +94,9 @@ export const PpkPermohonanReviewTemplate: FC<PpkPermohonanReviewTemplateProps> =
       notifications={recentNotifications}
       unreadCount={unreadNotificationsCount}
       breadcrumb={[
+        { label: 'PPK', href: '/ppk/dashboard' },
         { label: 'DAFTAR PERMOHONAN', href: '/ppk/permohonan' },
-        { label: 'REVIEW PERMOHONAN AWAL PPK' },
+        { label: 'REVIEW PERMOHONAN' },
       ]}
     >
       <div className="space-y-6">

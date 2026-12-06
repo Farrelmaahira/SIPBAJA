@@ -58,6 +58,10 @@ export const PpDashboardTemplate: FC<PpDashboardTemplateProps> = ({
       pendingCount={stats?.menunggu ?? 0}
       navItems={PP_NAV_ITEMS}
       flash={errorMessage ? { error: errorMessage } : undefined}
+      breadcrumb={[
+        { label: 'PP', href: '/pp/dashboard' },
+        { label: 'DASHBOARD' },
+      ]}
     >
       <div className="space-y-6">
         {/* Hero Welcome Banner */}

@@ -54,6 +54,10 @@ export const AdminDashboardTemplate: FC<AdminDashboardTemplateProps> = ({
       roleSubtitle="Panel Admin"
       profileHref="/admin/pengguna"
       notifikasiHref="/admin/dashboard"
+      breadcrumb={[
+        { label: 'ADMIN', href: '/admin/dashboard' },
+        { label: 'DASHBOARD' },
+      ]}
     >
       <div className="space-y-6">
         <HeroBanner userName={userName} onAddUser={onAddUser} />

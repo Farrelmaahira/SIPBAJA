@@ -102,9 +102,9 @@ export const PpbjPengadaanShowTemplate: FC<PpbjPengadaanShowTemplateProps> = ({
       user={user}
       flash={flash}
       breadcrumb={[
-        { label: 'DASHBOARD', href: '/ppbj/dashboard' },
+        { label: 'PPBJ', href: '/ppbj/dashboard' },
         { label: 'DAFTAR PENGADAAN', href: '/ppbj/pengadaan' },
-        { label: pengadaan ? `PENGADAAN #${pengadaan.id}` : 'DETAIL PENGADAAN' },
+        { label: 'DETAIL PENGADAAN' },
       ]}
     >
       <div className="space-y-6">

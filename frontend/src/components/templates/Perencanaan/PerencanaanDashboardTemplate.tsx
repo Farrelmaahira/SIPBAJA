@@ -51,6 +51,10 @@ export const PerencanaanDashboardTemplate: FC<PerencanaanDashboardTemplateProps>
       notifications={recentNotifications}
       unreadCount={unreadNotificationsCount}
       flash={errorMessage ? { error: errorMessage } : undefined}
+      breadcrumb={[
+        { label: 'PERENCANAAN', href: '/perencanaan/dashboard' },
+        { label: 'DASHBOARD' },
+      ]}
     >
       <div className="space-y-6">
         {/* Hero Welcome Banner */}

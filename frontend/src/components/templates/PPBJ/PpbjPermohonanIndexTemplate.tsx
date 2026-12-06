@@ -128,7 +128,7 @@ export const PpbjPermohonanIndexTemplate: FC<PpbjPermohonanIndexTemplateProps> =
       roleSubtitle="Pengadaan Barang & Jasa"
       user={user}
       breadcrumb={[
-        { label: 'DASHBOARD', href: '/ppbj/dashboard' },
+        { label: 'PPBJ', href: '/ppbj/dashboard' },
         { label: 'DAFTAR PERMOHONAN' },
       ]}
     >

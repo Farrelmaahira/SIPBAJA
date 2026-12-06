@@ -60,8 +60,8 @@ export const Bidang2PengadaanShowTemplate: FC<Bidang2PengadaanShowTemplateProps>
       user={user}
       breadcrumb={[
         { label: 'BIDANG 2', href: '/bidang-2/dashboard' },
-        { label: 'LIST PENGADAAN', href: '/bidang-2/pengadaan' },
-        { label: `DETAIL #${pengadaanId || '1'}` },
+        { label: 'DAFTAR PENGADAAN', href: '/bidang-2/pengadaan' },
+        { label: 'DETAIL PENGADAAN' },
       ]}
     >
       <div className="space-y-6 pb-12">

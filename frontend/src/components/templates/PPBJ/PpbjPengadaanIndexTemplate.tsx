@@ -132,7 +132,7 @@ export const PpbjPengadaanIndexTemplate: FC<PpbjPengadaanIndexTemplateProps> = (
                 roleTitle="PPBJ"
                 roleSubtitle="Penyelenggara Pengadaan Barang & Jasa"
                 breadcrumb={[
-                    { label: 'DASHBOARD', href: '/ppbj/dashboard' },
+                    { label: 'PPBJ', href: '/ppbj/dashboard' },
                     { label: 'DAFTAR PENGADAAN' }
                 ]}
             >

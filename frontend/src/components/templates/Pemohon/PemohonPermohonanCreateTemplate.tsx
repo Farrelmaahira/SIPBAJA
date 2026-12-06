@@ -38,6 +38,11 @@ export const PemohonPermohonanCreateTemplate: FC<PemohonPermohonanCreateTemplate
       roleSubtitle="Unit Pemohon"
       profileHref="/pemohon/profil"
       notifikasiHref="/pemohon/notifikasi"
+      breadcrumb={[
+        { label: 'PEMOHON', href: '/pemohon/dashboard' },
+        { label: 'DAFTAR PERMOHONAN', href: '/pemohon/permohonan' },
+        { label: 'BUAT PERMOHONAN' },
+      ]}
     >
       <div className="space-y-6">
         <HeroBanner

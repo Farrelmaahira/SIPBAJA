@@ -69,27 +69,12 @@ export const PemohonPermohonanEditTemplate: FC<
         roleSubtitle="Unit Pemohon"
         profileHref="/pemohon/profil"
         notifikasiHref="/pemohon/notifikasi"
+        breadcrumb={[
+          { label: 'PEMOHON', href: '/pemohon/dashboard' },
+          { label: 'DAFTAR PERMOHONAN', href: '/pemohon/permohonan' },
+          { label: 'EDIT PERMOHONAN' },
+        ]}
       >
-        {/* Breadcrumb Navigasi */}
-        <nav
-          aria-label="Breadcrumb"
-          className="flex items-center gap-2 text-xs font-bold text-[#8A9A95] tracking-wider uppercase mb-1"
-        >
-          <Link
-            to="/pemohon/permohonan"
-            className="hover:text-[#0E7C5A] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E7C5A] rounded px-1"
-          >
-            LIST PERMOHONAN
-          </Link>
-          <span aria-hidden="true">&gt;</span>
-          <button
-            type="button"
-            onClick={onBack}
-            className="hover:text-[#0E7C5A] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E7C5A] rounded px-1 uppercase cursor-pointer"
-          >
-            DETAIL PERMOHONAN
-          </button>
-        </nav>
 
         {/* Loading Skeleton State */}
         {isLoading && (

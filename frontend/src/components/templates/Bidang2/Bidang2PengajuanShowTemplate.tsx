@@ -103,7 +103,7 @@ export const Bidang2PengajuanShowTemplate: FC<Bidang2PengajuanShowTemplateProps>
       flash={flashMessage ? { success: flashMessage } : undefined}
       breadcrumb={[
         { label: 'BIDANG 2', href: '/bidang-2/dashboard' },
-        { label: 'LIST PERMOHONAN', href: '/bidang-2/permohonan' },
+        { label: 'DAFTAR PERMOHONAN', href: '/bidang-2/permohonan' },
         { label: 'DETAIL PERMOHONAN' },
       ]}
     >

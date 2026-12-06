@@ -243,6 +243,10 @@ export const PemohonDashboardTemplate: FC<PemohonDashboardTemplateProps> = ({
       profileHref="/pemohon/profil"
       notifikasiHref="/pemohon/notifikasi"
       user={user}
+      breadcrumb={[
+        { label: 'PEMOHON', href: '/pemohon/dashboard' },
+        { label: 'DASHBOARD' },
+      ]}
     >
       <div className="space-y-6">
         <HeroBanner

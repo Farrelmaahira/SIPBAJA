@@ -167,7 +167,7 @@ export const Bidang2PengajuanIndexTemplate: FC<Bidang2PengajuanIndexTemplateProp
       user={user}
       breadcrumb={[
         { label: 'BIDANG 2', href: '/bidang-2/dashboard' },
-        { label: 'LIST PERMOHONAN' },
+        { label: 'DAFTAR PERMOHONAN' },
       ]}
     >
       <div className="space-y-6">

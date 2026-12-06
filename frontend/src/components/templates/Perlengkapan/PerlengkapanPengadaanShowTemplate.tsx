@@ -131,7 +131,8 @@ export const PerlengkapanPengadaanShowTemplate: FC<PerlengkapanPengadaanShowTemp
       notifikasiHref="/perlengkapan/notifikasi"
       user={user}
       breadcrumb={[
-        { label: 'LIST PENGADAAN', href: '/perlengkapan/pengadaan' },
+        { label: 'PERLENGKAPAN', href: '/perlengkapan/dashboard' },
+        { label: 'DAFTAR PENGADAAN', href: '/perlengkapan/pengadaan' },
         { label: 'DETAIL PENGADAAN' },
       ]}
     >

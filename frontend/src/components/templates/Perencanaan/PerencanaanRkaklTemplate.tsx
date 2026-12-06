@@ -95,7 +95,7 @@ export const PerencanaanRkaklTemplate: FC<PerencanaanRkaklTemplateProps> = ({
       breadcrumb={[
         {
           label: "PERENCANAAN",
-          href: "/perencanaa/dashboard"
+          href: "/perencanaan/dashboard"
         },
         {
           label: "DOKUMEN RKAKL",

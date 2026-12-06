@@ -73,6 +73,10 @@ export const SharedNotifikasiPage: FC<SharedNotifikasiPageProps> = ({
       profileHref={`${basePath}/profil`}
       notifikasiHref={`${basePath}/notifikasi`}
       readAllHref={`${basePath}/notifikasi/read-all`}
+      breadcrumb={[
+        { label: (roleTitle || 'DASHBOARD').toUpperCase(), href: `${basePath}/dashboard` },
+        { label: 'NOTIFIKASI' },
+      ]}
     >
       {/* Hero Banner */}
       <div className="relative overflow-hidden rounded-[24px] bg-[#0E7C5A] p-6 sm:px-9 sm:py-8 text-white shadow-[0_10px_24px_rgba(13,51,38,0.14)] mb-6">

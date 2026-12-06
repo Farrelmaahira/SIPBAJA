@@ -60,7 +60,8 @@ export const PpbjDashboardTemplate: FC<PpbjDashboardTemplateProps> = ({
       user={user}
       flash={errorMessage ? { error: errorMessage } : undefined}
       breadcrumb={[
-        { label: 'DASHBOARD', href: '/ppbj/dashboard' },
+        { label: 'PPBJ', href: '/ppbj/dashboard' },
+        { label: 'DASHBOARD' },
       ]}
     >
       <div className="space-y-6">

@@ -81,7 +81,7 @@ export const PpbjPermohonanShowTemplate: FC<PpbjPermohonanShowTemplateProps> = (
       breadcrumb={[
         { label: 'PPBJ', href: '/ppbj/dashboard' },
         { label: 'DAFTAR PERMOHONAN', href: '/ppbj/permohonan' },
-        { label: permohonan?.nomor_surat || 'DETAIL PERMOHONAN' },
+        { label: 'DETAIL PERMOHONAN' },
       ]}
     >
       <div className="space-y-6">

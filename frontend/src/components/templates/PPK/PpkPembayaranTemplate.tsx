@@ -211,8 +211,9 @@ export const PpkPembayaranTemplate: FC<PpkPembayaranTemplateProps> = ({
       notifications={recentNotifications}
       unreadCount={unreadNotificationsCount}
       breadcrumb={[
-        { label: 'LIST PENGAJUAN', href: '/ppk/pengadaan' },
-        { label: 'DETAIL DOKUMEN PEMBAYARAN' },
+        { label: 'PPK', href: '/ppk/dashboard' },
+        { label: 'DAFTAR PENGADAAN', href: '/ppk/pengadaan' },
+        { label: 'PEMBAYARAN PENGADAAN' },
       ]}
     >
       <div className="space-y-6">

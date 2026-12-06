@@ -113,15 +113,13 @@ export const KeuanganPengadaanShowTemplate: FC<KeuanganPengadaanShowTemplateProp
       user={user}
       profileHref="/keuangan/profil"
       notifikasiHref="/keuangan/notifikasi"
+      breadcrumb={[
+        { label: 'KEUANGAN', href: '/keuangan/dashboard' },
+        { label: 'DAFTAR PENGADAAN', href: '/keuangan/pengadaan' },
+        { label: 'DETAIL PENGADAAN' },
+      ]}
     >
       <div className="space-y-6 max-w-6xl mx-auto pb-12">
-        {/* Breadcrumb */}
-        <nav aria-label="Breadcrumb" className="text-[11px] font-semibold text-[#8A9A95] uppercase tracking-wider flex items-center gap-1.5">
-          <span>LIST PENGADAAN</span>
-          <span>&gt;</span>
-          <span className="text-[#0E7C5A]">DETAIL PENGADAAN</span>
-        </nav>
-
         <HeroBanner
           eyebrow="PENGADAAN"
           title="Detail Pengadaan"

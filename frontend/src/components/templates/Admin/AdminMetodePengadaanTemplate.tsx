@@ -132,6 +132,10 @@ export const AdminMetodePengadaanTemplate: FC<AdminMetodePengadaanTemplateProps>
       roleSubtitle="Panel Admin"
       profileHref="/admin/pengguna"
       notifikasiHref="/admin/dashboard"
+      breadcrumb={[
+        { label: 'ADMIN', href: '/admin/dashboard' },
+        { label: 'METODE PENGADAAN' },
+      ]}
     >
       <div className="fixed top-5 right-6 lg:right-8 z-50">
         <FlashMessage type={flashType} message={flashMessage} onClose={onDismissFlash} />

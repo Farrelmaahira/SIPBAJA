@@ -113,8 +113,9 @@ export const PpPengajuanShowTemplate: FC<PpPengajuanShowTemplateProps> = ({
       readAllHref={`${basePath}/notifikasi/read-all`}
       flash={flashSuccess ? { success: flashSuccess } : undefined}
       breadcrumb={[
-        { label: 'LIST PENGAJUAN', href: `${basePath}/pengajuan` },
-        { label: 'REKAP PENGAJUAN' },
+        { label: 'PP', href: `${basePath}/dashboard` },
+        { label: 'DAFTAR PENGADAAN', href: `${basePath}/pengadaan` },
+        { label: 'DETAIL PENGADAAN' },
       ]}
     >
       {/* Hero Top Banner */}

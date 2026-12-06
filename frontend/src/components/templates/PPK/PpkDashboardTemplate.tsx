@@ -60,6 +60,10 @@ export const PpkDashboardTemplate: FC<PpkDashboardTemplateProps> = ({
       notifications={recentNotifications}
       unreadCount={unreadNotificationsCount}
       flash={errorMessage ? { error: errorMessage } : undefined}
+      breadcrumb={[
+        { label: 'PPK', href: '/ppk/dashboard' },
+        { label: 'DASHBOARD' },
+      ]}
     >
       <div className="space-y-6">
         {/* Hero Welcome Banner */}

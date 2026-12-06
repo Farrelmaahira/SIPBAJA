@@ -160,6 +160,10 @@ export const PemohonPermohonanIndexTemplate: FC<
         roleSubtitle="Unit Pemohon"
         profileHref="/pemohon/profil"
         notifikasiHref="/pemohon/notifikasi"
+        breadcrumb={[
+          { label: 'PEMOHON', href: '/pemohon/dashboard' },
+          { label: 'DAFTAR PERMOHONAN' },
+        ]}
       >
         <div className="space-y-6">
           <HeroBanner

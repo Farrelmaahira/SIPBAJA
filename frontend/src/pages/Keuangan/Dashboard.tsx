@@ -48,6 +48,10 @@ export const KeuanganDashboard: FC = () => {
       basePath="/keuangan"
       profileHref="/keuangan/profil"
       notifikasiHref="/keuangan/notifikasi"
+      breadcrumb={[
+        { label: 'KEUANGAN', href: '/keuangan/dashboard' },
+        { label: 'DASHBOARD' },
+      ]}
     >
       <div className="space-y-7">
         <HeroBanner

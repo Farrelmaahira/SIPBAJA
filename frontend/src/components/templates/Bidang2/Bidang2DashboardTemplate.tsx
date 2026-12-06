@@ -137,6 +137,10 @@ export const Bidang2DashboardTemplate: FC<Bidang2DashboardTemplateProps> = ({
       profileHref="/bidang-2/profil"
       notifikasiHref="/bidang-2/dashboard"
       user={user}
+      breadcrumb={[
+        { label: 'BIDANG 2', href: '/bidang-2/dashboard' },
+        { label: 'DASHBOARD' },
+      ]}
     >
       <div className="space-y-6">
         {/* Hero Banner */}

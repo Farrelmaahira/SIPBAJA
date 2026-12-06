@@ -140,7 +140,7 @@ export const PerencanaanPengajuanIndexTemplate: FC<PerencanaanPengajuanIndexTemp
       readAllHref="/perencanaan/notifikasi/read-all"
       breadcrumb={[
         { label: 'PERENCANAAN', href: '/perencanaan/dashboard' },
-        { label: 'LIST PERMOHONAN' },
+        { label: 'DAFTAR PERMOHONAN' },
       ]}
       flash={errorMessage ? { error: errorMessage } : undefined}
     >

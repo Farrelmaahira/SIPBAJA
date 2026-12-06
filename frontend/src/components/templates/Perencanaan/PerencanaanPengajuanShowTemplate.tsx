@@ -279,7 +279,8 @@ export const PerencanaanPengajuanShowTemplate: FC<PerencanaanPengajuanShowTempla
         notifikasiHref="/perencanaan/notifikasi"
         readAllHref="/perencanaan/notifikasi/read-all"
         breadcrumb={[
-          { label: 'LIST PENGAJUAN', href: '/perencanaan/permohonan' },
+          { label: 'PERENCANAAN', href: '/perencanaan/dashboard' },
+          { label: 'DAFTAR PERMOHONAN', href: '/perencanaan/permohonan' },
           { label: 'DETAIL PERMOHONAN' },
         ]}
       >
@@ -308,7 +309,8 @@ export const PerencanaanPengajuanShowTemplate: FC<PerencanaanPengajuanShowTempla
       notifications={recentNotifications}
       unreadCount={unreadNotificationsCount}
       breadcrumb={[
-        { label: 'LIST PENGAJUAN', href: '/perencanaan/permohonan' },
+        { label: 'PERENCANAAN', href: '/perencanaan/dashboard' },
+        { label: 'DAFTAR PERMOHONAN', href: '/perencanaan/permohonan' },
         { label: 'DETAIL PERMOHONAN' },
       ]}
     >

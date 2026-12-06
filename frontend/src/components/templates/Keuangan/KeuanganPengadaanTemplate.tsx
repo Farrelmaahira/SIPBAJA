@@ -76,6 +76,10 @@ export const KeuanganPengadaanTemplate: FC<KeuanganPengadaanTemplateProps> = ({
       basePath="/keuangan"
       profileHref="/keuangan/profil"
       notifikasiHref="/keuangan/notifikasi"
+      breadcrumb={[
+        { label: 'KEUANGAN', href: '/keuangan/dashboard' },
+        { label: 'DAFTAR PENGADAAN' },
+      ]}
     >
       <div className="space-y-6">
         {/* Hero Banner */}
