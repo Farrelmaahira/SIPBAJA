@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\NonEmptyPdf;
 use Illuminate\Foundation\Http\FormRequest;
 
 class GantiRkaklRequest extends FormRequest
@@ -17,8 +18,8 @@ class GantiRkaklRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'berkas' => ['required_without:file', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
-            'file' => ['required_without:berkas', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
+            'berkas' => ['bail', 'required_without:file', 'file', new NonEmptyPdf, 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
+            'file' => ['bail', 'required_without:berkas', 'file', new NonEmptyPdf, 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
         ];
     }
 

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Bidang2;
 
+use App\Rules\NonEmptyPdf;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -18,7 +19,7 @@ class SetujuiPembayaranBidang2Request extends FormRequest
     public function rules(): array
     {
         return [
-            'memo' => ['required', 'file', 'mimes:pdf', 'max:10240'],
+            'memo' => ['bail', 'required', 'file', new NonEmptyPdf, 'mimes:pdf', 'max:10240'],
             'catatan' => ['nullable', 'string', 'max:1000'],
         ];
     }

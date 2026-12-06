@@ -1,5 +1,6 @@
 import { useRef, useState, type FC, type DragEvent, type ChangeEvent } from 'react';
 import { UploadCloud, FileText, X } from 'lucide-react';
+import { validateEmptyPdfFile } from '../../utils/fileValidation';
 
 export interface DropzoneUploadProps {
   id?: string;
@@ -38,6 +39,12 @@ export const DropzoneUpload: FC<DropzoneUploadProps> = ({
       !selectedFile.name.toLowerCase().endsWith('.pdf')
     ) {
       setLocalError('Format berkas harus berupa dokumen PDF (.pdf).');
+      return;
+    }
+
+    const emptyPdfError = validateEmptyPdfFile(selectedFile);
+    if (emptyPdfError) {
+      setLocalError(emptyPdfError);
       return;
     }
 

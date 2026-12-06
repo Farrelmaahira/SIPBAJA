@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\NonEmptyPdf;
 use Illuminate\Foundation\Http\FormRequest;
 
 class SetujuiPermohonanPpkRequest extends FormRequest
@@ -17,7 +18,7 @@ class SetujuiPermohonanPpkRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'memo' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
+            'memo' => ['bail', 'required', 'file', new NonEmptyPdf, 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
             'catatan' => ['nullable', 'string', 'max:1000'],
         ];
     }

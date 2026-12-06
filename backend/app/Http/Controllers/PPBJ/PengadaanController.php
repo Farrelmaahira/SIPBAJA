@@ -7,6 +7,7 @@ use App\Http\Requests\PPBJ\HapusDraftPengadaanRequest;
 use App\Http\Requests\PPBJ\SimpanKontrakPengadaanRequest;
 use App\Http\Requests\PPBJ\UpdateKlasifikasiPengadaanRequest;
 use App\Models\Pengadaan;
+use App\Rules\NonEmptyPdf;
 use App\Services\DokumenService;
 use App\Services\PengadaanService;
 use App\Support\ApiResponse;
@@ -194,7 +195,7 @@ class PengadaanController extends Controller
     public function uploadDokumenTagihan(Request $request, string $id): JsonResponse
     {
         $request->validate([
-            'dokumen_tagihan' => 'required|file|mimes:pdf|max:10240',
+            'dokumen_tagihan' => ['bail', 'required', 'file', new NonEmptyPdf, 'mimes:pdf', 'max:10240'],
             'nominal' => 'nullable|numeric|min:0',
             'catatan' => 'nullable|string|max:1000',
         ]);
@@ -219,7 +220,7 @@ class PengadaanController extends Controller
     public function uploadLegalitasVendor(Request $request, string $id): JsonResponse
     {
         $request->validate([
-            'dokumen_legalitas' => 'required|file|mimes:pdf|max:10240',
+            'dokumen_legalitas' => ['bail', 'required', 'file', new NonEmptyPdf, 'mimes:pdf', 'max:10240'],
         ]);
 
         $pengadaan = Pengadaan::findOrFail((int) $id);

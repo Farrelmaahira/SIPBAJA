@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Bidang2;
 
+use App\Rules\NonEmptyPdf;
 use Illuminate\Foundation\Http\FormRequest;
 
 class SetujuPermohonanBidang2Request extends FormRequest
@@ -25,8 +26,10 @@ class SetujuPermohonanBidang2Request extends FormRequest
     {
         return [
             'file_memo' => [
+                'bail',
                 'required',
                 'file',
+                new NonEmptyPdf,
                 'mimes:pdf',
                 'max:20480', // Maksimal 20 MB sesuai UI mockup modal
             ],

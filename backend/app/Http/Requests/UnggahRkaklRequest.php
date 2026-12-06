@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\NonEmptyPdf;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UnggahRkaklRequest extends FormRequest
@@ -18,8 +19,8 @@ class UnggahRkaklRequest extends FormRequest
     {
         return [
             'tahun_anggaran' => ['nullable', 'string', 'max:36'],
-            'berkas' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
-            'file' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
+            'berkas' => ['bail', 'nullable', 'file', new NonEmptyPdf, 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
+            'file' => ['bail', 'nullable', 'file', new NonEmptyPdf, 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
             'filename' => ['nullable', 'string', 'max:255'],
         ];
     }

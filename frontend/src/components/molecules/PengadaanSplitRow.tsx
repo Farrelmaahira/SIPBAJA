@@ -1,4 +1,5 @@
 import { useRef, useState, type FC, type ChangeEvent, type DragEvent } from 'react';
+import { validateEmptyPdfFile } from '../../utils/fileValidation';
 import {
   Trash2,
   Upload,
@@ -115,8 +116,16 @@ export const PengadaanSplitRow: FC<PengadaanSplitRowProps> = ({
     onChange(index, 'level_id', e.target.value);
   };
 
+  const [fileError, setFileError] = useState<string | null>(null);
+
   const handleFileSelect = (file: File | null) => {
     if (!file) return;
+    const emptyPdfError = validateEmptyPdfFile(file);
+    if (emptyPdfError) {
+      setFileError(emptyPdfError);
+      return;
+    }
+    setFileError(null);
     onChange(index, 'dokumen', file);
   };
 
@@ -346,6 +355,7 @@ export const PengadaanSplitRow: FC<PengadaanSplitRowProps> = ({
 
         {!item.dokumen ? (
           /* Dropzone jika belum ada file */
+          <>
           <div
             onDragOver={handleDragOver}
             onDragLeave={handleDragLeave}
@@ -377,6 +387,10 @@ export const PengadaanSplitRow: FC<PengadaanSplitRowProps> = ({
               Pilih File
             </button>
           </div>
+          {fileError && (
+            <p className="mt-1.5 text-xs font-medium text-[#DC2626]">{fileError}</p>
+          )}
+          </>
         ) : (
           /* Preview file jika sudah diunggah sesuai screenshot */
           <div className="border border-[#E4EBE8] rounded-2xl bg-[#F8FAF9]/60 p-4 sm:p-5 flex flex-col gap-4">

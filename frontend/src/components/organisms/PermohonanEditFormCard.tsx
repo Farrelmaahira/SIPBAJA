@@ -1,4 +1,5 @@
 import { useState, useRef, type FC, type FormEvent, type DragEvent, type ChangeEvent } from 'react';
+import { validateEmptyPdfFile } from '../../utils/fileValidation';
 import {
   FileText,
   Eye,
@@ -54,6 +55,12 @@ export const PermohonanEditFormCard: FC<PermohonanEditFormCardProps> = ({
       !selectedFile.name.toLowerCase().endsWith('.pdf')
     ) {
       setFileError('Surat permohonan harus berformat PDF (.pdf).');
+      return;
+    }
+
+    const emptyPdfError = validateEmptyPdfFile(selectedFile);
+    if (emptyPdfError) {
+      setFileError(emptyPdfError);
       return;
     }
 

@@ -16,6 +16,7 @@ import type { PpbjPembayaranContext, PpbjDokumenItem } from '@/types/ppbj';
 import type { DokumenItem } from '@/types/dokumen';
 import { DokumenListCard } from '@/components/organisms/DokumenListCard';
 import { formatRupiah, formatTanggalIndo } from '@/utils/formatters';
+import { validateEmptyPdfFile } from '@/utils/fileValidation';
 
 export interface PpbjPembayaranSectionProps {
   pengadaanId: number | string;
@@ -44,9 +45,11 @@ export const PpbjPembayaranSection: FC<PpbjPembayaranSectionProps> = ({
   isLoadingPreview,
 }) => {
   const [tagihanFile, setTagihanFile] = useState<File | null>(null);
+  const [tagihanError, setTagihanError] = useState<string | null>(null);
   const [isUploadingTagihan, setIsUploadingTagihan] = useState<boolean>(false);
 
   const [legalitasFile, setLegalitasFile] = useState<File | null>(null);
+  const [legalitasError, setLegalitasError] = useState<string | null>(null);
   const [isUploadingLegalitas, setIsUploadingLegalitas] = useState<boolean>(false);
   const [isForwardingToKeuangan, setIsForwardingToKeuangan] = useState<boolean>(false);
 
@@ -325,12 +328,24 @@ export const PpbjPembayaranSection: FC<PpbjPembayaranSectionProps> = ({
                 type="file"
                 accept=".pdf,application/pdf"
                 onChange={(e: ChangeEvent<HTMLInputElement>) => {
-                  if (e.target.files && e.target.files[0]) {
-                    setLegalitasFile(e.target.files[0]);
+                  const file = e.target.files?.[0];
+                  if (file) {
+                    const emptyPdfError = validateEmptyPdfFile(file);
+                    if (emptyPdfError) {
+                      setLegalitasError(emptyPdfError);
+                      setLegalitasFile(null);
+                      e.target.value = '';
+                      return;
+                    }
+                    setLegalitasError(null);
+                    setLegalitasFile(file);
                   }
                 }}
                 className="w-full px-3 py-2 text-xs text-[#5F6F6A] file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#EBF7F2] file:text-[#0E7C5A] file:cursor-pointer border border-[#E4EBE8] rounded-xl bg-white"
               />
+              {legalitasError && (
+                <p className="mt-1.5 text-xs font-medium text-[#DC2626]">{legalitasError}</p>
+              )}
             </div>
 
             <button
@@ -496,12 +511,24 @@ export const PpbjPembayaranSection: FC<PpbjPembayaranSectionProps> = ({
                 accept=".pdf,application/pdf"
                 required
                 onChange={(e: ChangeEvent<HTMLInputElement>) => {
-                  if (e.target.files && e.target.files[0]) {
-                    setTagihanFile(e.target.files[0]);
+                  const file = e.target.files?.[0];
+                  if (file) {
+                    const emptyPdfError = validateEmptyPdfFile(file);
+                    if (emptyPdfError) {
+                      setTagihanError(emptyPdfError);
+                      setTagihanFile(null);
+                      e.target.value = '';
+                      return;
+                    }
+                    setTagihanError(null);
+                    setTagihanFile(file);
                   }
                 }}
                 className="w-full px-3 py-2 text-xs text-[#5F6F6A] file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#EBF7F2] file:text-[#0E7C5A] file:cursor-pointer border border-[#E4EBE8] rounded-xl bg-white"
               />
+              {tagihanError && (
+                <p className="mt-1.5 text-xs font-medium text-[#DC2626]">{tagihanError}</p>
+              )}
             </div>
 
             <button

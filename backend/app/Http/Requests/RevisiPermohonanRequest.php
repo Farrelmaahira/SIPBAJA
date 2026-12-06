@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\NonEmptyPdf;
 use Illuminate\Foundation\Http\FormRequest;
 
 class RevisiPermohonanRequest extends FormRequest
@@ -26,8 +27,10 @@ class RevisiPermohonanRequest extends FormRequest
             'estimasi_anggaran' => ['required', 'numeric', 'min:1'],
             'ringkasan_tujuan' => ['nullable', 'string', 'max:1000'],
             'file_dokumen' => [
+                'bail',
                 'nullable',
                 'file',
+                new NonEmptyPdf,
                 'mimes:pdf',
                 'max:10240', // Maksimal 10 MB sesuai PRD
             ],

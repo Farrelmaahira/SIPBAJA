@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\NonEmptyPdf;
 use Illuminate\Foundation\Http\FormRequest;
 
 class SimpanPenerimaanBarangRequest extends FormRequest
@@ -25,7 +26,7 @@ class SimpanPenerimaanBarangRequest extends FormRequest
             'clear_dokumen_barang' => ['nullable'],
             'clear_dokumentasi_foto' => ['nullable'],
             'dokumen_barang' => ['nullable', 'array'],
-            'dokumen_barang.*' => ['required', 'file', 'max:10240', 'mimes:pdf,doc,docx,xls,xlsx'],
+            'dokumen_barang.*' => ['bail', 'required', 'file', new NonEmptyPdf, 'max:10240', 'mimes:pdf,doc,docx,xls,xlsx'],
             'dokumen_barang_nama' => ['nullable', 'array'],
             'dokumen_barang_nama.*' => ['nullable', 'string', 'max:255'],
             'dokumentasi_foto' => ['nullable', 'array'],

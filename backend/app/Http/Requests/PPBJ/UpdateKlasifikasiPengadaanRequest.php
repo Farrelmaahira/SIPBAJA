@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\PPBJ;
 
+use App\Rules\NonEmptyPdf;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateKlasifikasiPengadaanRequest extends FormRequest
@@ -18,7 +19,7 @@ class UpdateKlasifikasiPengadaanRequest extends FormRequest
             'jenis_id' => ['required', 'integer', 'exists:jenis_pengadaan,id'],
             'metode_id' => ['required', 'integer', 'exists:metode_pengadaan,id'],
             'level_id' => ['required', 'integer', 'exists:level_pengadaan,id'],
-            'dokumen' => ['nullable', 'file', 'mimes:pdf', 'max:10240'],
+            'dokumen' => ['bail', 'nullable', 'file', new NonEmptyPdf, 'mimes:pdf', 'max:10240'],
         ];
     }
 

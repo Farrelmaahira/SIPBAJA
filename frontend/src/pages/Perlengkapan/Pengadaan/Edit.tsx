@@ -5,7 +5,7 @@ import { useAuth } from '../../../hooks/useAuth';
 import perlengkapanService from '../../../services/perlengkapanService';
 import PerlengkapanPengadaanEditTemplate from '../../../components/templates/Perlengkapan/PerlengkapanPengadaanEditTemplate';
 import { FlashMessage } from '@/components/molecules/FlashMessage';
-import { extractServerErrors } from '../../../utils/fileValidation';
+import { extractServerErrors, validateEmptyPdfFile } from '../../../utils/fileValidation';
 import api from '../../../services/api';
 import {
   openDocumentPreviewInNewTab,
@@ -76,6 +76,18 @@ export const PerlengkapanPengadaanEdit: FC = () => {
 
   // Handler Tambah/Hapus Berkas Baru
   const handleAddNewDokumenBarang = (files: File[]) => {
+    const emptyPdf = files.find((file) => validateEmptyPdfFile(file));
+    if (emptyPdf) {
+      setFlash({
+        type: 'error',
+        message: validateEmptyPdfFile(emptyPdf)!,
+      });
+      const validFiles = files.filter((file) => !validateEmptyPdfFile(file));
+      if (validFiles.length > 0) {
+        setNewDokumenBarangFiles((prev) => [...prev, ...validFiles]);
+      }
+      return;
+    }
     setNewDokumenBarangFiles((prev) => [...prev, ...files]);
   };
 

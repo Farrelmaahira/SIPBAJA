@@ -1,4 +1,5 @@
 import { useState, useEffect, type FC, type FormEvent, type ChangeEvent } from 'react';
+import { validateEmptyPdfFile } from '../../utils/fileValidation';
 import { Upload, X, FileText, AlertCircle } from 'lucide-react';
 import Modal from './Modal';
 import FormField from '../molecules/FormField';
@@ -66,6 +67,11 @@ export const EditPengadaanModal: FC<EditPengadaanModalProps> = ({
     if (file) {
       if (file.type !== 'application/pdf') {
         setErrorLocal('Dokumen pengadaan harus berupa PDF.');
+        return;
+      }
+      const emptyPdfError = validateEmptyPdfFile(file);
+      if (emptyPdfError) {
+        setErrorLocal(emptyPdfError);
         return;
       }
       if (file.size > 10 * 1024 * 1024) {

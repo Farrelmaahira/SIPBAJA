@@ -1,5 +1,6 @@
 import { useState, useRef, type FC, type DragEvent, type ChangeEvent } from 'react';
 import { FileText, X, UploadCloud, Loader2 } from 'lucide-react';
+import { validateEmptyPdfFile } from '../../../utils/fileValidation';
 
 export interface SetujuPermohonanModalProps {
   isOpen: boolean;
@@ -36,6 +37,12 @@ export const SetujuPermohonanModal: FC<SetujuPermohonanModalProps> = ({
 
     if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
       setErrorMessage('Dokumen memo persetujuan harus berformat PDF (.pdf).');
+      return;
+    }
+
+    const emptyPdfError = validateEmptyPdfFile(file);
+    if (emptyPdfError) {
+      setErrorMessage(emptyPdfError);
       return;
     }
 

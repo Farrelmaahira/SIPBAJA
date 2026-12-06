@@ -1,4 +1,5 @@
 import { useState, useRef, type FC, type FormEvent, type ChangeEvent, type DragEvent } from 'react';
+import { validateEmptyPdfFile } from '../../../utils/fileValidation';
 import {
   Building2,
   Calendar,
@@ -153,6 +154,11 @@ export const PelengkapPengadaanInlineForm: FC<PelengkapPengadaanInlineFormProps>
   const handleValidateAndSetFile = (payloadKey: string, file: File) => {
     if (file.type !== 'application/pdf') {
       setErrorMessage('Dokumen harus berformat PDF.');
+      return;
+    }
+    const emptyPdfError = validateEmptyPdfFile(file);
+    if (emptyPdfError) {
+      setErrorMessage(emptyPdfError);
       return;
     }
     if (file.size > 20 * 1024 * 1024) {

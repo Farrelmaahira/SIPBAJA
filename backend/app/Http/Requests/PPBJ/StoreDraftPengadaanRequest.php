@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\PPBJ;
 
+use App\Rules\NonEmptyPdf;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreDraftPengadaanRequest extends FormRequest
@@ -22,7 +23,7 @@ class StoreDraftPengadaanRequest extends FormRequest
             'items.*.jenis_id' => ['required', 'integer', 'exists:jenis_pengadaan,id'],
             'items.*.metode_id' => ['required', 'integer', 'exists:metode_pengadaan,id'],
             'items.*.level_id' => ['required', 'integer', 'exists:level_pengadaan,id'],
-            'items.*.dokumen' => ['nullable', 'file', 'max:20480', 'mimes:pdf,doc,docx'],
+            'items.*.dokumen' => ['bail', 'nullable', 'file', new NonEmptyPdf, 'max:20480', 'mimes:pdf,doc,docx'],
         ];
     }
 

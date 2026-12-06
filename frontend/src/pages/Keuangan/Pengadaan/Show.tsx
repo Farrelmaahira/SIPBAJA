@@ -7,7 +7,7 @@ import KeuanganPengadaanShowTemplate from '../../../components/templates/Keuanga
 import { FlashMessage } from '@/components/molecules/FlashMessage';
 import api from '../../../services/api';
 import { toDateInputValue } from '../../../utils/formatDate';
-import { extractServerErrors } from '../../../utils/fileValidation';
+import { extractServerErrors, validateEmptyPdfFile } from '../../../utils/fileValidation';
 import type {
   KeuanganPengadaanDetail,
   KeuanganDokumenItem,
@@ -217,6 +217,15 @@ export const KeuanganPengadaanShow: FC = () => {
       setFlash({
         type: 'error',
         message: 'Silakan isi tanggal pembayaran untuk seluruh bukti pembayaran.',
+      });
+      return;
+    }
+
+    const emptyPdfItem = validItems.find((item) => item.file && validateEmptyPdfFile(item.file));
+    if (emptyPdfItem?.file) {
+      setFlash({
+        type: 'error',
+        message: validateEmptyPdfFile(emptyPdfItem.file)!,
       });
       return;
     }

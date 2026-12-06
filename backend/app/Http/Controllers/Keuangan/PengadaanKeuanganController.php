@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Keuangan;
 
 use App\Http\Controllers\Controller;
 use App\Models\Pengadaan;
+use App\Rules\NonEmptyPdf;
 use App\Services\DokumenService;
 use App\Services\KeuanganService;
 use App\Support\ApiResponse;
@@ -76,10 +77,10 @@ class PengadaanKeuanganController extends Controller
 
         if ($isEdit && $hasExisting) {
             $rules['bukti_bayar'] = ['nullable', 'array'];
-            $rules['bukti_bayar.*'] = ['file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'];
+            $rules['bukti_bayar.*'] = ['bail', 'file', new NonEmptyPdf, 'mimes:pdf,jpg,jpeg,png', 'max:10240'];
         } else {
             $rules['bukti_bayar'] = ['required', 'array', 'min:1'];
-            $rules['bukti_bayar.*'] = ['file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'];
+            $rules['bukti_bayar.*'] = ['bail', 'file', new NonEmptyPdf, 'mimes:pdf,jpg,jpeg,png', 'max:10240'];
         }
 
         $request->validate($rules, [

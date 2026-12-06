@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\PPBJ;
 
+use App\Rules\NonEmptyPdf;
 use Illuminate\Foundation\Http\FormRequest;
 
 class SimpanKontrakPengadaanRequest extends FormRequest
@@ -21,13 +22,13 @@ class SimpanKontrakPengadaanRequest extends FormRequest
             'nominal_kontrak' => ['required', 'numeric', 'min:1'],
             'tanggal_jatuh_tempo' => ['nullable', 'date'],
             'tanggal_reminder' => ['required', 'date'],
-            'dokumen' => ['nullable', 'file', 'mimes:pdf', 'max:20480'],
+            'dokumen' => ['bail', 'nullable', 'file', new NonEmptyPdf, 'mimes:pdf', 'max:20480'],
             // Multi dokumen instrumen pembelian (FR-37)
-            'dokumen_surat_kontrak' => ['nullable', 'file', 'mimes:pdf', 'max:20480'],
-            'dokumen_spk' => ['nullable', 'file', 'mimes:pdf', 'max:20480'],
-            'dokumen_surat_pemesanan' => ['nullable', 'file', 'mimes:pdf', 'max:20480'],
-            'dokumen_kwitansi' => ['nullable', 'file', 'mimes:pdf', 'max:20480'],
-            'dokumen_invoice' => ['nullable', 'file', 'mimes:pdf', 'max:20480'],
+            'dokumen_surat_kontrak' => ['bail', 'nullable', 'file', new NonEmptyPdf, 'mimes:pdf', 'max:20480'],
+            'dokumen_spk' => ['bail', 'nullable', 'file', new NonEmptyPdf, 'mimes:pdf', 'max:20480'],
+            'dokumen_surat_pemesanan' => ['bail', 'nullable', 'file', new NonEmptyPdf, 'mimes:pdf', 'max:20480'],
+            'dokumen_kwitansi' => ['bail', 'nullable', 'file', new NonEmptyPdf, 'mimes:pdf', 'max:20480'],
+            'dokumen_invoice' => ['bail', 'nullable', 'file', new NonEmptyPdf, 'mimes:pdf', 'max:20480'],
         ];
     }
 

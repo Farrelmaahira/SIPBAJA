@@ -1,4 +1,5 @@
 import { useState, type FC, type ChangeEvent } from 'react';
+import { validateEmptyPdfFile } from '../../../utils/fileValidation';
 import {
   FileText,
   CheckCircle2,
@@ -140,6 +141,11 @@ export const PimpinanPembayaranReviewCard: FC<PimpinanPembayaranReviewCardProps>
     e.preventDefault();
     if (!memoFile) {
       setActionError('Dokumen memo persetujuan pembayaran wajib diunggah (PDF).');
+      return;
+    }
+    const emptyPdfError = validateEmptyPdfFile(memoFile);
+    if (emptyPdfError) {
+      setActionError(emptyPdfError);
       return;
     }
     setActionError(null);

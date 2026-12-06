@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\NonEmptyPdf;
 use Illuminate\Foundation\Http\FormRequest;
 
 class SimpanPermohonanRequest extends FormRequest
@@ -27,8 +28,10 @@ class SimpanPermohonanRequest extends FormRequest
             'nomor_surat' => ['nullable', 'string', 'max:100'],
             'ringkasan_tujuan' => ['nullable', 'string', 'max:1000'],
             'file_dokumen' => [
+                'bail',
                 'required',
                 'file',
+                new NonEmptyPdf,
                 'mimes:pdf',
                 'max:10240', // Maksimal 10 MB sesuai PRD
             ],
