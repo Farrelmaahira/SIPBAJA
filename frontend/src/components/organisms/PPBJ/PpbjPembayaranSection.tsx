@@ -549,7 +549,7 @@ export const PpbjPembayaranSection: FC<PpbjPembayaranSectionProps> = ({
               ) : (
                 <>
                   <Upload className="w-4 h-4" />
-                  Kirim Dokumen Tagihan ke PPK & Bidang 2
+                  Kirim Dokumen Pembayaran
                 </>
               )}
             </button>
