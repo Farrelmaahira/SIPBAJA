@@ -10,7 +10,6 @@ import { TextInput } from '../../molecules/TextInput';
 import { SelectInput } from '../../molecules/SelectInput';
 import { PrimaryButton } from '../../atoms/PrimaryButton';
 import { StatusPill } from '../../atoms/StatusPill';
-import normalizeOptions from '../../../utils/normalizeOptions';
 import { ADMIN_NAV_ITEMS } from '../../../constants/adminNav';
 import { MakRowItem, PpkOptionUser } from '@/types/admin';
 import HeroBanner from '@/components/organisms/HeroBanner';
@@ -242,7 +241,7 @@ export const AdminMakTemplate: FC<AdminMakTemplateProps> = ({
                 id="mak-ppk"
                 value={data.ppk_id || ''}
                 onChange={(e) => setData('ppk_id', e.target.value)}
-                options={normalizeOptions(selectOptions)}
+                options={selectOptions}
                 placeholder="Pilih PPK (opsional)"
                 error={errors.ppk_id}
               />
