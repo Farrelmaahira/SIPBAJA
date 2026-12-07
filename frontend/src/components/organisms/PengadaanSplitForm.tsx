@@ -21,19 +21,14 @@ export const PengadaanSplitForm: FC<PengadaanSplitFormProps> = ({
   referenceData = {},
   onSubmit,
 }) => {
-  const defaultItem = (): PengadaanItem => {
-    const firstLevel = referenceData.level?.[0];
-
-    return {
-      permohonan_mak_id: availableMak[0]?.permohonan_mak_id
-        ? String(availableMak[0].permohonan_mak_id)
-        : '',
-      jenis_id: referenceData.jenis?.[0]?.id ? String(referenceData.jenis[0].id) : '',
-      metode_id: referenceData.metode?.[0]?.id ? String(referenceData.metode[0].id) : '',
-      level_id: firstLevel?.id ? String(firstLevel.id) : '',
-      dokumen: null,
-    };
-  };
+  const defaultItem = (): PengadaanItem => ({
+    permohonan_mak_id: '',
+    jenis_id: '',
+    metode_id: '',
+    level_id: '',
+    pp_id: '',
+    dokumen: null,
+  });
 
   const [items, setItems] = useState<PengadaanItem[]>([defaultItem()]);
   const [processing, setProcessing] = useState<boolean>(false);
@@ -44,6 +39,11 @@ export const PengadaanSplitForm: FC<PengadaanSplitFormProps> = ({
     fieldOrUpdates: string | Record<string, unknown>,
     value?: unknown
   ) => {
+    const updatedFields =
+      typeof fieldOrUpdates === 'object' && fieldOrUpdates !== null
+        ? Object.keys(fieldOrUpdates)
+        : [fieldOrUpdates];
+
     setItems((prev) => {
       const nextItems = [...prev];
       if (typeof fieldOrUpdates === 'object' && fieldOrUpdates !== null) {
@@ -58,6 +58,20 @@ export const PengadaanSplitForm: FC<PengadaanSplitFormProps> = ({
         };
       }
       return nextItems;
+    });
+
+    setErrors((prev) => {
+      if (Object.keys(prev).length === 0) return prev;
+      const next = { ...prev };
+      let changed = false;
+      for (const field of updatedFields) {
+        const key = `items.${index}.${field}`;
+        if (key in next) {
+          delete next[key];
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
     });
   };
 
@@ -79,8 +93,54 @@ export const PengadaanSplitForm: FC<PengadaanSplitFormProps> = ({
     }
   };
 
+  const isLevelRequiresPp = (levelId?: string | number): boolean => {
+    if (!levelId) return false;
+    const selectedLevel = (referenceData.level || []).find(
+      (lvl) => String(lvl.id) === String(levelId)
+    );
+    if (!selectedLevel) return false;
+    return Boolean(
+      selectedLevel.perlu_review_pp ||
+      (selectedLevel.nama && selectedLevel.nama.includes('50-200')) ||
+      Number(selectedLevel.min_nominal) === 50000000
+    );
+  };
+
+  const validateItems = (): Record<string, string> => {
+    const validationErrors: Record<string, string> = {};
+
+    items.forEach((item, index) => {
+      if (!item.level_id) {
+        validationErrors[`items.${index}.level_id`] = 'Tingkat level pengadaan wajib dipilih.';
+      }
+      if (!item.metode_id) {
+        validationErrors[`items.${index}.metode_id`] = 'Metode pengadaan wajib dipilih.';
+      }
+      if (!item.jenis_id) {
+        validationErrors[`items.${index}.jenis_id`] = 'Jenis pengadaan wajib dipilih.';
+      }
+      if (!item.permohonan_mak_id) {
+        validationErrors[`items.${index}.permohonan_mak_id`] = 'Mata Anggaran Kegiatan wajib dipilih.';
+      }
+      if (isLevelRequiresPp(item.level_id) && !item.pp_id) {
+        validationErrors[`items.${index}.pp_id`] = 'Penanggung jawab PP wajib dipilih untuk level 50 - 200 Juta.';
+      }
+      if (!item.dokumen) {
+        validationErrors[`items.${index}.dokumen`] = 'Dokumen pengadaan wajib diunggah.';
+      }
+    });
+
+    return validationErrors;
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+
+    const validationErrors = validateItems();
+    if (Object.keys(validationErrors).length > 0) {
+      setErrors(validationErrors);
+      return;
+    }
 
     if (onSubmit) {
       setProcessing(true);

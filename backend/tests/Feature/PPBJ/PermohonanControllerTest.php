@@ -3,12 +3,17 @@
 namespace Tests\Feature\PPBJ;
 
 use App\Models\Dokumen;
+use App\Models\JenisPengadaan;
+use App\Models\LevelPengadaan;
+use App\Models\MetodePengadaan;
+use App\Models\Pengadaan;
 use App\Models\Permohonan;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\MasterDataSeeder;
 use Database\Seeders\PermohonanPengadaanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -134,5 +139,165 @@ class PermohonanControllerTest extends TestCase
         $response = $this->actingAs($this->ppbjUser)->get("/api/v1/ppbj/permohonan/{$permohonan->id}/dokumen?dokumen_id={$dokumen->id}&disposition=inline");
 
         $response->assertOk();
+    }
+
+    public function test_store_draft_menolak_jika_dokumen_kosong_dan_tidak_menyimpan_pengadaan_lain_yang_lengkap(): void
+    {
+        Storage::fake('public');
+        $permohonan = Permohonan::where('nomor_surat', 'PRM-PPBJ-001')->with('PermohonanMak')->firstOrFail();
+        $pm = $permohonan->PermohonanMak->firstOrFail();
+        $jenisId = JenisPengadaan::firstOrFail()->id;
+        $metodeId = MetodePengadaan::firstOrFail()->id;
+        $levelId = LevelPengadaan::firstOrFail()->id;
+
+        $countBefore = Pengadaan::where('permohonan_id', $permohonan->id)->count();
+
+        $response = $this->actingAs($this->ppbjUser)->postJson("/api/v1/ppbj/permohonan/{$permohonan->id}/pengadaan/draft", [
+            'items' => [
+                [
+                    'permohonan_mak_id' => $pm->id,
+                    'jenis_id' => $jenisId,
+                    'metode_id' => $metodeId,
+                    'level_id' => $levelId,
+                    'dokumen' => UploadedFile::fake()->create('lengkap.pdf', 10, 'application/pdf'),
+                ],
+                [
+                    'permohonan_mak_id' => $pm->id,
+                    'jenis_id' => $jenisId,
+                    'metode_id' => $metodeId,
+                    'level_id' => $levelId,
+                ],
+            ],
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonPath('data.errors', fn (array $errors): bool => ($errors['items.1.dokumen'][0] ?? null) === 'Dokumen pengadaan wajib diunggah.');
+
+        $this->assertSame($countBefore, Pengadaan::where('permohonan_id', $permohonan->id)->count());
+    }
+
+    public function test_store_draft_menolak_jika_salah_satu_field_kosong_dan_tidak_menyimpan_apapun(): void
+    {
+        Storage::fake('public');
+        $permohonan = Permohonan::where('nomor_surat', 'PRM-PPBJ-001')->with('PermohonanMak')->firstOrFail();
+        $pm = $permohonan->PermohonanMak->firstOrFail();
+        $jenisId = JenisPengadaan::firstOrFail()->id;
+        $metodeId = MetodePengadaan::firstOrFail()->id;
+        $levelId = LevelPengadaan::firstOrFail()->id;
+
+        $countBefore = Pengadaan::where('permohonan_id', $permohonan->id)->count();
+
+        $response = $this->actingAs($this->ppbjUser)->postJson("/api/v1/ppbj/permohonan/{$permohonan->id}/pengadaan/draft", [
+            'items' => [
+                [
+                    'permohonan_mak_id' => $pm->id,
+                    'jenis_id' => $jenisId,
+                    'metode_id' => $metodeId,
+                    'level_id' => $levelId,
+                    'dokumen' => UploadedFile::fake()->create('lengkap.pdf', 10, 'application/pdf'),
+                ],
+                [
+                    'permohonan_mak_id' => $pm->id,
+                    'jenis_id' => $jenisId,
+                    'metode_id' => $metodeId,
+                    'level_id' => '',
+                    'dokumen' => UploadedFile::fake()->create('lengkap2.pdf', 10, 'application/pdf'),
+                ],
+            ],
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonPath('data.errors', fn (array $errors): bool => ($errors['items.1.level_id'][0] ?? null) === 'Tingkat level pengadaan wajib dipilih.');
+
+        $this->assertSame($countBefore, Pengadaan::where('permohonan_id', $permohonan->id)->count());
+    }
+
+    public function test_store_draft_berhasil_jika_semua_pengadaan_lengkap(): void
+    {
+        Storage::fake('public');
+        $permohonan = Permohonan::where('nomor_surat', 'PRM-PPBJ-001')->with('PermohonanMak')->firstOrFail();
+        $pm = $permohonan->PermohonanMak->firstOrFail();
+        $jenisId = JenisPengadaan::firstOrFail()->id;
+        $metodeId = MetodePengadaan::firstOrFail()->id;
+        $levelId = LevelPengadaan::firstOrFail()->id;
+
+        $countBefore = Pengadaan::where('permohonan_id', $permohonan->id)->count();
+
+        $response = $this->actingAs($this->ppbjUser)->postJson("/api/v1/ppbj/permohonan/{$permohonan->id}/pengadaan/draft", [
+            'items' => [
+                [
+                    'permohonan_mak_id' => $pm->id,
+                    'jenis_id' => $jenisId,
+                    'metode_id' => $metodeId,
+                    'level_id' => $levelId,
+                    'dokumen' => UploadedFile::fake()->create('paket1.pdf', 10, 'application/pdf'),
+                ],
+                [
+                    'permohonan_mak_id' => $pm->id,
+                    'jenis_id' => $jenisId,
+                    'metode_id' => $metodeId,
+                    'level_id' => $levelId,
+                    'dokumen' => UploadedFile::fake()->create('paket2.pdf', 10, 'application/pdf'),
+                ],
+            ],
+        ]);
+
+        $response->assertStatus(201);
+        $this->assertSame($countBefore + 2, Pengadaan::where('permohonan_id', $permohonan->id)->count());
+    }
+
+    public function test_store_draft_level_50_200jt_wajib_pilih_pp_dan_atomik(): void
+    {
+        Storage::fake('public');
+        $permohonan = Permohonan::where('nomor_surat', 'PRM-PPBJ-001')->with('PermohonanMak')->firstOrFail();
+        $pm = $permohonan->PermohonanMak->firstOrFail();
+        $jenisId = JenisPengadaan::firstOrFail()->id;
+        $metodeId = MetodePengadaan::firstOrFail()->id;
+        $level50to200 = LevelPengadaan::where('perlu_review_pp', true)
+            ->orWhere('nama', 'like', '%50-200%')
+            ->firstOrFail();
+
+        $countBefore = Pengadaan::where('permohonan_id', $permohonan->id)->count();
+
+        $failRes = $this->actingAs($this->ppbjUser)->postJson("/api/v1/ppbj/permohonan/{$permohonan->id}/pengadaan/draft", [
+            'items' => [
+                [
+                    'permohonan_mak_id' => $pm->id,
+                    'jenis_id' => $jenisId,
+                    'metode_id' => $metodeId,
+                    'level_id' => LevelPengadaan::where('id', '!=', $level50to200->id)->firstOrFail()->id,
+                    'dokumen' => UploadedFile::fake()->create('paket1.pdf', 10, 'application/pdf'),
+                ],
+                [
+                    'permohonan_mak_id' => $pm->id,
+                    'jenis_id' => $jenisId,
+                    'metode_id' => $metodeId,
+                    'level_id' => $level50to200->id,
+                    'pp_id' => '',
+                    'dokumen' => UploadedFile::fake()->create('paket2.pdf', 10, 'application/pdf'),
+                ],
+            ],
+        ]);
+
+        $failRes->assertStatus(422)
+            ->assertJsonPath('data.errors', fn (array $errors): bool => ($errors['items.1.pp_id'][0] ?? null) === 'Penanggung jawab PP wajib dipilih untuk level 50 - 200 Juta.');
+
+        $this->assertSame($countBefore, Pengadaan::where('permohonan_id', $permohonan->id)->count());
+
+        $okRes = $this->actingAs($this->ppbjUser)->postJson("/api/v1/ppbj/permohonan/{$permohonan->id}/pengadaan/draft", [
+            'items' => [
+                [
+                    'permohonan_mak_id' => $pm->id,
+                    'jenis_id' => $jenisId,
+                    'metode_id' => $metodeId,
+                    'level_id' => $level50to200->id,
+                    'pp_id' => 'pp_otomatis',
+                    'dokumen' => UploadedFile::fake()->create('paket2.pdf', 10, 'application/pdf'),
+                ],
+            ],
+        ]);
+
+        $okRes->assertStatus(201);
+        $this->assertSame($countBefore + 1, Pengadaan::where('permohonan_id', $permohonan->id)->count());
     }
 }

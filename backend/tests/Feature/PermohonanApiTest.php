@@ -216,6 +216,7 @@ class PermohonanApiTest extends TestCase
                     'jenis_id' => $jenis->id,
                     'metode_id' => $metode->id,
                     'level_id' => $level->id,
+                    'dokumen' => UploadedFile::fake()->create('draft.pdf', 10, 'application/pdf'),
                 ],
             ],
         ]);

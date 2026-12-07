@@ -113,7 +113,22 @@ export const PengadaanSplitRow: FC<PengadaanSplitRowProps> = ({
   );
 
   const handleLevelChange = (e: ChangeEvent<HTMLSelectElement>) => {
-    onChange(index, 'level_id', e.target.value);
+    const nextLevelId = e.target.value;
+    const nextLevel = (referenceData.level || []).find(
+      (lvl) => String(lvl.id) === String(nextLevelId)
+    );
+    const requiresPp = Boolean(
+      nextLevel?.perlu_review_pp ||
+      (nextLevel?.nama && nextLevel.nama.includes('50-200')) ||
+      Number(nextLevel?.min_nominal) === 50000000
+    );
+
+    if (!requiresPp && item.pp_id) {
+      onChange(index, { level_id: nextLevelId, pp_id: '' });
+      return;
+    }
+
+    onChange(index, 'level_id', nextLevelId);
   };
 
   const [fileError, setFileError] = useState<string | null>(null);
@@ -340,7 +355,7 @@ export const PengadaanSplitRow: FC<PengadaanSplitRowProps> = ({
       {/* Row 2: Dokumen Pengadaan (Full Width) */}
       <div>
         <label className="block text-xs font-semibold text-[#14201C] mb-1.5">
-          Dokumen Pengadaan
+          Dokumen Pengadaan *
         </label>
 
         {/* Input file tersembunyi */}
@@ -364,6 +379,8 @@ export const PengadaanSplitRow: FC<PengadaanSplitRowProps> = ({
             className={`border border-dashed rounded-2xl p-6 flex flex-col items-center justify-center text-center cursor-pointer transition-all ${
               isDragging
                 ? 'border-[#0E7C5A] bg-[#EBF7F2]'
+                : errors[`items.${index}.dokumen`] || fileError
+                ? 'border-[#E5484D] bg-[#FEF2F2]/40'
                 : 'border-[#CFE4DC] bg-[#F7FAF8] hover:bg-[#F2F8F5]'
             }`}
           >
@@ -526,17 +543,27 @@ export const PengadaanSplitRow: FC<PengadaanSplitRowProps> = ({
 
         {/* Kolom 3: Penanggung Jawab PP */}
         <div>
-          <label className="block text-xs font-semibold text-[#14201C] mb-1.5">
-            Penanggung Jawab PP
+          <label
+            htmlFor={`pp_${index}`}
+            className="block text-xs font-semibold text-[#14201C] mb-1.5"
+          >
+            Penanggung Jawab PP{isLevel50to200jt ? ' *' : ''}
           </label>
           <div className="relative">
             {isLevel50to200jt ? (
               <div className="relative">
                 <PenLine className="w-4 h-4 text-[#0E7C5A] absolute left-3.5 top-1/2 -translate-y-1/2 shrink-0 pointer-events-none" />
                 <select
+                  id={`pp_${index}`}
                   value={String(item.pp_id || '')}
                   onChange={(e) => onChange(index, 'pp_id', e.target.value)}
-                  className="w-full min-h-[46px] rounded-xl bg-white border border-[#E4EBE8] pl-10 pr-10 py-2.5 text-sm font-medium text-[#14201C] transition-all focus:outline-none focus:border-[#0E7C5A] focus:ring-2 focus:ring-[#0E7C5A]/20 hover:border-[#CFDAD6] cursor-pointer appearance-none"
+                  className={`w-full min-h-[46px] rounded-xl bg-white border pl-10 pr-10 py-2.5 text-sm font-medium transition-all focus:outline-none focus:border-[#0E7C5A] focus:ring-2 focus:ring-[#0E7C5A]/20 hover:border-[#CFDAD6] cursor-pointer appearance-none ${
+                    !item.pp_id ? 'text-[#8A9A95]' : 'text-[#14201C]'
+                  } ${
+                    errors[`items.${index}.pp_id`]
+                      ? 'border-[#E5484D]'
+                      : 'border-[#E4EBE8]'
+                  }`}
                 >
                   <option value="">Pilih penanggung jawab PP</option>
                   <option value="pp_otomatis">Pejabat Pengadaan (PP)</option>
@@ -562,6 +589,12 @@ export const PengadaanSplitRow: FC<PengadaanSplitRowProps> = ({
           <p className="text-xs text-[#5F6F6A] mt-1.5">
             Aktif jika level pengadaan 50-200 juta
           </p>
+          {errors[`items.${index}.pp_id`] && (
+            <p className="mt-1 text-xs text-[#D92D20] font-medium flex items-center gap-1">
+              <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+              <span>{errors[`items.${index}.pp_id`]}</span>
+            </p>
+          )}
         </div>
       </div>
     </div>

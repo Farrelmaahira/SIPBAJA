@@ -121,6 +121,9 @@ export const PpbjPermohonanShow: FC = () => {
           if (item.level_id) {
             formData.append(`items[${i}][level_id]`, String(item.level_id));
           }
+          if (item.pp_id) {
+            formData.append(`items[${i}][pp_id]`, String(item.pp_id));
+          }
           if (item.dokumen instanceof File) {
             formData.append(`items[${i}][dokumen]`, item.dokumen);
           }
