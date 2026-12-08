@@ -1,22 +1,21 @@
-import { useState, type FC, type ChangeEvent } from 'react';
-import { validateEmptyPdfFile } from '../../../utils/fileValidation';
+import { useState, type FC } from 'react';
 import {
   FileText,
   CheckCircle2,
   AlertCircle,
   Clock,
   Lock,
-  Upload,
-  X,
   Loader2,
   ChevronDown,
   ChevronUp,
   Image as ImageIcon,
   ShieldCheck,
   FileCheck,
+  X,
 } from 'lucide-react';
 import type { PpbjPembayaranContext, PpbjDokumenItem } from '@/types/ppbj';
 import { DokumenListCard } from '@/components/organisms/DokumenListCard';
+import FileUploadModal from '@/components/organisms/FileUploadModal';
 import type { DokumenItem } from '@/types/dokumen';
 import { formatRupiah, formatTanggalIndo } from '@/utils/formatters';
 
@@ -137,21 +136,11 @@ export const PimpinanPembayaranReviewCard: FC<PimpinanPembayaranReviewCardProps>
       : []),
   ];
 
-  const handleApproveSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!memoFile) {
-      setActionError('Dokumen memo persetujuan pembayaran wajib diunggah (PDF).');
-      return;
-    }
-    const emptyPdfError = validateEmptyPdfFile(memoFile);
-    if (emptyPdfError) {
-      setActionError(emptyPdfError);
-      return;
-    }
+  const handleApproveConfirm = async (file: File) => {
     setActionError(null);
     setIsSubmitting(true);
     try {
-      await onApprove(memoFile);
+      await onApprove(file);
       setIsApproveModalOpen(false);
       setMemoFile(null);
     } catch (err: any) {
@@ -527,89 +516,31 @@ export const PimpinanPembayaranReviewCard: FC<PimpinanPembayaranReviewCardProps>
       </div>
 
       {/* Modal Approve dengan Wajib Memo Persetujuan (FR-56) */}
-      {isApproveModalOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
-          onClick={() => setIsApproveModalOpen(false)}
-          role="dialog"
-          aria-modal="true"
-        >
-          <div
-            className="relative max-w-lg w-full bg-white rounded-3xl p-6 shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between pb-4 border-b border-[#F0F4F2] mb-4">
-              <div>
-                <h3 className="text-base font-bold text-[#14201C]">
-                  Persetujuan Pembayaran ({myRoleLabel})
-                </h3>
-                <p className="text-xs text-[#5F6F6A] mt-0.5">
-                  Unggah berkas dokumen Memo Persetujuan Pembayaran (PDF)
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsApproveModalOpen(false)}
-                className="p-1 rounded-lg text-[#8A9A95] hover:bg-[#F4F7F5] cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {actionError && (
-              <div className="mb-4 p-3 rounded-xl bg-[#FEE2E2] text-xs text-[#991B1B]">
-                {actionError}
-              </div>
-            )}
-
-            <form onSubmit={handleApproveSubmit} className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-[#14201C] mb-1.5">
-                  Dokumen Memo Persetujuan (Wajib PDF, Maks. 10 MB) <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="file"
-                  accept="application/pdf"
-                  required
-                  onChange={(e: ChangeEvent<HTMLInputElement>) => {
-                    const f = e.target.files?.[0] || null;
-                    setMemoFile(f);
-                  }}
-                  className="w-full text-xs text-[#5F6F6A] file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#EAF6F1] file:text-[#0E7C5A] hover:file:bg-[#D5EFE5] file:cursor-pointer"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[#F0F4F2]">
-                <button
-                  type="button"
-                  onClick={() => setIsApproveModalOpen(false)}
-                  disabled={isSubmitting}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold text-[#5F6F6A] hover:bg-[#F4F7F5] cursor-pointer"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmitting || !memoFile}
-                  className="px-5 py-2.5 rounded-xl bg-[#0E7C5A] hover:bg-[#0A5C43] text-white text-xs font-bold transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-2"
-                >
-                  {isSubmitting ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      Memproses...
-                    </>
-                  ) : (
-                    <>
-                      <Upload className="w-4 h-4" />
-                      Kirim Persetujuan
-                    </>
-                  )}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <FileUploadModal
+        isOpen={isApproveModalOpen}
+        onClose={() => {
+          setIsApproveModalOpen(false);
+          setMemoFile(null);
+          setActionError(null);
+        }}
+        title={`Persetujuan Pembayaran (${myRoleLabel})`}
+        subtitle="Unggah berkas dokumen Memo Persetujuan Pembayaran (PDF, maks. 10 MB)"
+        file={memoFile}
+        onFileChange={(f) => {
+          setMemoFile(f);
+          setActionError(null);
+        }}
+        onSubmit={handleApproveConfirm}
+        accept="application/pdf,.pdf"
+        allowedExtensions={['pdf']}
+        allowedMimes={['application/pdf']}
+        maxSizeMb={10}
+        formatLabel="PDF"
+        dropzoneLabel="Seret & lepas memo persetujuan pembayaran di sini"
+        submitLabel="Kirim Persetujuan"
+        isSubmitting={isSubmitting}
+        errorMessage={actionError}
+      />
 
       {/* Modal Reject dengan Wajib Alasan Spesifik (FR-57) */}
       {isRejectModalOpen && (

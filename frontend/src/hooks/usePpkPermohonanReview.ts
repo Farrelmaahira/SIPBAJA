@@ -7,7 +7,7 @@ import {
   type FormEvent,
 } from 'react';
 import ppkService from '../services/ppkService';
-import { extractServerErrors, validateUploadFile } from '../utils/fileValidation';
+import { extractServerErrors, validatePdfFile } from '../utils/fileValidation';
 import {
   normalizePpkPermohonanDetail,
   type PpkPermohonanViewModel,
@@ -172,22 +172,28 @@ export function usePpkPermohonanReview(
   }, [detail?.dokumen_permohonan, replacePreviewBlob]);
 
   const selectMemoFile = useCallback((file: File | null) => {
-    setSelectedMemoFile(file);
-
     if (!file) {
+      setSelectedMemoFile(null);
       setMemoFileError('Berkas Memo Persetujuan Surat Permohonan wajib dipilih.');
       return;
     }
 
-    const validationError = validateUploadFile(file);
-    setMemoFileError(validationError || '');
+    const validationError = validatePdfFile(file, 10);
+    if (validationError) {
+      setSelectedMemoFile(null);
+      setMemoFileError(validationError);
+      return;
+    }
+
+    setSelectedMemoFile(file);
+    setMemoFileError('');
   }, []);
 
   const submitApprove = useCallback(
     async (e: FormEvent) => {
       e.preventDefault();
 
-      const validationError = validateUploadFile(selectedMemoFile);
+      const validationError = validatePdfFile(selectedMemoFile, 10);
       if (validationError || !selectedMemoFile || !id) {
         setMemoFileError(
           validationError || 'Berkas Memo Persetujuan Surat Permohonan wajib dipilih.'

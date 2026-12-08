@@ -1,4 +1,4 @@
-import { useState, type FC, type ChangeEvent } from 'react';
+import { useState, type FC } from 'react';
 import {
   FileText,
   Upload,
@@ -15,8 +15,8 @@ import {
 import type { PpbjPembayaranContext, PpbjDokumenItem } from '@/types/ppbj';
 import type { DokumenItem } from '@/types/dokumen';
 import { DokumenListCard } from '@/components/organisms/DokumenListCard';
+import FileUploadModal from '@/components/organisms/FileUploadModal';
 import { formatRupiah, formatTanggalIndo } from '@/utils/formatters';
-import { validateEmptyPdfFile } from '@/utils/fileValidation';
 
 export interface PpbjPembayaranSectionProps {
   pengadaanId: number | string;
@@ -44,10 +44,12 @@ export const PpbjPembayaranSection: FC<PpbjPembayaranSectionProps> = ({
   previewDocId,
   isLoadingPreview,
 }) => {
+  const [tagihanModalOpen, setTagihanModalOpen] = useState<boolean>(false);
   const [tagihanFile, setTagihanFile] = useState<File | null>(null);
   const [tagihanError, setTagihanError] = useState<string | null>(null);
   const [isUploadingTagihan, setIsUploadingTagihan] = useState<boolean>(false);
 
+  const [legalitasModalOpen, setLegalitasModalOpen] = useState<boolean>(false);
   const [legalitasFile, setLegalitasFile] = useState<File | null>(null);
   const [legalitasError, setLegalitasError] = useState<string | null>(null);
   const [isUploadingLegalitas, setIsUploadingLegalitas] = useState<boolean>(false);
@@ -84,25 +86,45 @@ export const PpbjPembayaranSection: FC<PpbjPembayaranSectionProps> = ({
     penerimaan?.bast_dokumen && (penerimaan?.foto_barang?.length ?? 0) > 0
   );
 
-  const handleTagihanSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!tagihanFile) return;
+  const handleTagihanConfirm = async (file: File) => {
     setIsUploadingTagihan(true);
+    setTagihanError(null);
     try {
-      await onUploadTagihan(tagihanFile);
+      await onUploadTagihan(file);
       setTagihanFile(null);
+      setTagihanModalOpen(false);
+    } catch (err: unknown) {
+      const msg =
+        typeof err === 'object' &&
+        err !== null &&
+        'response' in err &&
+        typeof (err as { response?: { data?: { message?: unknown } } }).response?.data?.message ===
+          'string'
+          ? ((err as { response?: { data?: { message?: string } } }).response?.data?.message ?? '')
+          : '';
+      setTagihanError(msg || 'Gagal mengunggah dokumen tagihan.');
     } finally {
       setIsUploadingTagihan(false);
     }
   };
 
-  const handleLegalitasSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!legalitasFile) return;
+  const handleLegalitasConfirm = async (file: File) => {
     setIsUploadingLegalitas(true);
+    setLegalitasError(null);
     try {
-      await onUploadLegalitas(legalitasFile);
+      await onUploadLegalitas(file);
       setLegalitasFile(null);
+      setLegalitasModalOpen(false);
+    } catch (err: unknown) {
+      const msg =
+        typeof err === 'object' &&
+        err !== null &&
+        'response' in err &&
+        typeof (err as { response?: { data?: { message?: unknown } } }).response?.data?.message ===
+          'string'
+          ? ((err as { response?: { data?: { message?: string } } }).response?.data?.message ?? '')
+          : '';
+      setLegalitasError(msg || 'Gagal mengunggah dokumen legalitas vendor.');
     } finally {
       setIsUploadingLegalitas(false);
     }
@@ -319,46 +341,20 @@ export const PpbjPembayaranSection: FC<PpbjPembayaranSectionProps> = ({
 
         {/* Upload form or Locked Message */}
         {can_upload_legalitas ? (
-          <form onSubmit={handleLegalitasSubmit} className="space-y-4">
-            <div>
-              <label className="block text-xs font-bold text-[#14201C] mb-1.5">
-                Pilih Berkas Bundel Legalitas Vendor (PDF maks 10MB, Opsional)
-              </label>
-              <input
-                type="file"
-                accept=".pdf,application/pdf"
-                onChange={(e: ChangeEvent<HTMLInputElement>) => {
-                  const file = e.target.files?.[0];
-                  if (file) {
-                    const emptyPdfError = validateEmptyPdfFile(file);
-                    if (emptyPdfError) {
-                      setLegalitasError(emptyPdfError);
-                      setLegalitasFile(null);
-                      e.target.value = '';
-                      return;
-                    }
-                    setLegalitasError(null);
-                    setLegalitasFile(file);
-                  }
-                }}
-                className="w-full px-3 py-2 text-xs text-[#5F6F6A] file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#EBF7F2] file:text-[#0E7C5A] file:cursor-pointer border border-[#E4EBE8] rounded-xl bg-white"
-              />
-              {legalitasError && (
-                <p className="mt-1.5 text-xs font-medium text-[#DC2626]">{legalitasError}</p>
-              )}
-            </div>
-
+          <div className="flex items-center justify-between flex-wrap gap-3 pt-1">
+            <p className="text-xs text-[#5F6F6A]">
+              Bundel Legalitas Vendor wajib berformat PDF (maksimal 10 MB, opsional).
+            </p>
             <button
-              type="submit"
-              disabled={isUploadingLegalitas || !legalitasFile}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0E7C5A] hover:bg-[#0B6549] text-white text-xs font-bold transition-all disabled:opacity-50 cursor-pointer shadow-xs"
+              type="button"
+              onClick={() => {
+                setLegalitasFile(null);
+                setLegalitasError(null);
+                setLegalitasModalOpen(true);
+              }}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0E7C5A] hover:bg-[#0B6549] text-white text-xs font-bold transition-all cursor-pointer shadow-xs"
             >
-              {isUploadingLegalitas ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Mengunggah Legalitas...
-                </>
-              ) : dokumen_legalitas ? (
+              {dokumen_legalitas ? (
                 <>
                   <RefreshCw className="w-4 h-4" />
                   Perbarui Dokumen Legalitas Vendor (Re-upload)
@@ -370,7 +366,7 @@ export const PpbjPembayaranSection: FC<PpbjPembayaranSectionProps> = ({
                 </>
               )}
             </button>
-          </form>
+          </div>
         ) : (
           <div className="p-4 rounded-2xl bg-[#F8FAF9] border border-[#E4EBE8] flex items-center gap-3 text-xs text-[#5F6F6A]">
             <Lock className="w-4 h-4 text-[#8A9A95] shrink-0" />
@@ -501,47 +497,20 @@ export const PpbjPembayaranSection: FC<PpbjPembayaranSectionProps> = ({
 
         {/* Upload / Re-upload Tagihan Form */}
         {can_upload_tagihan ? (
-          <form onSubmit={handleTagihanSubmit} className="space-y-4 pt-2">
-            <div>
-              <label className="block text-xs font-bold text-[#14201C] mb-1.5">
-                Unggah Berkas Tagihan (PDF maks 10MB) *
-              </label>
-              <input
-                type="file"
-                accept=".pdf,application/pdf"
-                required
-                onChange={(e: ChangeEvent<HTMLInputElement>) => {
-                  const file = e.target.files?.[0];
-                  if (file) {
-                    const emptyPdfError = validateEmptyPdfFile(file);
-                    if (emptyPdfError) {
-                      setTagihanError(emptyPdfError);
-                      setTagihanFile(null);
-                      e.target.value = '';
-                      return;
-                    }
-                    setTagihanError(null);
-                    setTagihanFile(file);
-                  }
-                }}
-                className="w-full px-3 py-2 text-xs text-[#5F6F6A] file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#EBF7F2] file:text-[#0E7C5A] file:cursor-pointer border border-[#E4EBE8] rounded-xl bg-white"
-              />
-              {tagihanError && (
-                <p className="mt-1.5 text-xs font-medium text-[#DC2626]">{tagihanError}</p>
-              )}
-            </div>
-
+          <div className="flex items-center justify-between flex-wrap gap-3 pt-2">
+            <p className="text-xs text-[#5F6F6A]">
+              Dokumen Tagihan Pembayaran wajib berformat PDF (maksimal 10 MB).
+            </p>
             <button
-              type="submit"
-              disabled={isUploadingTagihan || !tagihanFile}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0E7C5A] hover:bg-[#0B6549] text-white text-xs font-bold transition-all disabled:opacity-50 cursor-pointer shadow-xs"
+              type="button"
+              onClick={() => {
+                setTagihanFile(null);
+                setTagihanError(null);
+                setTagihanModalOpen(true);
+              }}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0E7C5A] hover:bg-[#0B6549] text-white text-xs font-bold transition-all cursor-pointer shadow-xs"
             >
-              {isUploadingTagihan ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Mengunggah Tagihan...
-                </>
-              ) : dokumen_tagihan ? (
+              {dokumen_tagihan ? (
                 <>
                   <RefreshCw className="w-4 h-4" />
                   Unggah Ulang Dokumen Tagihan (Re-upload)
@@ -553,7 +522,7 @@ export const PpbjPembayaranSection: FC<PpbjPembayaranSectionProps> = ({
                 </>
               )}
             </button>
-          </form>
+          </div>
         ) : (
           <div className="p-3.5 rounded-xl bg-[#F8FAF9] border border-[#E4EBE8] flex items-center gap-2.5 text-xs text-[#5F6F6A]">
             <Lock className="w-4 h-4 text-[#8A9A95] shrink-0" />
@@ -638,6 +607,62 @@ export const PpbjPembayaranSection: FC<PpbjPembayaranSectionProps> = ({
           </div>
         </div>
       )}
+
+      {/* Modal Upload Legalitas Vendor */}
+      <FileUploadModal
+        isOpen={legalitasModalOpen}
+        onClose={() => {
+          setLegalitasModalOpen(false);
+          setLegalitasFile(null);
+          setLegalitasError(null);
+        }}
+        title={dokumen_legalitas ? 'Perbarui Legalitas Vendor' : 'Unggah Legalitas Vendor'}
+        subtitle="Pilih berkas Bundel Legalitas Vendor dalam format PDF (maksimal 10 MB)"
+        file={legalitasFile}
+        onFileChange={(file) => {
+          setLegalitasFile(file);
+          setLegalitasError(null);
+        }}
+        onSubmit={handleLegalitasConfirm}
+        accept=".pdf,application/pdf"
+        allowedExtensions={['pdf']}
+        allowedMimes={['application/pdf']}
+        maxSizeMb={10}
+        formatLabel="PDF"
+        dropzoneLabel="Seret & lepas bundel legalitas vendor di sini"
+        submitLabel={dokumen_legalitas ? 'Perbarui Legalitas' : 'Unggah Legalitas'}
+        submittingLabel="Mengunggah Legalitas..."
+        isSubmitting={isUploadingLegalitas}
+        errorMessage={legalitasError}
+      />
+
+      {/* Modal Upload Dokumen Tagihan */}
+      <FileUploadModal
+        isOpen={tagihanModalOpen}
+        onClose={() => {
+          setTagihanModalOpen(false);
+          setTagihanFile(null);
+          setTagihanError(null);
+        }}
+        title={dokumen_tagihan ? 'Unggah Ulang Dokumen Tagihan' : 'Unggah Dokumen Tagihan'}
+        subtitle="Pilih berkas Dokumen Tagihan Pembayaran dalam format PDF (maksimal 10 MB)"
+        file={tagihanFile}
+        onFileChange={(file) => {
+          setTagihanFile(file);
+          setTagihanError(null);
+        }}
+        onSubmit={handleTagihanConfirm}
+        accept=".pdf,application/pdf"
+        allowedExtensions={['pdf']}
+        allowedMimes={['application/pdf']}
+        maxSizeMb={10}
+        formatLabel="PDF"
+        dropzoneLabel="Seret & lepas dokumen tagihan di sini"
+        submitLabel={dokumen_tagihan ? 'Unggah Ulang Tagihan' : 'Kirim Dokumen Pembayaran'}
+        submittingLabel="Mengunggah Tagihan..."
+        isSubmitting={isUploadingTagihan}
+        errorMessage={tagihanError}
+      />
     </div>
   );
 };

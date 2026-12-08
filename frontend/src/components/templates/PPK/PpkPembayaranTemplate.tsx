@@ -1,4 +1,4 @@
-import { useRef, type FC, type FormEvent } from 'react';
+import { type FC, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -14,12 +14,12 @@ import {
   Info,
   Hash,
   Image as ImageIcon,
-  Upload,
   X,
 } from 'lucide-react';
 import AppLayout, { type AppNavItem as PpNavItem } from '../General/AppLayout';
 import DokumentasiGalleryModal from '../../organisms/DokumentasiGalleryModal';
 import DocumentPreviewModal from '../../organisms/DocumentPreviewModal';
+import FileUploadModal from '../../organisms/FileUploadModal';
 import type { NotificationItem } from '../../../types/notification';
 import type { PpDocumentPreviewInfo, PpPengadaanDetailPayload } from '../../../types/pp';
 
@@ -82,8 +82,6 @@ export const PpkPembayaranTemplate: FC<PpkPembayaranTemplateProps> = ({
   recentNotifications,
   unreadNotificationsCount,
 }) => {
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
   const pengadaan = detail.pengadaan;
   const makList = detail.mak_list ?? [];
   const permohonan = pengadaan?.permohonan || pengadaan?.Permohonan;
@@ -473,98 +471,38 @@ export const PpkPembayaranTemplate: FC<PpkPembayaranTemplateProps> = ({
       </div>
 
       {/* Modal Unggah Memo Persetujuan Pembayaran */}
-      {approveModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-xs p-4">
-          <form
-            onSubmit={onApproveSubmit}
-            className="bg-white rounded-[24px] border border-[#E3EAE6] shadow-[0_8px_12px_rgba(13,26,20,0.06)] w-full max-w-[520px] p-8 flex flex-col gap-5"
-          >
-            <div className="flex items-start gap-4">
-              <div className="w-12 h-12 rounded-[14px] bg-[#EBF7F1] text-[#0F6A49] flex items-center justify-center shrink-0">
-                <FileText className="w-6 h-6" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <h3 className="text-lg font-bold text-[#0E1B16]">
-                  Unggah Memo Persetujuan Pembayaran
-                </h3>
-                <p className="text-xs text-[#6B7A73] mt-0.5">
-                  Lampirkan berkas Memo Persetujuan (PDF/JPG/PNG, maks. 10 MB) untuk menyetujui
-                  dokumen pembayaran
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={onCloseApproveModal}
-                className="text-[#6B7A73] hover:text-[#0E1B16] transition cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
-              onChange={(e) => {
-                const file = e.target.files?.[0] ?? null;
-                onSelectMemoFile(file);
-              }}
-              className="hidden"
-            />
-            <div>
-              <div
-                onClick={() => fileInputRef.current?.click()}
-                className="rounded-[14px] bg-[#F5F8F6] border-[1.5px] border-dashed border-[#E3EAE6] hover:border-[#16825C] px-6 py-7 flex flex-col items-center justify-center gap-2.5 text-center cursor-pointer transition"
-              >
-                <div className="w-12 h-12 rounded-[14px] bg-[#EBF7F1] text-[#0F6A49] flex items-center justify-center">
-                  <Upload className="w-6 h-6" />
-                </div>
-                <p className="text-sm font-semibold text-[#0E1B16]">
-                  {selectedMemoFile
-                    ? selectedMemoFile.name
-                    : 'Pilih berkas Memo Persetujuan Pembayaran'}
-                </p>
-                <p className="text-xs text-[#6B7A73]">
-                  Klik untuk pilih berkas PDF, JPG, atau PNG (maks. 10 MB)
-                </p>
-              </div>
-              {memoFileError && (
-                <p className="text-xs font-medium text-[#D92D20] mt-2">{memoFileError}</p>
-              )}
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-[#0E1B16] mb-1.5">
-                Catatan Persetujuan (Opsional)
-              </label>
-              <textarea
-                rows={3}
-                value={catatanApprove}
-                onChange={(e) => onCatatanApproveChange(e.target.value)}
-                placeholder="Tambahkan catatan persetujuan pembayaran bila diperlukan..."
-                className="w-full p-3 rounded-xl border border-[#CBD6D0] text-xs text-[#0E1B16] focus:outline-none focus:ring-1 focus:ring-[#0E7C5A]"
-              />
-            </div>
-
-            <div className="flex items-center justify-end gap-3 pt-2">
-              <button
-                type="button"
-                onClick={onCloseApproveModal}
-                className="px-5 py-3 rounded-xl border border-[#CBD6D0] text-sm font-semibold text-[#3F4E47] hover:bg-[#F4F7F5] transition cursor-pointer"
-              >
-                Batal
-              </button>
-              <button
-                type="submit"
-                disabled={!selectedMemoFile || Boolean(memoFileError) || submitting}
-                className="px-5 py-3 rounded-xl bg-[#0E7C5A] hover:bg-[#0A5C43] text-sm font-semibold text-white transition disabled:opacity-50 cursor-pointer"
-              >
-                {submitting ? 'Menyimpan...' : 'Setujui & Teruskan'}
-              </button>
-            </div>
-          </form>
+      <FileUploadModal
+        isOpen={approveModalOpen}
+        onClose={onCloseApproveModal}
+        title="Unggah Memo Persetujuan Pembayaran"
+        subtitle="Lampirkan berkas Memo Persetujuan (PDF/JPG/PNG, maks. 10 MB) untuk menyetujui dokumen pembayaran"
+        file={selectedMemoFile}
+        onFileChange={onSelectMemoFile}
+        onSubmit={(_file, e) => onApproveSubmit(e)}
+        accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+        allowedExtensions={['pdf', 'jpg', 'jpeg', 'png']}
+        maxSizeMb={10}
+        formatLabel="PDF, JPG, atau PNG"
+        dropzoneLabel="Seret & lepas memo persetujuan pembayaran di sini"
+        submitLabel="Setujui & Teruskan"
+        submittingLabel="Menyimpan..."
+        isSubmitting={submitting}
+        errorMessage={memoFileError || null}
+        disableSubmit={Boolean(memoFileError)}
+      >
+        <div>
+          <label className="block text-xs font-semibold text-[#0E1B16] mb-1.5">
+            Catatan Persetujuan (Opsional)
+          </label>
+          <textarea
+            rows={3}
+            value={catatanApprove}
+            onChange={(e) => onCatatanApproveChange(e.target.value)}
+            placeholder="Tambahkan catatan persetujuan pembayaran bila diperlukan..."
+            className="w-full p-3 rounded-xl border border-[#CBD6D0] text-xs text-[#0E1B16] focus:outline-none focus:ring-1 focus:ring-[#0E7C5A]"
+          />
         </div>
-      )}
+      </FileUploadModal>
 
       {/* Modal Tolak Pembayaran */}
       {rejectModalOpen && (

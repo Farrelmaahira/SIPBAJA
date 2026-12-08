@@ -210,6 +210,33 @@ class PpkFeatureTest extends TestCase
         ]);
     }
 
+    public function test_ppk_cannot_approve_permohonan_with_non_pdf_memo(): void
+    {
+        $permohonan = Permohonan::firstOrFail();
+        $mak = Mak::where('ppk_user_id', $this->ppkUser->id)->first()
+            ?? Mak::create([
+                'nama' => 'MAK Test PPK',
+                'kode' => 'MAK-TEST-'.uniqid(),
+                'ppk_user_id' => $this->ppkUser->id,
+            ]);
+
+        PermohonanMak::firstOrCreate([
+            'permohonan_id' => $permohonan->id,
+            'mak_id' => $mak->id,
+            'ditentukan_oleh' => $this->ppkUser->id,
+        ]);
+
+        $imageMemo = UploadedFile::fake()->image('memo_persetujuan_ppk.png');
+
+        $response = $this->actingAs($this->ppkUser, 'sanctum')
+            ->postJson("/api/v1/ppk/permohonan/{$permohonan->id}/approve", [
+                'memo' => $imageMemo,
+            ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['memo'], 'data.errors');
+    }
+
     public function test_ppk_can_reject_permohonan_with_alasan(): void
     {
         $permohonan = Permohonan::firstOrFail();

@@ -8,6 +8,25 @@ export const EMPTY_PDF_ERROR_MESSAGE =
 const ALLOWED_EXTENSIONS = ['pdf', 'jpg', 'jpeg', 'png'];
 const ALLOWED_MIMES = ['application/pdf', 'image/jpeg', 'image/png'];
 
+const DEFAULT_MIME_MAP: Record<string, string[]> = {
+  pdf: ['application/pdf'],
+  jpg: ['image/jpeg'],
+  jpeg: ['image/jpeg'],
+  png: ['image/png'],
+  doc: ['application/msword'],
+  docx: ['application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+  xls: ['application/vnd.ms-excel'],
+  xlsx: ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
+  mp4: ['video/mp4'],
+};
+
+export interface FileValidationOptions {
+  allowedExtensions?: string[];
+  allowedMimes?: string[];
+  maxSizeMb?: number;
+  formatLabel?: string;
+}
+
 export function isPdfFile(file: File): boolean {
   const mime = (file.type || '').toLowerCase();
   return mime === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
@@ -18,6 +37,61 @@ export function validateEmptyPdfFile(file: File): string | null {
     return EMPTY_PDF_ERROR_MESSAGE;
   }
   return null;
+}
+
+/**
+ * Validasi berkas unggahan secara dinamis sesuai kebutuhan tiap role/modul.
+ */
+export function validateFileWithRules(
+  file: File | null | undefined,
+  options: FileValidationOptions = {}
+): string | null {
+  if (!file) {
+    return 'Berkas wajib dipilih.';
+  }
+
+  const allowedExtensions = (options.allowedExtensions ?? ['pdf']).map((ext) =>
+    ext.replace(/^\./, '').toLowerCase()
+  );
+  const derivedMimes = allowedExtensions.flatMap((ext) => DEFAULT_MIME_MAP[ext] ?? []);
+  const allowedMimes = (options.allowedMimes ?? derivedMimes).map((m) => m.toLowerCase());
+  const maxSizeMb = options.maxSizeMb ?? 10;
+  const formatLabel =
+    options.formatLabel ?? allowedExtensions.map((ext) => ext.toUpperCase()).join(', ');
+
+  const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
+  const mime = (file.type || '').toLowerCase();
+
+  const isExtValid = allowedExtensions.includes(ext);
+  const isMimeValid =
+    mime === '' || allowedMimes.length === 0 ? isExtValid : allowedMimes.includes(mime);
+
+  if (!isExtValid || !isMimeValid) {
+    return `Format berkas harus ${formatLabel}.`;
+  }
+
+  const emptyPdfError = validateEmptyPdfFile(file);
+  if (emptyPdfError) {
+    return emptyPdfError;
+  }
+
+  if (file.size > maxSizeMb * 1024 * 1024) {
+    return `Ukuran berkas maksimal ${maxSizeMb} MB.`;
+  }
+
+  return null;
+}
+
+/**
+ * Validasi khusus berkas PDF (digunakan untuk memo persetujuan, kontrak, dll).
+ */
+export function validatePdfFile(file: File | null | undefined, maxSizeMb = 10): string | null {
+  return validateFileWithRules(file, {
+    allowedExtensions: ['pdf'],
+    allowedMimes: ['application/pdf'],
+    maxSizeMb,
+    formatLabel: 'PDF (.pdf)',
+  });
 }
 
 /**

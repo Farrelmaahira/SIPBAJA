@@ -18,7 +18,7 @@ class SetujuiPermohonanPpkRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'memo' => ['bail', 'required', 'file', new NonEmptyPdf, 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
+            'memo' => ['bail', 'required', 'file', new NonEmptyPdf, 'mimes:pdf', 'max:10240'],
             'catatan' => ['nullable', 'string', 'max:1000'],
         ];
     }
@@ -30,8 +30,8 @@ class SetujuiPermohonanPpkRequest extends FormRequest
     {
         return [
             'memo.required' => 'Berkas Memo Persetujuan Surat Permohonan wajib diunggah.',
-            'memo.file' => 'Format berkas harus PDF, JPG, atau PNG.',
-            'memo.mimes' => 'Format berkas harus PDF, JPG, atau PNG.',
+            'memo.file' => 'Format berkas memo persetujuan harus PDF (.pdf).',
+            'memo.mimes' => 'Format berkas memo persetujuan harus PDF (.pdf).',
             'memo.max' => 'Ukuran berkas maksimal 10 MB.',
             'catatan.max' => 'Catatan persetujuan maksimal 1000 karakter.',
         ];
