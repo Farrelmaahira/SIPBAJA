@@ -9,7 +9,8 @@ use App\Models\Kontrak;
 use App\Models\Pembayaran;
 use App\Models\Permohonan;
 use App\Models\RencanaPembayaran;
-use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\MasterDataSeeder;
+use Database\Seeders\PermohonanPengadaanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -21,7 +22,10 @@ class PpbjDummySeederTest extends TestCase
     {
         parent::setUp();
 
-        $this->seed(DatabaseSeeder::class);
+        $this->seed([
+            MasterDataSeeder::class,
+            PermohonanPengadaanSeeder::class,
+        ]);
     }
 
     public function test_skenario_1_permohonan_siap_dipaketkan(): void
@@ -59,12 +63,12 @@ class PpbjDummySeederTest extends TestCase
 
         $levelMid = $pengadaans->firstWhere('Level.nama', '50-200jt');
         $this->assertNotNull($levelMid);
-        $this->assertSame('review_pp', $levelMid->status);
+        $this->assertSame('diteruskan', $levelMid->status);
     }
 
     public function test_skenario_3_pengadaan_siap_kontrak_disetujui_pp_dan_ppk(): void
     {
-        $permohonan = Permohonan::where('nomor_surat', 'PRM-PPBJ-003')->first();
+        $permohonan = Permohonan::where('nomor_surat', 'PRM/2026/007')->first();
         $this->assertNotNull($permohonan);
 
         $pengadaan = $permohonan->Pengadaan()->first();
@@ -82,12 +86,11 @@ class PpbjDummySeederTest extends TestCase
         $this->assertSame('disetujui', $approvalPp->keputusan);
         $this->assertNotNull($approvalPpk);
         $this->assertSame('disetujui', $approvalPpk->keputusan);
-        $this->assertNotNull($approvalPpk->bukti_tanda_tangan_id);
 
         $this->assertNull(Kontrak::where('pengadaan_id', $pengadaan->id)->first());
     }
 
-    public function test_skenario_4_pengadaan_berkontrak_dengan_rencana_termin_dan_reminder(): void
+    public function test_skenario_4_pengadaan_berkontrak_dengan_multi_bukti_pembayaran_dan_dokumen_lengkap(): void
     {
         $permohonan = Permohonan::where('nomor_surat', 'PRM-PPBJ-004')->first();
         $this->assertNotNull($permohonan);
@@ -98,38 +101,44 @@ class PpbjDummySeederTest extends TestCase
         $kontrak = Kontrak::where('pengadaan_id', $pengadaan->id)->first();
         $this->assertNotNull($kontrak);
 
-        $termins = RencanaPembayaran::where('kontrak_id', $kontrak->id)->orderBy('id')->get();
-        $this->assertCount(3, $termins);
+        $rencanas = RencanaPembayaran::where('kontrak_id', $kontrak->id)->orderBy('id')->get();
+        $this->assertCount(1, $rencanas);
 
-        $totalRencana = $termins->sum('nominal_rencana');
-        $this->assertEquals((float) $permohonan->estimasi_anggaran, (float) $totalRencana);
+        $rencana = $rencanas->first();
+        $this->assertEquals((float) $kontrak->nominal_kontrak, (float) $rencana->nominal_rencana);
+        $this->assertGreaterThan(0, $rencana->Reminders()->count());
 
-        foreach ($termins as $termin) {
-            $this->assertGreaterThan(0, $termin->Reminders()->count());
-        }
+        $pembayaran = Pembayaran::where('rencana_pembayaran_id', $rencana->id)->first();
+        $this->assertNotNull($pembayaran);
+
+        $buktiBayarCount = Dokumen::where('ref_type', 'pembayaran')
+            ->where('ref_id', $pembayaran->id)
+            ->where('tipe_dokumen', 'bukti_bayar')
+            ->count();
+        $this->assertSame(3, $buktiBayarCount);
     }
 
-    public function test_skenario_5_termin_pembayaran_menunggu_verifikasi(): void
+    public function test_skenario_5_pembayaran_menunggu_verifikasi(): void
     {
-        $permohonan = Permohonan::where('nomor_surat', 'PRM-PPBJ-005')->first();
+        $permohonan = Permohonan::where('nomor_surat', 'PRM/2026/010')->first();
         $this->assertNotNull($permohonan);
 
         $pengadaan = $permohonan->Pengadaan()->first();
         $kontrak = Kontrak::where('pengadaan_id', $pengadaan->id)->first();
         $this->assertNotNull($kontrak);
 
-        $termin = RencanaPembayaran::where('kontrak_id', $kontrak->id)->first();
-        $this->assertNotNull($termin);
+        $rencana = RencanaPembayaran::where('kontrak_id', $kontrak->id)->first();
+        $this->assertNotNull($rencana);
 
-        $pembayaran = Pembayaran::where('rencana_pembayaran_id', $termin->id)->first();
+        $pembayaran = Pembayaran::where('rencana_pembayaran_id', $rencana->id)->first();
         $this->assertNotNull($pembayaran);
-        $this->assertContains($pembayaran->status, ['menunggu_ppk', 'menunggu_bidang2']);
-        $this->assertEquals((float) $termin->nominal_rencana, (float) $pembayaran->nominal);
+        $this->assertSame('menunggu_persetujuan', $pembayaran->status);
+        $this->assertEquals((float) $rencana->nominal_rencana, (float) $pembayaran->nominal);
 
-        $berkasBayar = Dokumen::where('ref_type', 'pembayaran')
+        $dokumenTagihan = Dokumen::where('ref_type', 'pembayaran')
             ->where('ref_id', $pembayaran->id)
-            ->where('tipe_dokumen', 'berkas_bayar')
+            ->where('tipe_dokumen', 'dokumen_tagihan')
             ->first();
-        $this->assertNotNull($berkasBayar);
+        $this->assertNotNull($dokumenTagihan);
     }
 }

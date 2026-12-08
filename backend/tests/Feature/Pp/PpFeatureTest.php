@@ -299,14 +299,18 @@ class PpFeatureTest extends TestCase
 
     private function createApprovalPermohonan(int $permohonanId, string $tahap, int $memoDokumenId): void
     {
-        ApprovalPermohonan::create([
-            'permohonan_id' => $permohonanId,
-            'tahap' => $tahap,
-            'revisi_ke' => 0,
-            'keputusan' => 'disetujui',
-            'memo_dokumen_id' => $memoDokumenId,
-            'actor_id' => $this->ppUser->id,
-        ]);
+        ApprovalPermohonan::updateOrCreate(
+            [
+                'permohonan_id' => $permohonanId,
+                'tahap' => $tahap,
+                'revisi_ke' => 0,
+            ],
+            [
+                'keputusan' => 'disetujui',
+                'memo_dokumen_id' => $memoDokumenId,
+                'actor_id' => $this->ppUser->id,
+            ]
+        );
     }
 
     public function test_pp_cannot_review_pengadaan_outside_their_level(): void
