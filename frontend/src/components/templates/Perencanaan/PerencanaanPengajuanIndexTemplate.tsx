@@ -5,7 +5,7 @@ import HeroBanner from '../../organisms/HeroBanner';
 import CrudTable, { type CrudColumn } from '../../organisms/CrudTable';
 import { FilterStatusToolbar } from '../../molecules/FilterStatusToolbar';
 import { PERENCANAAN_STATUS_OPTIONS } from '../../../constants/statusFilters';
-import TableFooter from '../../molecules/TableFooter';
+import TablePaginationFooter from '../../molecules/TablePaginationFooter';
 import StatusPill from '../../atoms/StatusPill';
 import type { PermohonanTerbaruItem } from '../../../types/perencanaan';
 import { formatCurrency } from '@/utils/formatCurrency';
@@ -120,11 +120,13 @@ export const PerencanaanPengajuanIndexTemplate: FC<PerencanaanPengajuanIndexTemp
   );
 
   const footer = (
-    <TableFooter
+    <TablePaginationFooter
+      total={totalCount}
       currentPage={currentPage}
       lastPage={lastPage}
       isLoading={isLoading}
       onPageChange={onPageChange}
+      itemLabel="permohonan"
     />
   );
 

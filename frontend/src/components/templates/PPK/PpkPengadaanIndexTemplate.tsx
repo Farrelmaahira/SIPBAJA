@@ -3,7 +3,7 @@ import AppLayout, { type AppNavItem } from '../General/AppLayout';
 import HeroBanner from '../../organisms/HeroBanner';
 import CrudTable, { type CrudColumn } from '../../organisms/CrudTable';
 import { FilterStatusToolbar } from '../../molecules/FilterStatusToolbar';
-import TableFooter from '../../molecules/TableFooter';
+import TablePaginationFooter from '../../molecules/TablePaginationFooter';
 import StatusPill from '../../atoms/StatusPill';
 import { PPK_PENGADAAN_STATUS_OPTIONS } from '../../../constants/statusFilters';
 import { formatRupiah, formatTanggal } from '../../../utils/formatters';
@@ -154,11 +154,13 @@ export const PpkPengadaanIndexTemplate: FC<PpkPengadaanIndexTemplateProps> = ({
   );
 
   const footer = (
-    <TableFooter
+    <TablePaginationFooter
+      total={totalCount}
       currentPage={currentPage}
       lastPage={lastPage}
       isLoading={isLoading}
       onPageChange={onPageChange}
+      itemLabel="pengadaan"
     />
   );
 

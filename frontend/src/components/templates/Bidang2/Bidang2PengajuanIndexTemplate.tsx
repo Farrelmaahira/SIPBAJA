@@ -6,7 +6,7 @@ import CrudTable, { type CrudColumn } from '../../organisms/CrudTable';
 import StatusPill from '../../atoms/StatusPill';
 import { FilterStatusToolbar } from '../../molecules/FilterStatusToolbar';
 import { BIDANG2_PERMOHONAN_STATUS_OPTIONS } from '../../../constants/statusFilters';
-import TableFooter from '../../molecules/TableFooter';
+import TablePaginationFooter from '../../molecules/TablePaginationFooter';
 import { BIDANG2_NAV_ITEMS } from '../../../constants/bidang2Nav';
 import { formatRupiah, formatTanggal } from '../../../utils/formatters';
 import type { Bidang2PengajuanListItem } from '../../../types/bidang2';
@@ -147,11 +147,15 @@ export const Bidang2PengajuanIndexTemplate: FC<Bidang2PengajuanIndexTemplateProp
   );
 
   const footer = (
-    <TableFooter
+    <TablePaginationFooter
+      from={pagination.from}
+      to={pagination.to}
+      total={pagination.total}
       currentPage={pagination.currentPage}
       lastPage={pagination.lastPage}
       isLoading={isLoading}
       onPageChange={onPageChange}
+      itemLabel="pengajuan"
     />
   );
 

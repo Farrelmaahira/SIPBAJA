@@ -4,7 +4,7 @@ import AppLayout from '../General/AppLayout';
 import { CrudTable, type CrudColumn } from '../../organisms/CrudTable';
 import JenisMakFormModal from '../../organisms/JenisMakFormModal';
 import HapusJenisMakModal from '../../organisms/HapusJenisMakModal';
-import TableFooter from '../../molecules/TableFooter';
+import TablePaginationFooter from '../../molecules/TablePaginationFooter';
 import StatusPill from '../../atoms/StatusPill';
 import type { JenisMakRow, PpkOption } from '../../../types/perencanaan';
 import { PERENCANAAN_NAV_ITEMS } from '@/constants/perencanaanNav';
@@ -200,11 +200,12 @@ export const PerencanaanJenisMakTemplate: FC<PerencanaanJenisMakTemplateProps> =
           emptyTitle="Belum ada data Jenis MAK"
           emptyDescription="Klik tombol &quot;Tambah Jenis MAK&quot; untuk menambahkan data baru."
           footer={
-            <TableFooter
+            <TablePaginationFooter
               currentPage={currentPage}
               lastPage={lastPage}
               isLoading={isLoading}
               onPageChange={onPageChange}
+              itemLabel="jenis MAK"
             />
           }
         />

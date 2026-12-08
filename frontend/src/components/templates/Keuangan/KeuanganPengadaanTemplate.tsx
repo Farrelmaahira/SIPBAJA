@@ -1,10 +1,11 @@
 import type { FC, FormEvent } from 'react';
-import { Filter, Search, PackageOpen, Loader2, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Filter, Search, PackageOpen, Loader2 } from 'lucide-react';
 import AppLayout from '../General/AppLayout';
 import HeroBanner from '../../organisms/HeroBanner';
 import StatusPill from '../../atoms/StatusPill';
 import RowActionMenu from '../../organisms/RowActionMenu';
 import FilterStatusPopover from '../../molecules/FilterStatusPopover';
+import TablePaginationFooter from '../../molecules/TablePaginationFooter';
 import type { FilterStatusOption } from '../../organisms/FilterPengajuanModal';
 import { KEUANGAN_NAV_ITEMS } from '../../../constants/keuanganNav';
 import { formatRupiah } from '../../../utils/formatters';
@@ -244,60 +245,17 @@ export const KeuanganPengadaanTemplate: FC<KeuanganPengadaanTemplateProps> = ({
           </div>
 
           {/* Pagination Footer */}
-          {!isLoading && total > 0 && (
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-5 mt-4 border-t border-[#F0F4F2] text-xs text-[#5F6F6A]">
-              <p>
-                Menampilkan <span className="font-semibold text-[#14201C]">{from}-{to}</span> dari{' '}
-                <span className="font-semibold text-[#14201C]">{total}</span> permohonan
-              </p>
-
-              <div className="flex items-center gap-1.5" aria-label="Navigasi halaman">
-                <button
-                  type="button"
-                  onClick={() => onPageChange(currentPage - 1)}
-                  disabled={currentPage <= 1}
-                  className="w-8 h-8 rounded-lg border border-[#E2E8F0] flex items-center justify-center text-[#5F6F6A] hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                  aria-label="Halaman sebelumnya"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-
-                {pageNumbers.map((p, idx) =>
-                  typeof p === 'number' ? (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => onPageChange(p)}
-                      className={`w-8 h-8 rounded-lg text-xs font-semibold transition-all ${
-                        p === currentPage
-                          ? 'bg-[#0E7C5A] text-white shadow-sm'
-                          : 'border border-[#E2E8F0] text-[#5F6F6A] hover:bg-slate-50'
-                      }`}
-                      aria-current={p === currentPage ? 'page' : undefined}
-                    >
-                      {p}
-                    </button>
-                  ) : (
-                    <span
-                      key={idx}
-                      className="w-8 h-8 flex items-center justify-center text-[#8A9A95] font-semibold"
-                    >
-                      {p}
-                    </span>
-                  )
-                )}
-
-                <button
-                  type="button"
-                  onClick={() => onPageChange(currentPage + 1)}
-                  disabled={currentPage >= lastPage}
-                  className="w-8 h-8 rounded-lg border border-[#E2E8F0] flex items-center justify-center text-[#5F6F6A] hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                  aria-label="Halaman berikutnya"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
+          {!isLoading && (
+            <TablePaginationFooter
+              from={from}
+              to={to}
+              total={total}
+              currentPage={currentPage}
+              lastPage={lastPage}
+              pageNumbers={pageNumbers}
+              onPageChange={onPageChange}
+              itemLabel="pengadaan"
+            />
           )}
         </div>
       </div>

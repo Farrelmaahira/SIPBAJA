@@ -10,7 +10,7 @@ import { ACTIVE_STATUS_FILTER_OPTIONS } from '../../../constants/statusFilters';
 import { ADMIN_NAV_ITEMS } from '../../../constants/adminNav';
 import HeroBanner from '@/components/organisms/HeroBanner';
 import { FlashMessage } from '@/components/molecules/FlashMessage';
-import TableFooter from '@/components/molecules/TableFooter';
+import TablePaginationFooter from '@/components/molecules/TablePaginationFooter';
 import { PaginationMeta } from '@/components/molecules/Pagination';
 import { PenggunaFormData } from '@/types/admin';
 import { PenggunaForm } from '@/components/organisms/AddPenggunaForm';
@@ -156,11 +156,16 @@ export const AdminPenggunaTemplate: FC<AdminPenggunaTemplateProps> = ({
   };
 
   const footer = paginationMeta ? (
-    <TableFooter
+    <TablePaginationFooter
+      from={paginationMeta.from}
+      to={paginationMeta.to}
+      total={paginationMeta.total}
       currentPage={paginationMeta.current_page}
       lastPage={paginationMeta.last_page}
+      perPage={paginationMeta.per_page}
       isLoading={isLoading}
       onPageChange={onPageChange}
+      itemLabel="pengguna"
     />
   ) : null;
 

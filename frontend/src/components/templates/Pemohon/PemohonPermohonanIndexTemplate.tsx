@@ -5,7 +5,7 @@ import AppLayout from '../General/AppLayout';
 import HeroBanner from '../../organisms/HeroBanner';
 import { FilterStatusToolbar } from '../../molecules/FilterStatusToolbar';
 import { PEMOHON_STATUS_OPTIONS } from '../../../constants/statusFilters';
-import TableFooter from '../../molecules/TableFooter';
+import TablePaginationFooter from '../../molecules/TablePaginationFooter';
 import CrudTable, { type CrudActionItem, type CrudColumn } from '../../organisms/CrudTable';
 import Modal from '../../organisms/Modal';
 import StatusPill from '../../atoms/StatusPill';
@@ -237,11 +237,15 @@ export const PemohonPermohonanIndexTemplate: FC<
                 return list;
               }}
               footer={
-                <TableFooter
+                <TablePaginationFooter
+                  from={pagination.from}
+                  to={pagination.to}
+                  total={pagination.total}
                   currentPage={pagination.currentPage}
                   lastPage={pagination.lastPage}
                   isLoading={isLoading}
                   onPageChange={onPageChange}
+                  itemLabel="permohonan"
                 />
               }
             />

@@ -4,7 +4,7 @@ import HeroBanner from '../../organisms/HeroBanner';
 import { CrudTable, type CrudColumn } from '../../organisms/CrudTable';
 import { FilterStatusToolbar } from '../../molecules/FilterStatusToolbar';
 import { PPBJ_PERMOHONAN_STATUS_OPTIONS } from '../../../constants/statusFilters';
-import TableFooter from '../../molecules/TableFooter';
+import TablePaginationFooter from '../../molecules/TablePaginationFooter';
 import StatusPill from '../../atoms/StatusPill';
 import { PPBJ_NAV_ITEMS } from '../../../constants/ppbjNav';
 import { formatRupiah, formatTanggalIndo } from '../../../utils/formatters';
@@ -185,16 +185,17 @@ export const PpbjPermohonanIndexTemplate: FC<PpbjPermohonanIndexTemplateProps> =
               href: (row) => `/ppbj/permohonan/${row.id}`,
             },
           ]}
+          footer={
+            <TablePaginationFooter
+              total={totalCount}
+              currentPage={currentPage}
+              lastPage={lastPage}
+              isLoading={isLoading}
+              onPageChange={onPageChange}
+              itemLabel="permohonan"
+            />
+          }
         />
-
-        {lastPage > 1 && (
-          <TableFooter
-            currentPage={currentPage}
-            lastPage={lastPage}
-            isLoading={isLoading}
-            onPageChange={onPageChange}
-          />
-        )}
       </div>
     </AppLayout>
   );

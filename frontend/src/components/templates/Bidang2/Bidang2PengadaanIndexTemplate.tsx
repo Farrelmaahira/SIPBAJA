@@ -4,7 +4,7 @@ import AppLayout from '../General/AppLayout';
 import HeroBanner from '../../organisms/HeroBanner';
 import CrudTable, { type CrudColumn } from '../../organisms/CrudTable';
 import StatusPill from '../../atoms/StatusPill';
-import TableFooter from '../../molecules/TableFooter';
+import TablePaginationFooter from '../../molecules/TablePaginationFooter';
 import FilterStatusToolbar, { type FilterStatusOption } from '../../molecules/FilterStatusToolbar';
 import { BIDANG2_NAV_ITEMS } from '../../../constants/bidang2Nav';
 import { formatRupiah } from '../../../utils/formatters';
@@ -129,11 +129,15 @@ export const Bidang2PengadaanIndexTemplate: FC<Bidang2PengadaanIndexTemplateProp
   );
 
   const footer = (
-    <TableFooter
+    <TablePaginationFooter
+      from={pagination.from}
+      to={pagination.to}
+      total={pagination.total}
       currentPage={pagination.currentPage}
       lastPage={pagination.lastPage}
       isLoading={isLoading}
       onPageChange={onPageChange}
+      itemLabel="pengadaan"
     />
   );
 

@@ -6,7 +6,7 @@ import HeroBanner from '../../organisms/HeroBanner';
 import CrudTable, { type CrudColumn } from '../../organisms/CrudTable';
 import { FilterStatusToolbar } from '../../molecules/FilterStatusToolbar';
 import { PPK_PERMOHONAN_STATUS_OPTIONS } from '../../../constants/statusFilters';
-import TableFooter from '../../molecules/TableFooter';
+import TablePaginationFooter from '../../molecules/TablePaginationFooter';
 import StatusPill from '../../atoms/StatusPill';
 import { formatRupiah, formatTanggal } from '../../../utils/formatters';
 import type { NotificationItem } from '../../../types/notification';
@@ -127,11 +127,14 @@ export const PpkPermohonanIndexTemplate: FC<PpkPermohonanIndexTemplateProps> = (
   );
 
   const footer = (
-    <TableFooter
+    <TablePaginationFooter
+      total={meta.total}
       currentPage={currentPage}
       lastPage={lastPage}
+      perPage={meta.per_page}
       isLoading={isLoading}
       onPageChange={onPageChange}
+      itemLabel="permohonan"
     />
   );
 

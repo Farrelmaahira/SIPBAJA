@@ -7,7 +7,7 @@ import { formatRupiah } from "@/utils/formatPermohonan";
 import { PPBJ_NAV_ITEMS } from "@/constants/ppbjNav";
 import HeroBanner from "@/components/organisms/HeroBanner";
 import { FilterStatusToolbar } from "@/components/molecules/FilterStatusToolbar";
-import TableFooter from "@/components/molecules/TableFooter";
+import TablePaginationFooter from "@/components/molecules/TablePaginationFooter";
 import { PPBJ_PENGADAAN_STATUS_OPTIONS } from "@/constants/statusFilters";
 
 
@@ -186,16 +186,17 @@ export const PpbjPengadaanIndexTemplate: FC<PpbjPengadaanIndexTemplateProps> = (
                                 href: row => `/ppbj/pengadaan/${row.id}`
                             }
                         ]}
+                        footer={
+                            <TablePaginationFooter
+                                total={totalCount}
+                                currentPage={currentPage}
+                                lastPage={lastPage}
+                                isLoading={isLoading}
+                                onPageChange={onPageChange}
+                                itemLabel="pengadaan"
+                            />
+                        }
                     />
-
-                    {lastPage > 1 && (
-                        <TableFooter
-                            currentPage={currentPage}
-                            lastPage={lastPage}
-                            isLoading={isLoading}
-                            onPageChange={onPageChange}
-                        />
-                    )}
                 </div>
 
             </AppLayout>

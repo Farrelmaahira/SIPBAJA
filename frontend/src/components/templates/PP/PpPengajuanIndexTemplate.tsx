@@ -5,7 +5,7 @@ import HeroBanner from '../../organisms/HeroBanner';
 import CrudTable, { type CrudColumn } from '../../organisms/CrudTable';
 import { FilterStatusToolbar } from '../../molecules/FilterStatusToolbar';
 import { PP_PENGADAAN_STATUS_OPTIONS } from '../../../constants/statusFilters';
-import TableFooter from '../../molecules/TableFooter';
+import TablePaginationFooter from '../../molecules/TablePaginationFooter';
 import StatusPill from '../../atoms/StatusPill';
 import FilterPengajuanModal from '../../organisms/FilterPengajuanModal';
 import { formatRupiah, formatTanggal } from '../../../utils/formatters';
@@ -135,11 +135,13 @@ export const PpPengajuanIndexTemplate: FC<PpPengajuanIndexTemplateProps> = ({
   );
 
   const footer = (
-    <TableFooter
+    <TablePaginationFooter
+      total={totalCount}
       currentPage={currentPage}
       lastPage={lastPage}
       isLoading={isLoading}
       onPageChange={onPageChange}
+      itemLabel="pengadaan"
     />
   );
 
