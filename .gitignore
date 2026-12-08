@@ -39,5 +39,6 @@ graphify-out/
 .cache/
 *.cache
 cache/
+.agents/
 
 

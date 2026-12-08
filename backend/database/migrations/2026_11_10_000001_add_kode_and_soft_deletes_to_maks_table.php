@@ -10,7 +10,7 @@ return new class extends Migration
     {
         Schema::table('maks', function (Blueprint $table) {
             if (! Schema::hasColumn('maks', 'kode')) {
-                $table->integer('kode')->after('id');
+                $table->string('kode', 50)->after('id');
             }
             if (! Schema::hasColumn('maks', 'isActive')) {
                 $table->boolean('isActive')->default(true);

@@ -107,7 +107,7 @@ api.interceptors.response.use(
           break;
 
         case 500:
-          console.error('Server Internal Error:', payload?.message);
+          console.error('Server Internal Error:', payload?.message, payload?.data ?? '');
           break;
       }
     }

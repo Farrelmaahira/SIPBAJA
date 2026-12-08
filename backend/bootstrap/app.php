@@ -119,6 +119,19 @@ return Application::configure(basePath: dirname(__DIR__))
                 return null;
             }
 
+            if (app()->environment(['local', 'development'])) {
+                return response()->json([
+                    'message' => $e->getMessage() ?: 'Terjadi kesalahan pada server.',
+                    'data' => [
+                        'exception' => get_class($e),
+                        'file' => $e->getFile(),
+                        'line' => $e->getLine(),
+                        'trace' => collect($e->getTrace())->take(10)->all(),
+                    ],
+                    'status' => 500,
+                ], 500);
+            }
+
             return $errorEnvelope('Terjadi kesalahan pada server.', 500);
         });
     })->create();
