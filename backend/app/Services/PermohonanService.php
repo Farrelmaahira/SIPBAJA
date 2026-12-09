@@ -1036,6 +1036,7 @@ class PermohonanService
 
         $paginator->through(function (Permohonan $item) {
             $mapped = RoleStatusMapper::mapPermohonan('PPK', $item);
+            $item->setAttribute('unit_nama', (string) ($item->Unit?->nama ?? '-'));
             $item->setAttribute('status', $mapped['status']);
             $item->setAttribute('status_label', $mapped['status_label']);
 

@@ -303,4 +303,31 @@ class AllRoleFilterConsistencyTest extends TestCase
             $this->assertArrayHasKey('tanggal_pengingat', $first, "Field [tanggal_pengingat] hilang pada {$ep['url']}");
         }
     }
+
+    public function test_daftar_permohonan_role_terkait_menyertakan_field_standar_bidang2(): void
+    {
+        $this->seed([
+            MasterDataSeeder::class,
+            PermohonanPengadaanSeeder::class,
+        ]);
+
+        $endpoints = [
+            ['email' => 'bidang2@pnj.ac.id', 'url' => '/api/v1/bidang-2/pengajuan'],
+            ['email' => 'perencanaan@pnj.ac.id', 'url' => '/api/v1/perencanaan/pengajuan'],
+            ['email' => 'ppk.blufisik@pnj.ac.id', 'url' => '/api/v1/ppk/permohonan'],
+            ['email' => 'ppbj@pnj.ac.id', 'url' => '/api/v1/ppbj/permohonan'],
+        ];
+
+        foreach ($endpoints as $ep) {
+            $user = User::where('email', $ep['email'])->firstOrFail();
+            $res = $this->actingAs($user, 'sanctum')->getJson($ep['url'])->assertStatus(200);
+            $rows = $res->json('data');
+            $this->assertNotEmpty($rows, "Daftar permohonan kosong untuk {$ep['url']}");
+
+            $first = $rows[0];
+            foreach (['nomor_surat', 'judul', 'unit_nama', 'estimasi_anggaran', 'status', 'status_label', 'created_at'] as $key) {
+                $this->assertArrayHasKey($key, $first, "Field [{$key}] hilang pada {$ep['url']}");
+            }
+        }
+    }
 }

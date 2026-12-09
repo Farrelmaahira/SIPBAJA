@@ -137,9 +137,13 @@ export interface PpkTableRow {
   nomor_surat: string;
   judul: string;
   unit: string;
+  unit_nama?: string;
   tanggal: string;
+  created_at?: string;
   nominal: number;
+  estimasi_anggaran?: number;
   status: string;
+  status_label?: string;
   sourceType?: 'pengadaan' | 'permohonan';
   [key: string]: unknown;
 }

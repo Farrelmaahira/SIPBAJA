@@ -66,7 +66,7 @@ export const PpkPermohonanIndexTemplate: FC<PpkPermohonanIndexTemplateProps> = (
       header: 'No Permohonan',
       className: 'font-bold text-[#0E7C5A] whitespace-nowrap',
       render: (row) => (
-        <Link to={`/ppk/permohonan/${row.id}/review`} className="hover:underline">
+        <Link to={`/ppk/permohonan/${row.id}/review`} className="hover:underline font-bold">
           {row.nomor_surat || '-'}
         </Link>
       ),
@@ -74,32 +74,35 @@ export const PpkPermohonanIndexTemplate: FC<PpkPermohonanIndexTemplateProps> = (
     {
       key: 'judul',
       header: 'Judul Permohonan',
-      className: 'font-bold text-[#14201C]',
-      render: (row) => row.judul || '-',
+      render: (row) => (
+        <span className="font-bold text-[#14201C] line-clamp-1" title={row.judul || undefined}>
+          {row.judul || 'Tanpa Judul'}
+        </span>
+      ),
     },
     {
-      key: 'unit',
-      header: 'Unit Pemohon',
-      className: 'text-[#5F6F6A]',
-      render: (row) => row.unit || '-',
+      key: 'unit_nama',
+      header: 'Diajukan Oleh',
+      className: 'whitespace-nowrap text-[#14201C]',
+      render: (row) => row.unit_nama || row.unit || 'Unit Kampus',
     },
     {
-      key: 'tanggal',
-      header: 'Tanggal',
+      key: 'created_at',
+      header: 'Tanggal Pengajuan',
       className: 'text-[#5F6F6A] whitespace-nowrap',
-      render: (row) => formatTanggal(row.tanggal),
+      render: (row) => formatTanggal(row.created_at || row.tanggal),
     },
     {
-      key: 'nominal',
-      header: 'Estimasi Anggaran',
+      key: 'estimasi_anggaran',
+      header: 'Nilai Pengajuan',
       className: 'font-bold text-[#14201C] whitespace-nowrap',
-      render: (row) => formatRupiah(row.nominal),
+      render: (row) => formatRupiah(Number(row.estimasi_anggaran ?? row.nominal ?? 0)),
     },
     {
       key: 'status',
       header: 'Status',
       className: 'whitespace-nowrap',
-      render: (row) => <StatusPill status={row.status} />,
+      render: (row) => <StatusPill status={row.status} label={row.status_label} />,
     },
   ];
 

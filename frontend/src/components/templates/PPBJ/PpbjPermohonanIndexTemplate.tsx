@@ -1,4 +1,5 @@
 import type { FC, FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import AppLayout from '../General/AppLayout';
 import HeroBanner from '../../organisms/HeroBanner';
 import { CrudTable, type CrudColumn } from '../../organisms/CrudTable';
@@ -7,7 +8,7 @@ import { PPBJ_PERMOHONAN_STATUS_OPTIONS } from '../../../constants/statusFilters
 import TablePaginationFooter from '../../molecules/TablePaginationFooter';
 import StatusPill from '../../atoms/StatusPill';
 import { PPBJ_NAV_ITEMS } from '../../../constants/ppbjNav';
-import { formatRupiah, formatTanggalIndo } from '../../../utils/formatters';
+import { formatRupiah, formatTanggal } from '../../../utils/formatters';
 import type { PpbjPermohonanItem } from '../../../types/ppbj';
 import type { AppTopbarUser } from '../../organisms/AppTopbar';
 
@@ -60,60 +61,48 @@ export const PpbjPermohonanIndexTemplate: FC<PpbjPermohonanIndexTemplateProps> =
     {
       key: 'nomor_surat',
       header: 'No Permohonan',
+      className: 'font-bold text-[#0E7C5A] whitespace-nowrap',
       render: (item) => (
-        <span className="font-semibold text-xs text-[#14201C]">
+        <Link
+          to={`/ppbj/permohonan/${item.id}`}
+          className="hover:underline font-bold"
+        >
           {item.nomor_surat || '-'}
-        </span>
+        </Link>
       ),
     },
     {
       key: 'judul',
       header: 'Judul Permohonan',
       render: (item) => (
-        <span className="text-xs text-[#14201C] line-clamp-1 max-w-xs font-medium">
-          {item.judul || '-'}
+        <span className="font-bold text-[#14201C] line-clamp-1" title={item.judul || undefined}>
+          {item.judul || 'Tanpa Judul'}
         </span>
       ),
     },
     {
       key: 'unit_nama',
       header: 'Diajukan Oleh',
-      render: (item) => (
-        <span className="text-xs text-[#5F6F6A]">
-          {item.unit_nama || '-'}
-        </span>
-      ),
+      className: 'whitespace-nowrap text-[#14201C]',
+      render: (item) => item.unit_nama || 'Unit Kampus',
     },
     {
-      key: 'tanggal_pengajuan',
-      header: 'Tanggal',
-      render: (item) => (
-        <span className="text-xs text-[#5F6F6A] whitespace-nowrap">
-          {formatTanggalIndo(item.tanggal_pengajuan || item.created_at)}
-        </span>
-      ),
+      key: 'created_at',
+      header: 'Tanggal Pengajuan',
+      className: 'text-[#5F6F6A] whitespace-nowrap',
+      render: (item) => formatTanggal(item.created_at || item.tanggal_pengajuan),
     },
     {
       key: 'estimasi_anggaran',
-      header: 'Nilai Permohonan',
-      render: (item) => {
-        const nominal = Number(item.estimasi_anggaran ?? 0);
-        return (
-          <span className="text-xs font-bold text-[#0E7C5A] whitespace-nowrap">
-            {formatRupiah(nominal)}
-          </span>
-        );
-      },
+      header: 'Nilai Pengajuan',
+      className: 'font-bold text-[#14201C] whitespace-nowrap',
+      render: (item) => formatRupiah(Number(item.estimasi_anggaran ?? 0)),
     },
     {
       key: 'status',
       header: 'Status',
-      render: (item) => (
-        <StatusPill
-          status={item.status}
-          label={item.status === 'disetujui' ? 'Review PPBJ' : undefined}
-        />
-      ),
+      className: 'whitespace-nowrap',
+      render: (item) => <StatusPill status={item.status} label={item.status_label} />,
     },
   ];
 

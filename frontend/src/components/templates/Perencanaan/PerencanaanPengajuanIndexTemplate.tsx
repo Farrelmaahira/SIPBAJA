@@ -8,8 +8,7 @@ import { PERENCANAAN_STATUS_OPTIONS } from '../../../constants/statusFilters';
 import TablePaginationFooter from '../../molecules/TablePaginationFooter';
 import StatusPill from '../../atoms/StatusPill';
 import type { PermohonanTerbaruItem } from '../../../types/perencanaan';
-import { formatCurrency } from '@/utils/formatCurrency';
-import { formatDate } from '@/utils/formatDate';
+import { formatRupiah, formatTanggal } from '../../../utils/formatters';
 import { PERENCANAAN_NAV_ITEMS } from '@/constants/perencanaanNav';
 
 export interface PerencanaanPengajuanIndexTemplateProps {
@@ -64,7 +63,7 @@ export const PerencanaanPengajuanIndexTemplate: FC<PerencanaanPengajuanIndexTemp
       render: (item) => (
         <Link
           to={`/perencanaan/permohonan/${item.id}`}
-          className="hover:underline"
+          className="hover:underline font-bold"
         >
           {item.nomor_surat || '-'}
         </Link>
@@ -73,26 +72,35 @@ export const PerencanaanPengajuanIndexTemplate: FC<PerencanaanPengajuanIndexTemp
     {
       key: 'judul',
       header: 'Judul Permohonan',
-      className: 'font-bold text-[#14201C]',
-      render: (item) => item.judul || '-',
+      render: (item) => (
+        <span className="font-bold text-[#14201C] line-clamp-1" title={item.judul || undefined}>
+          {item.judul || 'Tanpa Judul'}
+        </span>
+      ),
+    },
+    {
+      key: 'unit_nama',
+      header: 'Diajukan Oleh',
+      className: 'whitespace-nowrap text-[#14201C]',
+      render: (item) => item.unit_nama || item.unit?.nama || item.Unit?.nama || 'Unit Kampus',
     },
     {
       key: 'created_at',
-      header: 'Tanggal',
+      header: 'Tanggal Pengajuan',
       className: 'text-[#5F6F6A] whitespace-nowrap',
-      render: (item) => formatDate(item.created_at),
+      render: (item) => formatTanggal(item.created_at),
     },
     {
       key: 'estimasi_anggaran',
       header: 'Nilai Pengajuan',
       className: 'font-bold text-[#14201C] whitespace-nowrap',
-      render: (item) => formatCurrency(item.estimasi_anggaran),
+      render: (item) => formatRupiah(Number(item.estimasi_anggaran || 0)),
     },
     {
       key: 'status',
       header: 'Status',
       className: 'whitespace-nowrap',
-      render: (item) => <StatusPill status={item.status || 'diajukan'} />,
+      render: (item) => <StatusPill status={item.status || 'diajukan'} label={item.status_label} />,
     },
   ];
 
