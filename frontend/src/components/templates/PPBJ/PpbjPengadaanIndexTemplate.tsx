@@ -1,9 +1,11 @@
 import { FC, FormEvent } from "react";
+import { Link } from "react-router-dom";
 import { PpbjPengadaanItem } from "@/types/ppbj";
 import AppLayout, { AppTopbarUser } from "../General/AppLayout";
 import CrudTable, { CrudColumn } from "@/components/organisms/CrudTable";
 import StatusPill from "@/components/atoms/StatusPill";
 import { formatRupiah } from "@/utils/formatPermohonan";
+import { formatTanggal } from "@/utils/formatters";
 import { PPBJ_NAV_ITEMS } from "@/constants/ppbjNav";
 import HeroBanner from "@/components/organisms/HeroBanner";
 import { FilterStatusToolbar } from "@/components/molecules/FilterStatusToolbar";
@@ -61,60 +63,64 @@ export const PpbjPengadaanIndexTemplate: FC<PpbjPengadaanIndexTemplateProps> = (
 
     const columns: CrudColumn<PpbjPengadaanItem>[] = [
         {
-            key: 'id',
-            header: 'No Pengadaan',
+            key: 'nomor_pengadaan',
+            header: 'No. Pengadaan / No. Permohonan',
+            className: 'whitespace-nowrap',
             render: (item) => (
-                <span className="font-semibold text-xs text-[#14201C]">
-                    #{item.id}
-                </span>
-            )
+                <div>
+                    <Link
+                        to={`/ppbj/pengadaan/${item.id}`}
+                        className="font-bold text-[#0E7C5A] hover:underline"
+                    >
+                        {item.nomor_pengadaan || `PGD-${String(item.id).padStart(4, '0')}`}
+                    </Link>
+                    <p className="text-[11px] text-[#8A9A95] mt-0.5">
+                        {item.nomor_permohonan || item.permohonan?.nomor_surat || `Permohonan #${item.id}`}
+                    </p>
+                </div>
+            ),
         },
         {
-            key: 'nomor_surat',
-            header: 'No Permohonan',
-            render: (item) => (
-                <span className="font-semibold text-xs text-[#14201C]">
-                    {item.permohonan?.nomor_surat || '-'}
-                </span>
-            )
-        },
-        {
-            key: 'asalPermohonan',
-            header: 'Judul Permohonan',
-            render: (item) => (
-                <span className="font-medium text-xs text-[#14201C] line-clamp-1">
-                    {item.permohonan?.judul || '-'}
-                </span>
-            )
-        },
-        {
-            key: 'mak_nama',
-            header: 'MAK',
-            render: (item) => (
-                <span className="text-xs text-[#5F6F6A]">
-                    {item.mak_nama || item.permohonan_mak?.mak?.nama || item.permohonan?.mak_list?.join(', ') || '-'}
-                </span>
-            )
-        },
-        {
-            key: 'nilaiPengadaan',
-            header: 'Nilai Pengadaan',
+            key: 'judul',
+            header: 'Nama Paket Pengadaan',
             render: (item) => {
-                const nominal = item.nominal ?? item.kontrak?.nominal_kontrak ?? null;
+                const judul = item.judul || item.permohonan?.judul || 'Tanpa Judul Pengadaan';
                 return (
-                    <span className="font-bold text-xs text-[#0E7C5A] tabular-nums">
-                        {nominal !== null ? formatRupiah(Number(nominal)) : '-'}
+                    <span className="font-bold text-[#14201C] line-clamp-1" title={judul}>
+                        {judul}
                     </span>
                 );
-            }
+            },
+        },
+        {
+            key: 'unit_nama',
+            header: 'Diajukan Oleh',
+            className: 'whitespace-nowrap text-[#14201C]',
+            render: (item) => item.unit_nama || item.permohonan?.unit?.nama || item.permohonan?.unit_nama || 'Unit Kampus',
+        },
+        {
+            key: 'nominal',
+            header: 'Nilai Pengadaan',
+            className: 'font-bold text-[#14201C] whitespace-nowrap',
+            render: (item) => {
+                const nominal = item.nominal ?? item.kontrak?.nominal_kontrak ?? item.estimasi_anggaran ?? 0;
+                return formatRupiah(Number(nominal));
+            },
+        },
+        {
+            key: 'tanggal_pengingat',
+            header: 'Tanggal Pengingat',
+            className: 'whitespace-nowrap text-[#14201C]',
+            render: (item) => (item.tanggal_pengingat ? formatTanggal(item.tanggal_pengingat) : '-'),
         },
         {
             key: 'status',
             header: 'Status',
+            className: 'whitespace-nowrap',
             render: (item) => (
                 <StatusPill
                     status={item.status}
-                    label={item.status_label || (item.status === 'disetujui' ? 'Review PPBJ' : undefined)}
+                    label={item.status_label}
                 />
             ),
         },

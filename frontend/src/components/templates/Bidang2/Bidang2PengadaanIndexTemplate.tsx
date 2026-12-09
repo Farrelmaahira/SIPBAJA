@@ -7,7 +7,7 @@ import StatusPill from '../../atoms/StatusPill';
 import TablePaginationFooter from '../../molecules/TablePaginationFooter';
 import FilterStatusToolbar, { type FilterStatusOption } from '../../molecules/FilterStatusToolbar';
 import { BIDANG2_NAV_ITEMS } from '../../../constants/bidang2Nav';
-import { formatRupiah } from '../../../utils/formatters';
+import { formatRupiah, formatTanggal } from '../../../utils/formatters';
 import type { Bidang2TableItem } from '../../organisms/Bidang2PermohonanTable';
 import type { ProfilePillUser } from '../../molecules/ProfilePill';
 
@@ -101,6 +101,12 @@ export const Bidang2PengadaanIndexTemplate: FC<Bidang2PengadaanIndexTemplateProp
             : Number(row.estimasi_anggaran || 0);
         return formatRupiah(nominal);
       },
+    },
+    {
+      key: 'tanggal_pengingat',
+      header: 'Tanggal Pengingat',
+      className: 'whitespace-nowrap text-[#14201C]',
+      render: (row) => (row.tanggal_pengingat ? formatTanggal(row.tanggal_pengingat) : '-'),
     },
     {
       key: 'status',

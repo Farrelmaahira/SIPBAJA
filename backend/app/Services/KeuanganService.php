@@ -114,6 +114,7 @@ class KeuanganService
         $query = Pengadaan::with([
             'Permohonan.Unit',
             'Kontrak.RencanaPembayaran.Pembayaran',
+            'Kontrak.RencanaPembayaran.Reminders',
         ])
             ->whereHas('Kontrak')
             ->whereNotIn('status', ['ditolak', 'batal']);
@@ -146,10 +147,13 @@ class KeuanganService
             $pembayaran = $kontrak?->RencanaPembayaran?->first()?->Pembayaran;
 
             $mapped = RoleStatusMapper::mapPengadaan('Keuangan', $item);
-            $nomorKontrak = $kontrak?->nomor ?: sprintf('%05d-FF-11', $item->id);
-            $nomorPermohonan = $permohonan?->nomor_surat
-                ? 'Permohonan '.$permohonan->nomor_surat
-                : '-';
+            $nomorKontrak = $kontrak?->nomor ?: sprintf('PGD-%04d', $item->id);
+            $nomorPermohonan = $permohonan?->nomor_surat ?? '-';
+            $tanggalPengingat = $kontrak?->RencanaPembayaran
+                ?->flatMap(fn ($rencana) => $rencana->Reminders)
+                ->sortBy('tanggal_reminder')
+                ->first()?->tanggal_reminder;
+            $nilai = (int) ($pembayaran?->nominal ?: ($kontrak?->nominal_kontrak ?? ($permohonan?->estimasi_anggaran ?? 0)));
 
             return [
                 'id' => $item->id,
@@ -157,7 +161,10 @@ class KeuanganService
                 'nomor_permohonan' => $nomorPermohonan,
                 'judul' => $permohonan?->judul ?? 'Pengadaan Barang & Jasa',
                 'diajukan_oleh' => $permohonan?->Unit?->nama ?? '-',
-                'nilai_pengajuan' => (int) ($pembayaran?->nominal ?: ($item->nominal ?: ($permohonan?->estimasi_anggaran ?? 0))),
+                'unit_nama' => $permohonan?->Unit?->nama ?? '-',
+                'nilai_pengajuan' => $nilai,
+                'nominal' => $nilai,
+                'tanggal_pengingat' => $tanggalPengingat ? Carbon::parse($tanggalPengingat)->toIso8601String() : null,
                 'status' => $mapped['status'],
                 'status_label' => $mapped['status_label'],
             ];

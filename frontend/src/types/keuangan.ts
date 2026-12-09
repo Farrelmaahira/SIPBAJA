@@ -7,6 +7,7 @@ export interface KeuanganPengadaanItem {
   judul: string;
   diajukan_oleh: string;
   nilai_pengajuan: number;
+  tanggal_pengingat?: string | null;
   status: string;
   status_label: string;
   [key: string]: unknown;

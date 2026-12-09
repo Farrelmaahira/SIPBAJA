@@ -7,6 +7,7 @@ export interface PerlengkapanPengadaanItem {
   judul: string;
   diajukan_oleh: string;
   nilai_pengajuan: number;
+  tanggal_pengingat?: string | null;
   status: string;
   status_label?: string;
   has_dokumen_pembayaran?: boolean;

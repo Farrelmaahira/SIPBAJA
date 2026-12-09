@@ -69,6 +69,13 @@ export interface PpMakItem {
 
 export interface PpPengadaanItem {
   id: number;
+  nomor_pengadaan?: string;
+  nomor_permohonan?: string;
+  judul?: string;
+  unit_nama?: string;
+  estimasi_anggaran?: number | null;
+  tanggal_pengingat?: string | null;
+  status_label?: string;
   permohonan_id?: number;
   permohonan_mak_id?: number;
   nominal?: number | string;

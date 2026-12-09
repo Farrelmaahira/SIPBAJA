@@ -37,9 +37,13 @@ interface PermohonanMakRelation {
 
 export interface PpbjPengadaanItem {
   id: number;
+  nomor_pengadaan?: string;
+  nomor_permohonan?: string;
   nomor_surat?: string;
   judul?: string;
   unit_nama?: string;
+  estimasi_anggaran?: number | null;
+  tanggal_pengingat?: string | null;
   mak_nama?: string | null;
   jenis_nama?: string;
   metode_nama?: string;

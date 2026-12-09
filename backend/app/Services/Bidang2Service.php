@@ -57,7 +57,7 @@ class Bidang2Service
      */
     public function getPengadaanList(?string $search = '', string|array|null $status = 'semua', ?array $statuses = null, int $perPage = 10): LengthAwarePaginator
     {
-        $query = Pengadaan::with(['Permohonan.unit', 'Jenis', 'Metode', 'Level', 'Kontrak.RencanaPembayaran.Pembayaran']);
+        $query = Pengadaan::with(['Permohonan.unit', 'Jenis', 'Metode', 'Level', 'Kontrak.RencanaPembayaran.Pembayaran', 'Kontrak.RencanaPembayaran.Reminders']);
 
         if (is_array($statuses) && $statuses !== []) {
             RoleStatusMapper::applyPengadaanFilter($query, 'Bidang 2', $statuses);

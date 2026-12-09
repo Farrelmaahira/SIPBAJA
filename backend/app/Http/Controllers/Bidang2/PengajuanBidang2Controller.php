@@ -134,6 +134,10 @@ class PengajuanBidang2Controller extends Controller
                 $nominal = $item->Kontrak?->nominal_kontrak !== null
                     ? (int) $item->Kontrak->nominal_kontrak
                     : (int) ($item->nominal ?? 0);
+                $tanggalPengingat = $item->Kontrak?->RencanaPembayaran
+                    ?->flatMap(fn ($rencana) => $rencana->Reminders)
+                    ->sortBy('tanggal_reminder')
+                    ->first()?->tanggal_reminder;
 
                 return [
                     'id' => $item->id,
@@ -142,6 +146,7 @@ class PengajuanBidang2Controller extends Controller
                     'judul' => $item->Permohonan?->judul ?? '-',
                     'unit_nama' => $item->Permohonan?->unit?->nama ?? '-',
                     'nominal' => $nominal,
+                    'tanggal_pengingat' => $tanggalPengingat ? Carbon::parse($tanggalPengingat)->toIso8601String() : null,
                     'status' => $mapped['status'],
                     'status_label' => $mapped['status_label'],
                     'created_at' => $item->created_at ? Carbon::parse($item->created_at)->toIso8601String() : null,

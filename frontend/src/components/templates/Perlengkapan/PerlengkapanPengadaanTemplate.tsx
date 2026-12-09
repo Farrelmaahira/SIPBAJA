@@ -9,7 +9,7 @@ import type { FilterStatusOption } from '../../molecules/FilterStatusPopover';
 import TableFilterSearchToolbar from '../../molecules/TableFilterSearchToolbar';
 import TablePaginationFooter from '../../molecules/TablePaginationFooter';
 import { PERLENGKAPAN_NAV_ITEMS } from '../../../constants/perlengkapanNav';
-import { formatRupiah } from '../../../utils/formatters';
+import { formatRupiah, formatTanggal } from '../../../utils/formatters';
 import type { PerlengkapanPengadaanItem } from '../../../types/perlengkapan';
 
 export const PERLENGKAPAN_STATUS_OPTIONS: FilterStatusOption[] = [
@@ -69,7 +69,7 @@ export const PerlengkapanPengadaanTemplate: FC<PerlengkapanPengadaanTemplateProp
   const columns: CrudColumn<PerlengkapanPengadaanItem>[] = [
     {
       key: 'nomor_pengadaan',
-      header: 'NO PENGADAAN',
+      header: 'No. Pengadaan / No. Permohonan',
       render: (item) => (
         <>
           <span className="font-bold text-xs text-[#0E7C5A] block tracking-tight">
@@ -83,25 +83,31 @@ export const PerlengkapanPengadaanTemplate: FC<PerlengkapanPengadaanTemplateProp
     },
     {
       key: 'judul',
-      header: 'JUDUL PENGADAAN',
+      header: 'Nama Paket Pengadaan',
       className: 'font-semibold text-xs text-[#14201C] max-w-xs truncate',
       render: (item) => item.judul,
     },
     {
       key: 'diajukan_oleh',
-      header: 'DIAJUKAN OLEH',
+      header: 'Diajukan Oleh',
       className: 'text-xs text-[#5F6F6A] font-medium',
       render: (item) => item.diajukan_oleh,
     },
     {
       key: 'nilai_pengajuan',
-      header: 'NILAI PENGAJUAN',
+      header: 'Nilai Pengadaan',
       className: 'text-xs font-semibold text-[#14201C]',
       render: (item) => formatRupiah(item.nilai_pengajuan),
     },
     {
+      key: 'tanggal_pengingat',
+      header: 'Tanggal Pengingat',
+      className: 'text-xs text-[#14201C] whitespace-nowrap',
+      render: (item) => (item.tanggal_pengingat ? formatTanggal(item.tanggal_pengingat) : '-'),
+    },
+    {
       key: 'status',
-      header: 'STATUS',
+      header: 'Status',
       render: (item) => (
         <StatusPill
           status={item.status}

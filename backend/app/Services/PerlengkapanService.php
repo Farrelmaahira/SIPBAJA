@@ -105,7 +105,12 @@ class PerlengkapanService
         $statuses = is_array($rawStatuses) ? $rawStatuses : ($rawStatuses !== '' ? explode(',', (string) $rawStatuses) : []);
         $statuses = array_values(array_filter(array_map('trim', $statuses)));
 
-        $query = Pengadaan::with(['Permohonan.Unit', 'Kontrak.RencanaPembayaran.Pembayaran.Dokumen', 'Penerimaan'])
+        $query = Pengadaan::with([
+            'Permohonan.Unit',
+            'Kontrak.RencanaPembayaran.Pembayaran',
+            'Kontrak.RencanaPembayaran.Reminders',
+            'Penerimaan',
+        ])
             ->whereNotIn('status', ['ditolak', 'batal']);
 
         if ($search !== '') {
@@ -132,10 +137,12 @@ class PerlengkapanService
 
         return $paginator->through(function (Pengadaan $item): array {
             $mapped = RoleStatusMapper::mapPengadaan('Perlengkapan', $item);
-            $nomorKontrak = $item->Kontrak?->nomor ?: sprintf('%05d-FF-11', $item->id);
-            $nomorPermohonan = $item->Permohonan?->nomor_surat
-                ? 'Permohonan '.$item->Permohonan->nomor_surat
-                : '-';
+            $nomorKontrak = $item->Kontrak?->nomor ?: sprintf('PGD-%04d', $item->id);
+            $nomorPermohonan = $item->Permohonan?->nomor_surat ?? '-';
+            $tanggalPengingat = $item->Kontrak?->RencanaPembayaran
+                ?->flatMap(fn ($rencana) => $rencana->Reminders)
+                ->sortBy('tanggal_reminder')
+                ->first()?->tanggal_reminder;
 
             return [
                 'id' => $item->id,
@@ -143,7 +150,10 @@ class PerlengkapanService
                 'nomor_permohonan' => $nomorPermohonan,
                 'judul' => $item->Permohonan?->judul ?? 'Pengadaan Barang & Jasa',
                 'diajukan_oleh' => $item->Permohonan?->Unit?->nama ?? '-',
+                'unit_nama' => $item->Permohonan?->Unit?->nama ?? '-',
                 'nilai_pengajuan' => $this->resolveNilaiRiil($item),
+                'nominal' => $this->resolveNilaiRiil($item),
+                'tanggal_pengingat' => $tanggalPengingat ? Carbon::parse($tanggalPengingat)->toIso8601String() : null,
                 'status' => $mapped['status'],
                 'status_label' => $mapped['status_label'],
                 'has_dokumen_pembayaran' => $this->hasDokumenPembayaran($item),

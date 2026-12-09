@@ -16,6 +16,7 @@ export interface Bidang2TableItem {
   unit?: { id?: number; nama?: string } | null;
   estimasi_anggaran?: number | string | null;
   nominal?: number | string | null;
+  tanggal_pengingat?: string | null;
   status?: string | null;
   created_at?: string | null;
   [key: string]: unknown;

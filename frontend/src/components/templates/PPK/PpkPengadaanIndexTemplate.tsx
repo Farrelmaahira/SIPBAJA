@@ -1,4 +1,5 @@
 import type { FC, FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import AppLayout, { type AppNavItem } from '../General/AppLayout';
 import HeroBanner from '../../organisms/HeroBanner';
 import CrudTable, { type CrudColumn } from '../../organisms/CrudTable';
@@ -63,41 +64,65 @@ export const PpkPengadaanIndexTemplate: FC<PpkPengadaanIndexTemplateProps> = ({
   const columns: CrudColumn<PpPengadaanItem>[] = [
     {
       key: 'nomor_pengadaan',
-      header: 'No. Pengadaan',
-      className: 'font-bold text-[#14201C] whitespace-nowrap',
-      render: (item) => {
-        const year = new Date(item.created_at || Date.now()).getFullYear();
-        const paddedId = String(item.id || 0).padStart(4, '0');
-        return `PGD-${year}-${paddedId}`;
-      },
-    },
-    {
-      key: 'judul',
-      header: 'Judul Pengadaan & Unit',
+      header: 'No. Pengadaan / No. Permohonan',
+      className: 'whitespace-nowrap',
       render: (item) => {
         const permohonan = item.permohonan || item.Permohonan;
-        const unit = permohonan?.unit || permohonan?.Unit;
         return (
-          <div className="min-w-0 py-0.5">
-            <p className="font-bold text-xs text-[#14201C] leading-snug line-clamp-1">
-              {permohonan?.judul || '-'}
+          <div>
+            <Link
+              to={`/ppk/pengadaan/${item.id}`}
+              className="font-bold text-[#0E7C5A] hover:underline"
+            >
+              {item.nomor_pengadaan || `PGD-${String(item.id).padStart(4, '0')}`}
+            </Link>
+            <p className="text-[11px] text-[#8A9A95] mt-0.5">
+              {item.nomor_permohonan || permohonan?.nomor_surat || `Permohonan #${item.id}`}
             </p>
-            <p className="text-[11px] text-[#8A9A95] mt-0.5">{unit?.nama || '-'}</p>
           </div>
         );
       },
     },
     {
-      key: 'created_at',
-      header: 'Tanggal',
-      className: 'text-[#5F6F6A] whitespace-nowrap',
-      render: (item) => formatTanggal(item.created_at),
+      key: 'judul',
+      header: 'Nama Paket Pengadaan',
+      render: (item) => {
+        const permohonan = item.permohonan || item.Permohonan;
+        const judul = item.judul || permohonan?.judul || 'Tanpa Judul Pengadaan';
+        return (
+          <span className="font-bold text-[#14201C] line-clamp-1" title={judul}>
+            {judul}
+          </span>
+        );
+      },
+    },
+    {
+      key: 'unit_nama',
+      header: 'Diajukan Oleh',
+      className: 'whitespace-nowrap text-[#14201C]',
+      render: (item) => {
+        const permohonan = item.permohonan || item.Permohonan;
+        const unit = permohonan?.unit || permohonan?.Unit;
+        return item.unit_nama || unit?.nama || 'Unit Kampus';
+      },
     },
     {
       key: 'nominal',
       header: 'Nilai Pengadaan',
       className: 'font-bold text-[#14201C] whitespace-nowrap',
-      render: (item) => formatRupiah(item.nominal),
+      render: (item) => {
+        const nominal =
+          item.nominal !== undefined && item.nominal !== null
+            ? Number(item.nominal)
+            : Number(item.estimasi_anggaran || 0);
+        return formatRupiah(nominal);
+      },
+    },
+    {
+      key: 'tanggal_pengingat',
+      header: 'Tanggal Pengingat',
+      className: 'whitespace-nowrap text-[#14201C]',
+      render: (item) => (item.tanggal_pengingat ? formatTanggal(item.tanggal_pengingat) : '-'),
     },
     {
       key: 'status',

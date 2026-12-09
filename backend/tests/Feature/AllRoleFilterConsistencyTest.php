@@ -17,6 +17,8 @@ use App\Models\Role;
 use App\Models\Unit;
 use App\Models\User;
 use App\Support\RoleStatusMapper;
+use Database\Seeders\MasterDataSeeder;
+use Database\Seeders\PermohonanPengadaanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -270,5 +272,35 @@ class AllRoleFilterConsistencyTest extends TestCase
         }
 
         return $pengadaan;
+    }
+
+    public function test_daftar_pengadaan_semua_role_menyertakan_field_standar_dan_tanggal_pengingat(): void
+    {
+        $this->seed([
+            MasterDataSeeder::class,
+            PermohonanPengadaanSeeder::class,
+        ]);
+
+        $endpoints = [
+            ['email' => 'bidang2@pnj.ac.id', 'url' => '/api/v1/bidang-2/pengadaan'],
+            ['email' => 'ppbj@pnj.ac.id', 'url' => '/api/v1/ppbj/pengadaan'],
+            ['email' => 'pp@pnj.ac.id', 'url' => '/api/v1/pp/pengajuan'],
+            ['email' => 'ppk.blufisik@pnj.ac.id', 'url' => '/api/v1/ppk/pengajuan'],
+            ['email' => 'perlengkapan@pnj.ac.id', 'url' => '/api/v1/perlengkapan/pengadaan'],
+            ['email' => 'keuangan@pnj.ac.id', 'url' => '/api/v1/keuangan/pengadaan'],
+        ];
+
+        foreach ($endpoints as $ep) {
+            $user = User::where('email', $ep['email'])->firstOrFail();
+            $res = $this->actingAs($user, 'sanctum')->getJson($ep['url'])->assertStatus(200);
+            $rows = $res->json('data');
+            $this->assertNotEmpty($rows, "Daftar pengadaan kosong untuk {$ep['url']}");
+
+            $first = $rows[0];
+            foreach (['nomor_pengadaan', 'nomor_permohonan', 'judul', 'unit_nama', 'status', 'status_label'] as $key) {
+                $this->assertArrayHasKey($key, $first, "Field [{$key}] hilang pada {$ep['url']}");
+            }
+            $this->assertArrayHasKey('tanggal_pengingat', $first, "Field [tanggal_pengingat] hilang pada {$ep['url']}");
+        }
     }
 }

@@ -8,7 +8,7 @@ import FilterStatusPopover from '../../molecules/FilterStatusPopover';
 import TablePaginationFooter from '../../molecules/TablePaginationFooter';
 import type { FilterStatusOption } from '../../organisms/FilterPengajuanModal';
 import { KEUANGAN_NAV_ITEMS } from '../../../constants/keuanganNav';
-import { formatRupiah } from '../../../utils/formatters';
+import { formatRupiah, formatTanggal } from '../../../utils/formatters';
 import type { KeuanganPengadaanItem } from '../../../types/keuangan';
 
 export const KEUANGAN_STATUS_OPTIONS: FilterStatusOption[] = [
@@ -160,18 +160,19 @@ export const KeuanganPengadaanTemplate: FC<KeuanganPengadaanTemplateProps> = ({
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-[#EEF3F0] text-[11px] font-bold text-[#5F6F6A] uppercase tracking-wider">
-                  <th className="py-3.5 px-4 rounded-l-xl">NO PENGADAAN</th>
-                  <th className="py-3.5 px-4">JUDUL PENGADAAN</th>
-                  <th className="py-3.5 px-4">DIAJUKAN OLEH</th>
-                  <th className="py-3.5 px-4">NILAI PENGAJUAN</th>
-                  <th className="py-3.5 px-4">STATUS</th>
-                  <th className="py-3.5 px-4 text-center rounded-r-xl">AKSI</th>
+                  <th className="py-3.5 px-4 rounded-l-xl">No. Pengadaan / No. Permohonan</th>
+                  <th className="py-3.5 px-4">Nama Paket Pengadaan</th>
+                  <th className="py-3.5 px-4">Diajukan Oleh</th>
+                  <th className="py-3.5 px-4">Nilai Pengadaan</th>
+                  <th className="py-3.5 px-4">Tanggal Pengingat</th>
+                  <th className="py-3.5 px-4">Status</th>
+                  <th className="py-3.5 px-4 text-center rounded-r-xl">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F0F4F2] text-xs">
                 {isLoading ? (
                   <tr>
-                    <td colSpan={6} className="py-14 text-center text-[#8A9A95]">
+                    <td colSpan={7} className="py-14 text-center text-[#8A9A95]">
                       <div className="flex flex-col items-center justify-center gap-2">
                         <Loader2 className="w-6 h-6 text-[#0E7C5A] animate-spin" />
                         <p className="text-xs text-[#5F6F6A] font-medium">
@@ -182,7 +183,7 @@ export const KeuanganPengadaanTemplate: FC<KeuanganPengadaanTemplateProps> = ({
                   </tr>
                 ) : items.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="py-14 text-center text-[#8A9A95]">
+                    <td colSpan={7} className="py-14 text-center text-[#8A9A95]">
                       <div className="flex flex-col items-center justify-center gap-2.5 max-w-sm mx-auto">
                         <div className="w-12 h-12 rounded-2xl bg-[#EEF5F2] text-[#0E7C5A] flex items-center justify-center">
                           <PackageOpen className="w-6 h-6" />
@@ -218,6 +219,9 @@ export const KeuanganPengadaanTemplate: FC<KeuanganPengadaanTemplateProps> = ({
                       </td>
                       <td className="py-4 px-4 align-middle font-semibold text-[#14201C]">
                         {formatRupiah(item.nilai_pengajuan)}
+                      </td>
+                      <td className="py-4 px-4 align-middle text-[#14201C] whitespace-nowrap">
+                        {item.tanggal_pengingat ? formatTanggal(item.tanggal_pengingat) : '-'}
                       </td>
                       <td className="py-4 px-4 align-middle">
                         <StatusPill
