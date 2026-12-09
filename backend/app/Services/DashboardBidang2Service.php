@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Pengadaan;
 use App\Models\Permohonan;
+use App\Support\RoleStatusMapper;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -18,18 +19,27 @@ class DashboardBidang2Service
         $tahunIni = Carbon::now()->year;
 
         $total = Permohonan::count();
-        $menungguVerifikasi = Permohonan::whereIn('status', ['diajukan', 'menunggu_bidang2'])->count();
-        $disetujui = Permohonan::where('status', 'disetujui')->count();
-        $ditolak = Permohonan::where('status', 'ditolak')->count();
+
+        $menungguQuery = Permohonan::query();
+        RoleStatusMapper::applyPermohonanFilter($menungguQuery, 'Bidang 2', ['membutuhkan_approval']);
+        $menungguVerifikasi = $menungguQuery->count();
+
+        $disetujuiQuery = Permohonan::query();
+        RoleStatusMapper::applyPermohonanFilter($disetujuiQuery, 'Bidang 2', ['selesai']);
+        $disetujui = $disetujuiQuery->count();
+
+        $ditolakQuery = Permohonan::query();
+        RoleStatusMapper::applyPermohonanFilter($ditolakQuery, 'Bidang 2', ['ditolak']);
+        $ditolak = $ditolakQuery->count();
 
         $tambahanBulanIni = Permohonan::whereYear('created_at', $tahunIni)
             ->whereMonth('created_at', $bulanIni)
             ->count();
 
-        $disetujuiBulanIni = Permohonan::where('status', 'disetujui')
-            ->whereYear('created_at', $tahunIni)
-            ->whereMonth('created_at', $bulanIni)
-            ->count();
+        $disetujuiBulanQuery = Permohonan::whereYear('created_at', $tahunIni)
+            ->whereMonth('created_at', $bulanIni);
+        RoleStatusMapper::applyPermohonanFilter($disetujuiBulanQuery, 'Bidang 2', ['selesai']);
+        $disetujuiBulanIni = $disetujuiBulanQuery->count();
 
         return [
             'total' => $total,
@@ -46,11 +56,16 @@ class DashboardBidang2Service
      */
     public function riwayatTerbaru(int $limit = 5): Collection
     {
-        return Permohonan::with(['unit', 'dokumen'])
+        $query = Permohonan::with(['Unit', 'Dokumen', 'PermohonanMak']);
+        RoleStatusMapper::applyPermohonanFilter($query, 'Bidang 2', ['membutuhkan_approval']);
+
+        return $query
             ->orderBy('created_at', 'desc')
             ->limit($limit)
             ->get(['id', 'unit_id', 'nomor_surat', 'judul', 'estimasi_anggaran', 'status', 'created_at', 'ringkasan_tujuan'])
             ->map(function (Permohonan $item): array {
+                $mapped = RoleStatusMapper::mapPermohonan('Bidang 2', $item);
+
                 return [
                     'id' => $item->id,
                     'unit_id' => $item->unit_id,
@@ -62,7 +77,8 @@ class DashboardBidang2Service
                     'nomor_surat' => $item->nomor_surat,
                     'judul' => $item->judul,
                     'estimasi_anggaran' => (int) ($item->estimasi_anggaran ?? 0),
-                    'status' => $item->status,
+                    'status' => $mapped['status'],
+                    'status_label' => $mapped['status_label'],
                     'created_at' => $item->created_at ? Carbon::parse($item->created_at)->toIso8601String() : null,
                     'ringkasan_tujuan' => $item->ringkasan_tujuan,
                     'dokumen' => $item->Dokumen,
@@ -71,33 +87,38 @@ class DashboardBidang2Service
     }
 
     /**
-     * Riwayat pengadaan terbaru hasil pemecahan paket untuk pengawasan Bidang 2.
+     * Daftar pengadaan yang membutuhkan approval pembayaran Bidang 2.
      */
     public function riwayatPengadaanTerbaru(int $limit = 4): Collection
     {
-        return Pengadaan::with(['Permohonan.unit', 'Jenis', 'Metode', 'Level', 'Kontrak', 'StatusHistories'])
+        $query = Pengadaan::with([
+            'Permohonan.Unit',
+            'Jenis',
+            'Metode',
+            'Level',
+            'Kontrak.RencanaPembayaran.Pembayaran',
+        ]);
+        RoleStatusMapper::applyPengadaanFilter($query, 'Bidang 2', ['menunggu_approval_pembayaran']);
+
+        return $query
             ->orderBy('id', 'desc')
             ->limit($limit)
             ->get()
-            ->map(function ($item) {
-                $latestHistory = $item->StatusHistories->sortByDesc('id')->first();
-                $actualStatus = $item->status;
-                if ($latestHistory && $latestHistory->status_baru) {
-                    $actualStatus = $latestHistory->status_baru;
-                }
-
+            ->map(function (Pengadaan $item): array {
+                $mapped = RoleStatusMapper::mapPengadaan('Bidang 2', $item);
                 $nominal = $item->Kontrak?->nominal_kontrak !== null
                     ? (int) $item->Kontrak->nominal_kontrak
-                    : ($item->nominal !== null ? (int) $item->nominal : null);
+                    : ($item->Permohonan?->estimasi_anggaran !== null ? (int) $item->Permohonan->estimasi_anggaran : null);
 
                 return [
                     'id' => $item->id,
                     'nomor_pengadaan' => sprintf('PGD-%04d', $item->id),
                     'nomor_permohonan' => $item->Permohonan?->nomor_surat ?? '-',
                     'judul' => $item->Permohonan?->judul ?? '-',
-                    'unit_nama' => $item->Permohonan?->unit?->nama ?? '-',
+                    'unit_nama' => $item->Permohonan?->Unit?->nama ?? '-',
                     'nominal' => $nominal,
-                    'status' => $actualStatus,
+                    'status' => $mapped['status'],
+                    'status_label' => $mapped['status_label'],
                     'created_at' => $item->created_at ? Carbon::parse($item->created_at)->toIso8601String() : null,
                 ];
             });

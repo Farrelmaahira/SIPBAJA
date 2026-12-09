@@ -98,26 +98,35 @@ class PengadaanQueryService
     {
         $base = Pengadaan::query()->whereHas('Level', fn ($q) => $q->where('perlu_review_pp', true));
         $total = (clone $base)->count();
-        $menunggu = (clone $base)->whereIn('status', ['menunggu_persetujuan', 'menunggu_review'])->count();
-        $disetujui = (clone $base)->whereIn('status', ['disetujui', 'diteruskan', 'selesai'])->count();
-        $ditolak = (clone $base)->where('status', 'ditolak')->count();
+
+        $menungguQuery = clone $base;
+        RoleStatusMapper::applyPengadaanFilter($menungguQuery, 'PP', ['membutuhkan_approval']);
+        $menunggu = $menungguQuery->count();
+
+        $disetujuiQuery = clone $base;
+        RoleStatusMapper::applyPengadaanFilter($disetujuiQuery, 'PP', ['diproses', 'selesai']);
+        $disetujui = $disetujuiQuery->count();
+
+        $ditolakQuery = clone $base;
+        RoleStatusMapper::applyPengadaanFilter($ditolakQuery, 'PP', ['ditolak']);
+        $ditolak = $ditolakQuery->count();
 
         $currentYear = Carbon::now()->year;
         $chartBulanan = [];
         $namaBulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
         for ($m = 1; $m <= 12; $m++) {
-            $approvedCount = (clone $base)
-                ->whereIn('status', ['disetujui', 'diteruskan', 'selesai'])
+            $approvedMonthQuery = (clone $base)
                 ->whereYear('created_at', $currentYear)
-                ->whereMonth('created_at', $m)
-                ->count();
+                ->whereMonth('created_at', $m);
+            RoleStatusMapper::applyPengadaanFilter($approvedMonthQuery, 'PP', ['diproses', 'selesai']);
+            $approvedCount = $approvedMonthQuery->count();
 
-            $rejectedCount = (clone $base)
-                ->where('status', 'ditolak')
+            $rejectedMonthQuery = (clone $base)
                 ->whereYear('created_at', $currentYear)
-                ->whereMonth('created_at', $m)
-                ->count();
+                ->whereMonth('created_at', $m);
+            RoleStatusMapper::applyPengadaanFilter($rejectedMonthQuery, 'PP', ['ditolak']);
+            $rejectedCount = $rejectedMonthQuery->count();
 
             $chartBulanan[] = [
                 'bulan' => $namaBulan[$m - 1],
@@ -127,11 +136,18 @@ class PengadaanQueryService
             ];
         }
 
-        $pengadaanPerluReview = (clone $this->baseQueryPp())
-            ->whereIn('status', ['menunggu_persetujuan', 'menunggu_review'])
+        $perluReviewQuery = clone $this->baseQueryPp();
+        RoleStatusMapper::applyPengadaanFilter($perluReviewQuery, 'PP', ['membutuhkan_approval']);
+
+        $pengadaanPerluReview = $perluReviewQuery
             ->orderByDesc('created_at')
             ->limit(4)
-            ->get();
+            ->get()
+            ->each(function (Pengadaan $item): void {
+                $mapped = RoleStatusMapper::mapPengadaan('PP', $item);
+                $item->setAttribute('status', $mapped['status']);
+                $item->setAttribute('status_label', $mapped['status_label']);
+            });
 
         return [
             'stats' => [
@@ -327,9 +343,17 @@ class PengadaanQueryService
         $bulanIni = Carbon::now()->month;
 
         $total = (clone $base)->count();
-        $menunggu = (clone $base)->whereIn('status', ['menunggu_persetujuan', 'menunggu_review', 'diteruskan'])->count();
-        $disetujui = (clone $base)->whereIn('status', ['disetujui', 'selesai'])->count();
-        $ditolak = (clone $base)->where('status', 'ditolak')->count();
+
+        $menungguQuery = clone $base;
+        RoleStatusMapper::applyPengadaanFilter($menungguQuery, 'PPK', ['membutuhkan_approval', 'menunggu_approval_pembayaran']);
+        $menunggu = $menungguQuery->count();
+
+        $disetujuiQuery = (clone $base)->whereIn('status', ['disetujui', 'kontrak_terbit', 'barang_diterima', 'selesai']);
+        $disetujui = $disetujuiQuery->count();
+
+        $ditolakQuery = clone $base;
+        RoleStatusMapper::applyPengadaanFilter($ditolakQuery, 'PPK', ['ditolak']);
+        $ditolak = $ditolakQuery->count();
 
         $tambahanBulanIni = (clone $base)
             ->whereYear('created_at', $tahunIni)
@@ -339,7 +363,7 @@ class PengadaanQueryService
         $disetujuiBulanIni = (clone $base)
             ->whereYear('created_at', $tahunIni)
             ->whereMonth('created_at', $bulanIni)
-            ->whereIn('status', ['disetujui', 'selesai'])
+            ->whereIn('status', ['disetujui', 'kontrak_terbit', 'barang_diterima', 'selesai'])
             ->count();
 
         $ditolakTahunIni = (clone $base)
@@ -347,11 +371,19 @@ class PengadaanQueryService
             ->where('status', 'ditolak')
             ->count();
 
-        $pengajuanTerbaru = (clone $base)
+        $pengajuanQuery = clone $base;
+        RoleStatusMapper::applyPengadaanFilter($pengajuanQuery, 'PPK', ['membutuhkan_approval', 'menunggu_approval_pembayaran']);
+
+        $pengajuanTerbaru = $pengajuanQuery
             ->orderByDesc('created_at')
             ->limit(4)
             ->get()
-            ->each(fn (Pengadaan $item) => $this->pasangNominalKontrak($item));
+            ->each(function (Pengadaan $item): void {
+                $this->pasangNominalKontrak($item);
+                $mapped = RoleStatusMapper::mapPengadaan('PPK', $item);
+                $item->setAttribute('status', $mapped['status']);
+                $item->setAttribute('status_label', $mapped['status_label']);
+            });
 
         $rowsBulan = (clone $base)
             ->whereYear('created_at', $tahunIni)

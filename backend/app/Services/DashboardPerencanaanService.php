@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Permohonan;
+use App\Support\RoleStatusMapper;
 use Illuminate\Support\Carbon;
 
 class DashboardPerencanaanService
@@ -18,45 +19,62 @@ class DashboardPerencanaanService
         $bulanIni = Carbon::now()->month;
 
         $total = Permohonan::count();
-        $diajukan = Permohonan::whereIn('status', ['diajukan', 'menunggu_verifikasi'])->count();
-        $selesai = Permohonan::whereIn('status', ['selesai', 'disetujui', 'diteruskan'])->count();
-        $ditolak = Permohonan::where('status', 'ditolak')->count();
+
+        $diajukanQuery = Permohonan::query();
+        RoleStatusMapper::applyPermohonanFilter($diajukanQuery, 'Perencanaan', ['diajukan']);
+        $diajukan = $diajukanQuery->count();
+
+        $selesaiQuery = Permohonan::query();
+        RoleStatusMapper::applyPermohonanFilter($selesaiQuery, 'Perencanaan', ['selesai']);
+        $selesai = $selesaiQuery->count();
+
+        $ditolakQuery = Permohonan::query();
+        RoleStatusMapper::applyPermohonanFilter($ditolakQuery, 'Perencanaan', ['ditolak']);
+        $ditolak = $ditolakQuery->count();
 
         $tambahanBulanIni = Permohonan::whereYear('created_at', $tahunIni)
             ->whereMonth('created_at', $bulanIni)
             ->count();
 
-        $selesaiBulanIni = Permohonan::whereYear('created_at', $tahunIni)
-            ->whereMonth('created_at', $bulanIni)
-            ->whereIn('status', ['selesai', 'disetujui', 'diteruskan'])
-            ->count();
+        $selesaiBulanQuery = Permohonan::whereYear('created_at', $tahunIni)
+            ->whereMonth('created_at', $bulanIni);
+        RoleStatusMapper::applyPermohonanFilter($selesaiBulanQuery, 'Perencanaan', ['selesai']);
+        $selesaiBulanIni = $selesaiBulanQuery->count();
 
-        $permohonanTerbaru = Permohonan::with(['Unit', 'Creator'])
+        $terbaruQuery = Permohonan::with(['Unit', 'Creator']);
+        RoleStatusMapper::applyPermohonanFilter($terbaruQuery, 'Perencanaan', ['diajukan']);
+
+        $permohonanTerbaru = $terbaruQuery
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->limit(10)
             ->get()
-            ->map(fn (Permohonan $item): array => [
-                'id' => (int) $item->id,
-                'unit_id' => (int) $item->unit_id,
-                'unit_nama' => (string) ($item->Unit?->nama ?? '-'),
-                'unit' => $item->Unit ? [
-                    'id' => (int) $item->Unit->id,
-                    'nama' => (string) $item->Unit->nama,
-                ] : null,
-                'created_by' => (int) $item->created_by,
-                'creator' => $item->Creator ? [
-                    'id' => (int) $item->Creator->id,
-                    'nama' => (string) $item->Creator->nama,
-                ] : null,
-                'nomor_surat' => (string) ($item->nomor_surat ?? '-'),
-                'judul' => (string) ($item->judul ?? '-'),
-                'ringkasan_tujuan' => (string) ($item->ringkasan_tujuan ?? ''),
-                'estimasi_anggaran' => (int) ($item->estimasi_anggaran ?? 0),
-                'revisi_ke' => (int) ($item->revisi_ke ?? 0),
-                'status' => (string) $item->status,
-                'created_at' => $item->created_at?->toIso8601String(),
-            ])
+            ->map(function (Permohonan $item): array {
+                $mapped = RoleStatusMapper::mapPermohonan('Perencanaan', $item);
+
+                return [
+                    'id' => (int) $item->id,
+                    'unit_id' => (int) $item->unit_id,
+                    'unit_nama' => (string) ($item->Unit?->nama ?? '-'),
+                    'unit' => $item->Unit ? [
+                        'id' => (int) $item->Unit->id,
+                        'nama' => (string) $item->Unit->nama,
+                    ] : null,
+                    'created_by' => (int) $item->created_by,
+                    'creator' => $item->Creator ? [
+                        'id' => (int) $item->Creator->id,
+                        'nama' => (string) $item->Creator->nama,
+                    ] : null,
+                    'nomor_surat' => (string) ($item->nomor_surat ?? '-'),
+                    'judul' => (string) ($item->judul ?? '-'),
+                    'ringkasan_tujuan' => (string) ($item->ringkasan_tujuan ?? ''),
+                    'estimasi_anggaran' => (int) ($item->estimasi_anggaran ?? 0),
+                    'revisi_ke' => (int) ($item->revisi_ke ?? 0),
+                    'status' => $mapped['status'],
+                    'status_label' => $mapped['status_label'],
+                    'created_at' => $item->created_at?->toIso8601String(),
+                ];
+            })
             ->values()
             ->all();
 

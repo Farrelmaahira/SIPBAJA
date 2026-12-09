@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Pengadaan;
 use App\Models\Permohonan;
 use App\Models\RencanaPembayaran;
+use App\Support\RoleStatusMapper;
 use Illuminate\Support\Carbon;
 
 class PpbjDashboardService
@@ -87,10 +88,15 @@ class PpbjDashboardService
     public function hitungStats(): array
     {
         $totalPermohonan = Permohonan::count();
+
         $menungguReview = Permohonan::whereIn('status', ['disetujui', 'diproses_ppbj'])
             ->whereDoesntHave('Pengadaan')
             ->count();
-        $disetujuiCount = Permohonan::where('status', 'disetujui')->count();
+
+        $disetujuiQuery = Permohonan::query();
+        RoleStatusMapper::applyPermohonanFilter($disetujuiQuery, 'PPBJ', ['selesai']);
+        $disetujuiCount = $disetujuiQuery->count();
+
         $ditolakCount = Permohonan::where('status', 'ditolak')->count();
 
         return [
@@ -126,24 +132,32 @@ class PpbjDashboardService
      */
     public function ambilPermohonanMasuk(): array
     {
-        return Permohonan::with(['Unit', 'permohonanMak.Mak'])
+        $query = Permohonan::with(['Unit', 'permohonanMak.Mak'])
             ->whereIn('status', ['disetujui', 'diproses_ppbj'])
+            ->whereDoesntHave('Pengadaan');
+
+        return $query
             ->orderByDesc('created_at')
             ->get()
-            ->map(fn (Permohonan $p) => [
-                'id' => (int) $p->id,
-                'nomor_surat' => $p->nomor_surat,
-                'judul' => $p->judul,
-                'ringkasan_tujuan' => $p->ringkasan_tujuan,
-                'unit_nama' => $p->Unit?->nama ?? '-',
-                'estimasi_anggaran' => (int) $p->estimasi_anggaran,
-                'revisi_ke' => (int) $p->revisi_ke,
-                'status' => $p->status,
-                'tanggal_pengajuan' => $p->created_at?->toIso8601String(),
-                'created_at' => $p->created_at?->toIso8601String(),
-                'mak_list' => $p->permohonanMak->map(fn ($pm) => $pm->Mak?->nama)->filter()->values()->all(),
-                'jumlah_paket' => (int) $p->Pengadaan()->count(),
-            ])
+            ->map(function (Permohonan $p): array {
+                $mapped = RoleStatusMapper::mapPermohonan('PPBJ', $p);
+
+                return [
+                    'id' => (int) $p->id,
+                    'nomor_surat' => $p->nomor_surat,
+                    'judul' => $p->judul,
+                    'ringkasan_tujuan' => $p->ringkasan_tujuan,
+                    'unit_nama' => $p->Unit?->nama ?? '-',
+                    'estimasi_anggaran' => (int) $p->estimasi_anggaran,
+                    'revisi_ke' => (int) $p->revisi_ke,
+                    'status' => $mapped['status'],
+                    'status_label' => $mapped['status_label'],
+                    'tanggal_pengajuan' => $p->created_at?->toIso8601String(),
+                    'created_at' => $p->created_at?->toIso8601String(),
+                    'mak_list' => $p->permohonanMak->map(fn ($pm) => $pm->Mak?->nama)->filter()->values()->all(),
+                    'jumlah_paket' => (int) $p->Pengadaan()->count(),
+                ];
+            })
             ->all();
     }
 
@@ -159,27 +173,38 @@ class PpbjDashboardService
             'Metode',
             'Level',
             'Ppk',
-            'Kontrak',
+            'Kontrak.RencanaPembayaran.Pembayaran',
         ])
-            ->whereNotIn('status', ['selesai', 'batal'])
+            ->where(function ($q): void {
+                $q->whereIn('status', ['disetujui', 'barang_diterima', 'ditolak'])
+                    ->orWhere(function ($sub): void {
+                        $sub->where('status', 'pembayaran')
+                            ->whereHas('Kontrak.RencanaPembayaran.Pembayaran', fn ($p) => $p->whereIn('status', ['perlu_revisi', 'disetujui']));
+                    });
+            })
             ->orderByDesc('id')
             ->get()
-            ->map(fn (Pengadaan $p) => [
-                'id' => (int) $p->id,
-                'nomor_surat' => $p->Permohonan?->nomor_surat ?? '-',
-                'judul' => $p->Permohonan?->judul ?? ('Paket Pengadaan #'.$p->id),
-                'unit_nama' => $p->Permohonan?->Unit?->nama ?? '-',
-                'mak_nama' => $p->PermohonanMak?->Mak?->nama ?? '-',
-                'jenis_nama' => $p->Jenis?->nama ?? '-',
-                'metode_nama' => $p->Metode?->nama ?? '-',
-                'level_nama' => $p->Level?->nama ?? '-',
-                'ppk_nama' => $p->Ppk?->nama ?? '-',
-                'nominal' => $p->Kontrak?->nominal_kontrak !== null ? (int) $p->Kontrak->nominal_kontrak : null,
-                'revisi_ke' => (int) $p->revisi_ke,
-                'status' => $p->status,
-                'tanggal_dibuat' => $p->created_at?->toIso8601String(),
-                'created_at' => $p->created_at?->toIso8601String(),
-            ])
+            ->map(function (Pengadaan $p): array {
+                $mapped = RoleStatusMapper::mapPengadaan('PPBJ', $p);
+
+                return [
+                    'id' => (int) $p->id,
+                    'nomor_surat' => $p->Permohonan?->nomor_surat ?? '-',
+                    'judul' => $p->Permohonan?->judul ?? ('Paket Pengadaan #'.$p->id),
+                    'unit_nama' => $p->Permohonan?->Unit?->nama ?? '-',
+                    'mak_nama' => $p->PermohonanMak?->Mak?->nama ?? '-',
+                    'jenis_nama' => $p->Jenis?->nama ?? '-',
+                    'metode_nama' => $p->Metode?->nama ?? '-',
+                    'level_nama' => $p->Level?->nama ?? '-',
+                    'ppk_nama' => $p->Ppk?->nama ?? '-',
+                    'nominal' => $p->Kontrak?->nominal_kontrak !== null ? (int) $p->Kontrak->nominal_kontrak : null,
+                    'revisi_ke' => (int) $p->revisi_ke,
+                    'status' => $mapped['status'],
+                    'status_label' => $mapped['status_label'],
+                    'tanggal_dibuat' => $p->created_at?->toIso8601String(),
+                    'created_at' => $p->created_at?->toIso8601String(),
+                ];
+            })
             ->all();
     }
 

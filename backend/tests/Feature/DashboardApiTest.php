@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Permohonan;
 use App\Models\User;
 use Database\Seeders\MasterDataSeeder;
+use Database\Seeders\PermohonanPengadaanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -301,5 +302,67 @@ class DashboardApiTest extends TestCase
             $response = $this->actingAs($pemohon, 'sanctum')->getJson($endpoint);
             $response->assertStatus(403);
         }
+    }
+
+    public function test_semua_role_dashboard_selaras_dengan_role_status_mapper(): void
+    {
+        $this->seed(PermohonanPengadaanSeeder::class);
+
+        // 1. Pemohon: hanya permohonan aktif unit sendiri (bukan selesai/ditolak)
+        $pemohon = User::where('email', 'jurusan@pnj.ac.id')->firstOrFail();
+        $pemohonRes = $this->actingAs($pemohon, 'sanctum')->getJson('/api/v1/pemohon/dashboard')->assertStatus(200);
+        $this->assertGreaterThanOrEqual(1, $pemohonRes->json('data.ringkasan.menunggu_verifikasi'));
+        foreach ($pemohonRes->json('data.permohonan_aktif') as $item) {
+            $this->assertContains($item['status'], ['diajukan', 'sedang_dalam_proses']);
+        }
+
+        // 2. Perencanaan: hanya permohonan yang menunggu penetapan MAK (diajukan)
+        $perencanaan = User::where('email', 'perencanaan@pnj.ac.id')->firstOrFail();
+        $perRes = $this->actingAs($perencanaan, 'sanctum')->getJson('/api/v1/perencanaan/dashboard')->assertStatus(200);
+        $this->assertSame(1, $perRes->json('data.stats.diajukan'));
+        $this->assertCount(1, $perRes->json('data.permohonan_terbaru'));
+        $this->assertSame('PRM/2026/001', $perRes->json('data.permohonan_terbaru.0.nomor_surat'));
+
+        // 3. Bidang 2: hanya permohonan membutuhkan approval & pengadaan menunggu approval pembayaran
+        $bidang2 = User::where('email', 'bidang2@pnj.ac.id')->firstOrFail();
+        $b2Res = $this->actingAs($bidang2, 'sanctum')->getJson('/api/v1/bidang-2/dashboard')->assertStatus(200);
+        $this->assertSame(1, $b2Res->json('data.ringkasan.menunggu_verifikasi'));
+        $this->assertCount(1, $b2Res->json('data.riwayat_terbaru'));
+        $this->assertSame('PRM/BPMN/04B-2026', $b2Res->json('data.riwayat_terbaru.0.nomor_surat'));
+        $this->assertNotEmpty($b2Res->json('data.riwayat_pengadaan_terbaru'));
+        foreach ($b2Res->json('data.riwayat_pengadaan_terbaru') as $item) {
+            $this->assertSame('menunggu_approval_pembayaran', $item['status']);
+        }
+
+        // 4. PPBJ: permohonan siap dipaketkan (belum ada pengadaan) & pengadaan butuh aksi PPBJ
+        $ppbj = User::where('email', 'ppbj@pnj.ac.id')->firstOrFail();
+        $ppbjRes = $this->actingAs($ppbj, 'sanctum')->getJson('/api/v1/ppbj/dashboard')->assertStatus(200);
+        $this->assertCount(1, $ppbjRes->json('data.permohonan_masuk'));
+        $this->assertSame('PRM-PPBJ-001', $ppbjRes->json('data.permohonan_masuk.0.nomor_surat'));
+        $this->assertNotEmpty($ppbjRes->json('data.pengadaan_berjalan'));
+
+        // 5. PP: hanya pengadaan level perlu_review_pp yang membutuhkan approval PP
+        $pp = User::where('email', 'pp@pnj.ac.id')->firstOrFail();
+        $ppRes = $this->actingAs($pp, 'sanctum')->getJson('/api/v1/pp/dashboard')->assertStatus(200);
+        $this->assertSame(count($ppRes->json('data.pengadaan_perlu_review')), $ppRes->json('data.stats.menunggu') > 4 ? 4 : $ppRes->json('data.stats.menunggu'));
+
+        // 6. PPK: hanya permohonan & pengadaan yang membutuhkan approval PPK tersebut
+        $ppk = User::where('email', 'ppk.blufisik@pnj.ac.id')->firstOrFail();
+        $ppkRes = $this->actingAs($ppk, 'sanctum')->getJson('/api/v1/ppk/dashboard')->assertStatus(200);
+        foreach ($ppkRes->json('data.pengajuan_terbaru') as $item) {
+            $this->assertContains($item['status'], ['membutuhkan_approval', 'menunggu_approval_pembayaran']);
+        }
+
+        // 7. Perlengkapan: hanya pengadaan berkontrak yang belum diterima
+        $perlengkapan = User::where('email', 'perlengkapan@pnj.ac.id')->firstOrFail();
+        $plRes = $this->actingAs($perlengkapan, 'sanctum')->getJson('/api/v1/perlengkapan/dashboard')->assertStatus(200);
+        $this->assertSame(1, $plRes->json('data.summary.total_pengadaan_masuk'));
+        $this->assertCount(1, $plRes->json('data.pengadaan_masuk'));
+
+        // 8. Keuangan: hanya pembayaran berstatus menunggu_keuangan / siap_bayar
+        $keuangan = User::where('email', 'keuangan@pnj.ac.id')->firstOrFail();
+        $keuRes = $this->actingAs($keuangan, 'sanctum')->getJson('/api/v1/keuangan/dashboard')->assertStatus(200);
+        $this->assertSame(7, $keuRes->json('data.summary.total_menunggu_pembayaran'));
+        $this->assertCount(7, $keuRes->json('data.pengadaan_menunggu_pembayaran'));
     }
 }

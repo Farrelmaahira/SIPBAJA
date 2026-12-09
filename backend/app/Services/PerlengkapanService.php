@@ -54,17 +54,23 @@ class PerlengkapanService
     public function getDashboardData(): array
     {
         $baseQuery = Pengadaan::with(['Permohonan.Unit', 'Kontrak.RencanaPembayaran.Pembayaran', 'Penerimaan'])
-            ->whereDoesntHave('Penerimaan')
-            ->whereNotIn('status', ['barang_diterima', 'selesai', 'ditolak', 'batal']);
+            ->whereHas('Kontrak')
+            ->whereNotIn('status', ['ditolak', 'batal']);
+        RoleStatusMapper::applyPengadaanFilter($baseQuery, 'Perlengkapan', ['menunggu_dokumentasi']);
 
         $totalCount = (clone $baseQuery)->count();
         $dbItems = (clone $baseQuery)->orderBy('id', 'desc')->limit(10)->get();
+
+        $selesaiQuery = Pengadaan::whereNotIn('status', ['ditolak', 'batal']);
+        RoleStatusMapper::applyPengadaanFilter($selesaiQuery, 'Perlengkapan', ['selesai']);
+        $selesaiCount = $selesaiQuery->count();
 
         $mappedItems = $dbItems->map(function (Pengadaan $item): array {
             $nomorKontrak = $item->Kontrak?->nomor ?: sprintf('%05d-FF-11', $item->id);
             $nomorPermohonan = $item->Permohonan?->nomor_surat
                 ? 'Permohonan '.$item->Permohonan->nomor_surat
                 : '-';
+            $mappedStatus = RoleStatusMapper::mapPengadaan('Perlengkapan', $item);
 
             return [
                 'id' => $item->id,
@@ -73,14 +79,15 @@ class PerlengkapanService
                 'judul' => $item->Permohonan?->judul ?? 'Pengadaan Barang & Jasa',
                 'diajukan_oleh' => $item->Permohonan?->Unit?->nama ?? '-',
                 'nilai_pengajuan' => $this->resolveNilaiRiil($item),
-                'status' => 'menunggu_input',
-                'status_label' => 'Menunggu Input',
+                'status' => $mappedStatus['status'],
+                'status_label' => $mappedStatus['status_label'],
             ];
         })->values()->all();
 
         return [
             'summary' => [
                 'total_pengadaan_masuk' => $totalCount,
+                'total_selesai' => $selesaiCount,
             ],
             'pengadaan_masuk' => $mappedItems,
         ];

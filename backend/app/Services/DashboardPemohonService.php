@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Permohonan;
 use App\Models\User;
+use App\Support\RoleStatusMapper;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -22,9 +23,18 @@ class DashboardPemohonService
         $base = Permohonan::where('unit_id', $unitId);
 
         $total = (clone $base)->count();
-        $menungguVerifikasi = (clone $base)->whereIn('status', ['diajukan', 'menunggu_bidang2'])->count();
-        $disetujui = (clone $base)->where('status', 'disetujui')->count();
-        $ditolak = (clone $base)->where('status', 'ditolak')->count();
+
+        $menungguQuery = clone $base;
+        RoleStatusMapper::applyPermohonanFilter($menungguQuery, 'Pemohon', ['diajukan']);
+        $menungguVerifikasi = $menungguQuery->count();
+
+        $disetujuiQuery = clone $base;
+        RoleStatusMapper::applyPermohonanFilter($disetujuiQuery, 'Pemohon', ['selesai']);
+        $disetujui = $disetujuiQuery->count();
+
+        $ditolakQuery = clone $base;
+        RoleStatusMapper::applyPermohonanFilter($ditolakQuery, 'Pemohon', ['ditolak']);
+        $ditolak = $ditolakQuery->count();
 
         // Permohonan baru di bulan berjalan, untuk badge "+N bulan ini"
         $tambahanBulanIni = (clone $base)
@@ -51,20 +61,29 @@ class DashboardPemohonService
      */
     public function permohonanAktif(User $user): array
     {
-        return Permohonan::where('unit_id', $user->unit_id)
-            ->whereNotIn('status', ['ditolak', 'selesai'])
+        $query = Permohonan::with('Pengadaan')
+            ->where('unit_id', $user->unit_id);
+
+        RoleStatusMapper::applyPermohonanFilter($query, 'Pemohon', ['diajukan', 'sedang_dalam_proses']);
+
+        return $query
             ->orderBy('created_at', 'desc')
             ->limit(10)
             ->get(['id', 'nomor_surat', 'judul', 'estimasi_anggaran', 'status', 'created_at', 'ringkasan_tujuan'])
-            ->map(fn (Permohonan $item): array => [
-                'id' => (int) $item->id,
-                'nomor_surat' => $item->nomor_surat,
-                'judul' => $item->judul,
-                'estimasi_anggaran' => (int) $item->estimasi_anggaran,
-                'status' => $item->status,
-                'created_at' => $item->created_at?->toIso8601String(),
-                'ringkasan_tujuan' => $item->ringkasan_tujuan,
-            ])
+            ->map(function (Permohonan $item): array {
+                $mapped = RoleStatusMapper::mapPermohonan('Pemohon', $item);
+
+                return [
+                    'id' => (int) $item->id,
+                    'nomor_surat' => $item->nomor_surat,
+                    'judul' => $item->judul,
+                    'estimasi_anggaran' => (int) $item->estimasi_anggaran,
+                    'status' => $mapped['status'],
+                    'status_label' => $mapped['status_label'],
+                    'created_at' => $item->created_at?->toIso8601String(),
+                    'ringkasan_tujuan' => $item->ringkasan_tujuan,
+                ];
+            })
             ->values()
             ->all();
     }

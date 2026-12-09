@@ -24,7 +24,7 @@ class DashboardPpkController extends Controller
     {
         $user = $request->user();
         $data = $this->pengadaanService->getDashboardPpk($user);
-        $permohonanPaginator = $this->permohonanService->paginatePermohonanUntukPpk($user, [], 4);
+        $permohonanPaginator = $this->permohonanService->paginatePermohonanUntukPpk($user, ['statuses' => ['membutuhkan_approval']], 4);
         $notifData = $this->notificationService->getRecentAndUnreadCount((int) $user->id);
 
         $payload = PengadaanService::normalizeNominalsToInt([

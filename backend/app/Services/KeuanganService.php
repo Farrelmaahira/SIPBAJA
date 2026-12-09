@@ -53,78 +53,47 @@ class KeuanganService
      */
     public function getDashboardData(): array
     {
-        // 1. Prioritaskan query Pembayaran yang siap diproses / menunggu Keuangan
         $pembayaranQuery = Pembayaran::with([
             'Rencana.Kontrak.Pengadaan.Permohonan.Unit',
-        ])->whereIn('status', [
-            'menunggu_keuangan', 'disetujui', 'menunggu_ppk', 'menunggu_bidang2', 'menunggu_persetujuan',
-        ]);
+            'Rencana.Kontrak.Pengadaan.Kontrak.RencanaPembayaran.Pembayaran',
+        ])->whereIn('status', ['menunggu_keuangan', 'siap_bayar']);
 
         $totalPembayaran = (clone $pembayaranQuery)->count();
-        if ($totalPembayaran > 0) {
-            $dbPembayaran = (clone $pembayaranQuery)->orderBy('id', 'asc')->limit(10)->get();
+        $dbPembayaran = (clone $pembayaranQuery)->orderBy('id', 'asc')->limit(10)->get();
 
-            $mappedItems = $dbPembayaran->map(function (Pembayaran $item): array {
-                $kontrak = $item->Rencana?->Kontrak;
-                $pengadaan = $kontrak?->Pengadaan;
-                $permohonan = $pengadaan?->Permohonan;
+        $selesaiQuery = Pengadaan::query();
+        RoleStatusMapper::applyPengadaanFilter($selesaiQuery, 'Keuangan', ['selesai']);
+        $totalSelesai = $selesaiQuery->count();
 
-                $nomorKontrak = $kontrak?->nomor ?: sprintf('%05d-FF-11', $pengadaan?->id ?: $item->id);
-                $nomorPermohonan = $permohonan?->nomor_surat
-                    ? 'Permohonan '.$permohonan->nomor_surat
-                    : '-';
+        $mappedItems = $dbPembayaran->map(function (Pembayaran $item): array {
+            $kontrak = $item->Rencana?->Kontrak;
+            $pengadaan = $kontrak?->Pengadaan;
+            $permohonan = $pengadaan?->Permohonan;
 
-                return [
-                    'id' => $pengadaan?->id ?: $item->id,
-                    'nomor_pengadaan' => $nomorKontrak,
-                    'nomor_permohonan' => $nomorPermohonan,
-                    'judul' => $permohonan?->judul ?? 'Pengadaan Barang & Jasa',
-                    'diajukan_oleh' => $permohonan?->Unit?->nama ?? '-',
-                    'nilai_pengajuan' => (int) ($item->nominal ?: ($pengadaan?->nominal ?? 0)),
-                    'status' => 'menunggu_input',
-                    'status_label' => 'Menunggu Input',
-                ];
-            })->values()->all();
-
-            return [
-                'summary' => [
-                    'total_menunggu_pembayaran' => $totalPembayaran,
-                ],
-                'pengadaan_menunggu_pembayaran' => $mappedItems,
-            ];
-        }
-
-        // 2. Jika tidak ada Pembayaran khusus, periksa Pengadaan berkontrak yang belum selesai
-        $pengadaanQuery = Pengadaan::with(['Permohonan.Unit', 'Kontrak'])
-            ->whereHas('Kontrak')
-            ->whereNotIn('status', ['selesai', 'ditolak', 'batal']);
-
-        $totalPengadaan = (clone $pengadaanQuery)->count();
-        $dbPengadaan = $totalPengadaan > 0
-            ? (clone $pengadaanQuery)->orderBy('id', 'asc')->limit(10)->get()
-            : collect();
-
-        $mappedItems = $dbPengadaan->map(function (Pengadaan $item): array {
-            $nomorKontrak = $item->Kontrak?->nomor ?: sprintf('%05d-FF-11', $item->id);
-            $nomorPermohonan = $item->Permohonan?->nomor_surat
-                ? 'Permohonan '.$item->Permohonan->nomor_surat
+            $nomorKontrak = $kontrak?->nomor ?: sprintf('%05d-FF-11', $pengadaan?->id ?: $item->id);
+            $nomorPermohonan = $permohonan?->nomor_surat
+                ? 'Permohonan '.$permohonan->nomor_surat
                 : '-';
+            $mappedStatus = $pengadaan
+                ? RoleStatusMapper::mapPengadaan('Keuangan', $pengadaan)
+                : ['status' => 'menunggu_input', 'status_label' => 'Menunggu Input'];
 
             return [
-                'id' => $item->id,
+                'id' => $pengadaan?->id ?: $item->id,
                 'nomor_pengadaan' => $nomorKontrak,
                 'nomor_permohonan' => $nomorPermohonan,
-                'judul' => $item->Permohonan?->judul ?? 'Pengadaan Barang & Jasa',
-                'diajukan_oleh' => $item->Permohonan?->Unit?->nama ?? '-',
-                'nilai_pengajuan' => (int) ($item->nominal ?: ($item->Permohonan?->estimasi_anggaran ?? 0)),
-                'status' => 'menunggu_input',
-                'status_label' => 'Menunggu Input',
+                'judul' => $permohonan?->judul ?? 'Pengadaan Barang & Jasa',
+                'diajukan_oleh' => $permohonan?->Unit?->nama ?? '-',
+                'nilai_pengajuan' => (int) ($item->nominal ?: ($kontrak?->nominal_kontrak ?? 0)),
+                'status' => $mappedStatus['status'],
+                'status_label' => $mappedStatus['status_label'],
             ];
         })->values()->all();
 
         return [
             'summary' => [
-                'total_menunggu_pembayaran' => $totalPengadaan,
+                'total_menunggu_pembayaran' => $totalPembayaran,
+                'total_selesai' => $totalSelesai,
             ],
             'pengadaan_menunggu_pembayaran' => $mappedItems,
         ];
