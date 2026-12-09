@@ -1,5 +1,5 @@
 import type { FC, FormEvent } from 'react';
-import { Plus, Search, Pencil, Trash2, ToggleRight, ToggleLeft } from 'lucide-react';
+import { Plus, Search, Pencil, ToggleRight, ToggleLeft } from 'lucide-react';
 import AppLayout from '../General/AppLayout';
 import { CrudTable, type CrudColumn } from '../../organisms/CrudTable';
 import JenisMakFormModal from '../../organisms/JenisMakFormModal';
@@ -176,13 +176,6 @@ export const PerencanaanJenisMakTemplate: FC<PerencanaanJenisMakTemplateProps> =
               label: 'Ubah Data',
               icon: Pencil,
               onClick: () => onOpenEditModal(row),
-            },
-            {
-              key: 'delete',
-              label: 'Hapus MAK',
-              icon: Trash2,
-              variant: 'danger',
-              onClick: () => onOpenDeleteModal(row),
             },
           ]}
           toolbar={
