@@ -103,7 +103,7 @@ export const PpbjPengadaanIndexTemplate: FC<PpbjPengadaanIndexTemplateProps> = (
             header: 'Nilai Pengadaan',
             className: 'font-bold text-[#14201C] whitespace-nowrap',
             render: (item) => {
-                const nominal = item.nominal ?? item.kontrak?.nominal_kontrak ?? item.estimasi_anggaran ?? 0;
+                const nominal = item.nominal ?? item.kontrak?.nominal_kontrak ?? 0;
                 return formatRupiah(Number(nominal));
             },
         },

@@ -110,10 +110,7 @@ export const PpPengajuanIndexTemplate: FC<PpPengajuanIndexTemplateProps> = ({
       header: 'Nilai Pengadaan',
       className: 'font-bold text-[#14201C] whitespace-nowrap',
       render: (item) => {
-        const nominal =
-          item.nominal !== undefined && item.nominal !== null
-            ? Number(item.nominal)
-            : Number(item.estimasi_anggaran || 0);
+        const nominal = Number(item.nominal ?? 0);
         return formatRupiah(nominal);
       },
     },

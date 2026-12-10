@@ -153,7 +153,7 @@ class KeuanganService
                 ?->flatMap(fn ($rencana) => $rencana->Reminders)
                 ->sortBy('tanggal_reminder')
                 ->first()?->tanggal_reminder;
-            $nilai = (int) ($pembayaran?->nominal ?: ($kontrak?->nominal_kontrak ?? ($permohonan?->estimasi_anggaran ?? 0)));
+            $nilai = (int) ($kontrak?->nominal_kontrak ?? 0);
 
             return [
                 'id' => $item->id,

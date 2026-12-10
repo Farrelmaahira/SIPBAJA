@@ -339,16 +339,13 @@ class PengadaanQueryService
     private function attachBidang2ReferenceFields(Pengadaan $item, string $role, bool $nullZeroNominal = false): void
     {
         $mapped = RoleStatusMapper::mapPengadaan($role, $item);
-        $nominal = $item->Kontrak?->nominal_kontrak !== null
-            ? (int) $item->Kontrak->nominal_kontrak
-            : ($nullZeroNominal ? null : (int) ($item->nominal ?? 0));
+        $nominal = (int) ($item->Kontrak?->nominal_kontrak ?? 0);
 
         $item->setAttribute('nomor_pengadaan', sprintf('PGD-%04d', $item->id));
         $item->setAttribute('nomor_permohonan', $item->Permohonan?->nomor_surat ?? '-');
         $item->setAttribute('judul', $item->Permohonan?->judul ?? '-');
         $item->setAttribute('unit_nama', $item->Permohonan?->Unit?->nama ?? '-');
-        $item->setAttribute('estimasi_anggaran', (int) ($item->Permohonan?->estimasi_anggaran ?? 0));
-        $item->setAttribute('nominal', ($nullZeroNominal && $nominal === 0) ? null : $nominal);
+        $item->setAttribute('nominal', $nominal);
         $item->setAttribute('tanggal_pengingat', $this->resolveTanggalPengingat($item));
         $item->setAttribute('status', $mapped['status']);
         $item->setAttribute('status_label', $mapped['status_label']);

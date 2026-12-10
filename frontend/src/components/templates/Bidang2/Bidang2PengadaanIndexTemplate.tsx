@@ -95,10 +95,7 @@ export const Bidang2PengadaanIndexTemplate: FC<Bidang2PengadaanIndexTemplateProp
       header: 'Nilai Pengadaan',
       className: 'font-bold text-[#14201C] whitespace-nowrap',
       render: (row) => {
-        const nominal =
-          row.nominal !== undefined && row.nominal !== null
-            ? Number(row.nominal)
-            : Number(row.estimasi_anggaran || 0);
+        const nominal = Number(row.nominal ?? 0);
         return formatRupiah(nominal);
       },
     },

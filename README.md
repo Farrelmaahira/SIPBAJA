@@ -128,6 +128,29 @@ Aplikasi dapat diakses melalui peramban di: **`http://localhost:5173`** (Fronten
 
 ---
 
+## Akun Demo (Seed Lokal)
+
+> **Catatan:** Akun-akun hasil seeder (`MasterDataSeeder`) di bawah ini **hanya untuk lingkungan pengembangan lokal** (*local development*). Jangan gunakan kredensial ini pada lingkungan staging/produksi.
+
+Password default untuk seluruh akun demo: **`password123`**
+
+| Role | Nama | Email | Keterangan |
+|---|---|---|---|
+| **Pemohon** | Jurusan Unit Bidang | `jurusan@pnj.ac.id` | Unit: Jurusan Teknik Informatika |
+| **Perencanaan** | Perencanaan | `perencanaan@pnj.ac.id` | Verifikasi pengajuan & penetapan MAK |
+| **Bidang 2** | Bidang 2 | `bidang2@pnj.ac.id` | Persetujuan permohonan & pembayaran |
+| **PPBJ** | PPBJ | `ppbj@pnj.ac.id` | Penyusunan paket pengadaan, kontrak, tagihan |
+| **PP** | PP | `pp@pnj.ac.id` | Review dokumen pengadaan level 50–200 juta |
+| **PPK** | PPK BLU Fisik | `ppk.blufisik@pnj.ac.id` | Penanggung jawab MAK `532111` (BLU Fisik) |
+| **PPK** | PPK BLU Non-Fisik | `ppk.blunonfisik@pnj.ac.id` | Penanggung jawab MAK `521211` (BLU Non-Fisik) |
+| **PPK** | PPK RM Fisik | `ppk.rmfisik@pnj.ac.id` | Penanggung jawab MAK `521811` (RM Fisik) |
+| **PPK** | PPK RM Non-Fisik | `ppk.rmnonfisik@pnj.ac.id` | Penanggung jawab MAK `536111` (RM Non-Fisik) |
+| **Perlengkapan** | Perlengkapan | `perlengkapan@pnj.ac.id` | Pencatatan penerimaan barang & BAST |
+| **Keuangan** | Keuangan | `keuangan@pnj.ac.id` | Proses pembayaran & unggah bukti bayar |
+| **Admin** | Admin | `admin@pnj.ac.id` | Manajemen master data, unit, role, pengguna |
+
+---
+
 ## Konfigurasi Environment Backend (`backend/.env`)
 
 Pastikan variabel berikut terkonfigurasi dengan benar di `backend/.env`:
@@ -186,15 +209,3 @@ Format kode PHP menggunakan Laravel Pint sebelum commit:
 cd backend
 vendor/bin/pint --format agent
 ```
-
----
-
-## Panduan Kontribusi & Aturan Pengembangan
-
-Setiap pengembang atau agen AI wajib mematuhi panduan pada [DEVELOPMENT_RULES.md](file:///d:/Farrel/PROJECTS/sipbaja/docs/DEVELOPMENT_RULES.md):
-
-1. **Monorepo Perintah Subdirektori:** Jalankan perintah langsung dari `backend/` atau `frontend/`.
-2. **Arsitektur Service Layer:** Dilarang meletakkan logika bisnis di Controller. Logika tulis dan mutasi database wajib berada di `backend/app/Services/`.
-3. **Controller RESTful:** Controller backend hanya menerima request, memanggil service, dan mengembalikan `JsonResponse`.
-4. **Validasi & Otorisasi:** Input data divalidasi via Form Request (`backend/app/Http/Requests/`) dengan pesan Bahasa Indonesia.
-5. **Frontend Atomic Design & TypeScript:** Komponen ditempatkan sesuai hierarki (atoms, molecules, organisms, templates) dengan strict TypeScript typing.
