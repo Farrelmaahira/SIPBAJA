@@ -226,7 +226,7 @@ class PembayaranService
         $hasPerlengkapanDocs = $bastDoc !== null && count($fotoDocs) > 0;
 
         $canUploadTagihan = $hasPerlengkapanDocs && ! $bothMemosApproved && ! $isLocked;
-        $canUploadLegalitas = ! $isLocked;
+        $canUploadLegalitas = $bothMemosApproved && ! $isLocked;
         $isForwardedToKeuangan = in_array($pembayaran?->status, ['menunggu_keuangan', 'siap_bayar', 'selesai'], true);
         $canForwardToKeuangan = $bothMemosApproved && ! $isLocked && ! $isForwardedToKeuangan;
 
