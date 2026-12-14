@@ -74,7 +74,7 @@ export const LoginTemplate: FC<LoginTemplateProps> = ({ form, onSubmit }) => {
             Ajukan, pantau, dan selesaikan pengadaan dalam satu tempat.
           </h1>
           <p className="text-sm sm:text-base text-white/85 font-normal leading-relaxed mt-4 max-w-md">
-            Alur pengajuan hingga barang diterima tercatat rapi, transparan, dan mudah ditelusuri.
+            Alur permohonan hingga barang diterima tercatat rapi, transparan, dan mudah ditelusuri.
           </p>
 
           {/* Kartu Simulasi Status Pengadaan */}

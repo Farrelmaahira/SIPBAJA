@@ -12,27 +12,6 @@ import { formatRupiah, formatTanggal } from '../../../utils/formatters';
 import type { Bidang2PengajuanListItem } from '../../../types/bidang2';
 import type { ProfilePillUser } from '../../molecules/ProfilePill';
 
-const BIDANG2_FILTER_STATUS_OPTIONS: FilterStatusOption[] = [
-  {
-    key: 'menunggu_bidang2',
-    label: 'Review Permohonan',
-    pillClass: 'bg-[#EFF4FE] text-[#2F68D6] border border-[#D0E1FD]',
-    dotClass: 'bg-[#2F68D6]',
-  },
-  {
-    key: 'disetujui',
-    label: 'Disetujui',
-    pillClass: 'bg-[#E8F5E9] text-[#0E7C5A] border border-[#C8E6C9]',
-    dotClass: 'bg-[#0E7C5A]',
-  },
-  {
-    key: 'ditolak',
-    label: 'Ditolak',
-    pillClass: 'bg-[#FDECEC] text-[#E5484D] border border-[#FECDCA]',
-    dotClass: 'bg-[#E5484D]',
-  },
-];
-
 export interface Bidang2PengajuanIndexTemplateProps {
   user?: ProfilePillUser | null;
   items: Bidang2PengajuanListItem[];
@@ -86,7 +65,7 @@ export const Bidang2PengajuanIndexTemplate: FC<Bidang2PengajuanIndexTemplateProp
       className: 'font-bold text-[#0E7C5A] whitespace-nowrap',
       render: (item) => (
         <Link
-          to={`/bidang-2/pengajuan/${item.id}`}
+          to={`/bidang-2/permohonan/${item.id}`}
           className="hover:underline font-bold"
         >
           {item.nomor_surat || '-'}
@@ -110,13 +89,13 @@ export const Bidang2PengajuanIndexTemplate: FC<Bidang2PengajuanIndexTemplateProp
     },
     {
       key: 'created_at',
-      header: 'Tanggal Pengajuan',
+      header: 'Tanggal Permohonan',
       className: 'text-[#5F6F6A] whitespace-nowrap',
       render: (item) => formatTanggal(item.created_at || item.tanggal_pengajuan),
     },
     {
       key: 'estimasi_anggaran',
-      header: 'Nilai Pengajuan',
+      header: 'Nilai Permohonan',
       className: 'font-bold text-[#14201C] whitespace-nowrap',
       render: (item) => formatRupiah(Number(item.estimasi_anggaran || 0)),
     },
@@ -155,7 +134,7 @@ export const Bidang2PengajuanIndexTemplate: FC<Bidang2PengajuanIndexTemplateProp
       lastPage={pagination.lastPage}
       isLoading={isLoading}
       onPageChange={onPageChange}
-      itemLabel="pengajuan"
+      itemLabel="permohonan"
     />
   );
 
@@ -167,7 +146,7 @@ export const Bidang2PengajuanIndexTemplate: FC<Bidang2PengajuanIndexTemplateProp
       roleTitle="Bidang 2"
       roleSubtitle="Wakil Direktur II"
       profileHref="/bidang-2/profil"
-      notifikasiHref="/bidang-2/dashboard"
+      notifikasiHref="/bidang-2/notifikasi"
       user={user}
       breadcrumb={[
         { label: 'BIDANG 2', href: '/bidang-2/dashboard' },
@@ -178,12 +157,12 @@ export const Bidang2PengajuanIndexTemplate: FC<Bidang2PengajuanIndexTemplateProp
         <HeroBanner
           eyebrow="DAFTAR PERMOHONAN"
           title="List Permohonan"
-          description="Pantau dan review permohonan serta pengajuan yang masuk ke Bidang 2."
+          description="Pantau dan review permohonan yang masuk ke Bidang 2."
         />
 
         <CrudTable
           title="Daftar Permohonan"
-          subtitle="Permohonan dan pengajuan yang perlu direview Bidang 2"
+          subtitle="Permohonan yang perlu direview Bidang 2"
           columns={columns}
           rows={items}
           isLoading={isLoading}

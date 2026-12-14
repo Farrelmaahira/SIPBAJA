@@ -91,7 +91,7 @@ export function usePpPengajuan(basePath = '/pp'): UsePpPengajuanResult {
       .catch((err: unknown) => {
         if (!controller.signal.aborted) {
           console.error('Failed to fetch PP pengajuan list:', err);
-          setError('Gagal memuat daftar pengajuan PP.');
+          setError('Gagal memuat daftar permohonan PP.');
         }
       })
       .finally(() => {

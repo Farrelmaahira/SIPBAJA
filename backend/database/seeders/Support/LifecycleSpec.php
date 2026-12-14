@@ -107,7 +107,7 @@ final class LifecycleSpec
                 ],
                 'notifications' => [
                     ['judul' => 'Permohonan Baru Perlu Diverifikasi', 'role' => 'Perencanaan'],
-                    ['judul' => 'Pengajuan Permohonan Baru', 'role' => 'Bidang 2'],
+                    ['judul' => 'Permohonan Baru', 'role' => 'Bidang 2'],
                     ['judul' => 'Permohonan Baru Masuk', 'role' => 'PPBJ'],
                     ['judul' => 'Permohonan Berhasil Diajukan', 'role' => 'Pemohon'],
                 ],
@@ -253,7 +253,9 @@ final class LifecycleSpec
                     ['ref_type' => 'kontrak', 'tipe_dokumen' => 'surat_kontrak', 'ext' => 'pdf', 'mime' => 'application/pdf'],
                     ['ref_type' => 'kontrak', 'tipe_dokumen' => 'spk', 'ext' => 'pdf', 'mime' => 'application/pdf'],
                 ],
-                'notifications' => [],
+                'notifications' => [
+                    ['judul' => 'Pengadaan Menunggu Dokumentasi', 'role' => 'Perlengkapan'],
+                ],
                 'creates' => ['kontrak', 'rencana_pembayaran', 'reminder'],
             ],
             self::STAGE_G5 => [

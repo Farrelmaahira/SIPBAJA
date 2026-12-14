@@ -45,6 +45,10 @@ export const PerlengkapanPengadaanEdit: FC = () => {
     setIsLoading(true);
     try {
       const data = await perlengkapanService.getPengadaanDetail(id, signal);
+      if (!data.penerimaan) {
+        navigate(`/perlengkapan/pengadaan/${id}`, { replace: true });
+        return;
+      }
       setDetail(data);
 
       setExistingDokumenBarang(data.penerimaan?.dokumen_barang ?? []);

@@ -88,13 +88,13 @@ export const PpbjPermohonanIndexTemplate: FC<PpbjPermohonanIndexTemplateProps> =
     },
     {
       key: 'created_at',
-      header: 'Tanggal Pengajuan',
+      header: 'Tanggal Permohonan',
       className: 'text-[#5F6F6A] whitespace-nowrap',
       render: (item) => formatTanggal(item.created_at || item.tanggal_pengajuan),
     },
     {
       key: 'estimasi_anggaran',
-      header: 'Nilai Pengajuan',
+      header: 'Nilai Permohonan',
       className: 'font-bold text-[#14201C] whitespace-nowrap',
       render: (item) => formatRupiah(Number(item.estimasi_anggaran ?? 0)),
     },

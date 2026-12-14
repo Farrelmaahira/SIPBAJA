@@ -117,7 +117,11 @@ export const PerlengkapanPengadaanMasukTable: FC<PerlengkapanPengadaanMasukTable
                     <RowActionMenu
                       item={item}
                       viewHref={`/perlengkapan/pengadaan/${item.id}`}
-                      editHref={`/perlengkapan/pengadaan/${item.id}/edit`}
+                      editHref={
+                        item.has_penerimaan && !item.has_dokumen_pembayaran
+                          ? `/perlengkapan/pengadaan/${item.id}/edit`
+                          : undefined
+                      }
                       showDelete={false}
                     />
                   </td>

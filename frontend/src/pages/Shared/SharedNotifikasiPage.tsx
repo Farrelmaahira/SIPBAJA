@@ -1,6 +1,8 @@
 import { useEffect, type FC } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
+import { useAuth } from '../../hooks/useAuth';
+import { getRoleBasePath } from '../../utils/roleNav';
 import AppLayout, { type AppNavItem } from '../../components/templates/General/AppLayout';
 import NotificationListCard from '../../components/organisms/NotificationListCard';
 import { useNotifications } from '../../hooks/useNotifications';
@@ -21,12 +23,9 @@ export const SharedNotifikasiPage: FC<SharedNotifikasiPageProps> = ({
   roleSubtitle,
   navItems,
 }) => {
-  const location = useLocation();
 
-  // Auto-resolve basePath from current URL (e.g. /perencanaan, /ppk, /pp)
-  const segments = location.pathname.split('/').filter(Boolean);
-  const derivedBasePath = segments.length > 0 ? `/${segments[0]}` : '/dashboard';
-  const basePath = propBasePath || derivedBasePath;
+  const { role: authRole } = useAuth();
+  const basePath = propBasePath || getRoleBasePath(authRole);
 
   const {
     notifications,

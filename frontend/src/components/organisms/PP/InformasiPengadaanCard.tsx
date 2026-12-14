@@ -80,7 +80,7 @@ export const InformasiPengadaanCard: FC<InformasiPengadaanCardProps> = ({
               <Calendar className="w-4 h-4 stroke-[2.2]" />
             </div>
             <div className="min-w-0">
-              <span className="text-[11px] font-medium text-[#8A9A95] block">Tanggal Pengajuan</span>
+              <span className="text-[11px] font-medium text-[#8A9A95] block">Tanggal Permohonan</span>
               <span className="text-sm font-bold text-[#14201C] block mt-0.5 truncate">{tanggalPengajuan}</span>
             </div>
           </div>

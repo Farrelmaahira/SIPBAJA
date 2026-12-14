@@ -67,7 +67,7 @@ export const PermohonanInfoSection: FC<PermohonanInfoSectionProps> = ({ permohon
             <Calendar className="w-5 h-5 stroke-[2.2]" />
           </div>
           <div>
-            <p className="text-xs text-[#5F6F6A]">Tanggal Pengajuan</p>
+            <p className="text-xs text-[#5F6F6A]">Tanggal Permohonan</p>
             <p className="text-sm font-bold text-[#14201C] mt-0.5">
               {formatTanggal(permohonan.created_at)}
             </p>

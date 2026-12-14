@@ -114,7 +114,7 @@ export const PemohonPermohonanIndexTemplate: FC<
       },
       {
         key: 'estimasi_anggaran',
-        header: 'Nilai Pengajuan',
+        header: 'Nilai Permohonan',
         className: 'font-bold text-[#14201C] whitespace-nowrap',
         render: (item) => formatRupiah(item.estimasi_anggaran),
       },

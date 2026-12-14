@@ -1,47 +1,17 @@
 import { useState, useEffect, type FC } from 'react';
 import { X } from 'lucide-react';
+import { getStatusTheme } from '../atoms/StatusPill';
+import type { FilterStatusOption } from '../molecules/FilterStatusPopover';
 
-export interface FilterStatusOption {
-  key?: string;
-  value?: string;
-  label: string;
-  pillClass?: string;
-  dotClass?: string;
-}
-
+export type { FilterStatusOption };
 export type FilterOption = FilterStatusOption;
 
 export const STATUS_OPTIONS: FilterStatusOption[] = [
-  {
-    key: 'menunggu_persetujuan',
-    label: 'Menunggu Persetujuan',
-    pillClass: 'bg-[#EFF4FE] text-[#2F68D6] border border-[#D0E1FD]',
-    dotClass: 'bg-[#2F68D6]',
-  },
-  {
-    key: 'diteruskan',
-    label: 'Diteruskan',
-    pillClass: 'bg-[#FEF6EE] text-[#B54708] border border-[#F9DBAF]',
-    dotClass: 'bg-[#B54708]',
-  },
-  {
-    key: 'disetujui',
-    label: 'Disetujui',
-    pillClass: 'bg-[#E8F5E9] text-[#0E7C5A] border border-[#C8E6C9]',
-    dotClass: 'bg-[#0E7C5A]',
-  },
-  {
-    key: 'selesai',
-    label: 'Selesai',
-    pillClass: 'bg-[#E6F4F1] text-[#0E7090] border border-[#BAE6FD]',
-    dotClass: 'bg-[#0E7090]',
-  },
-  {
-    key: 'ditolak',
-    label: 'Ditolak',
-    pillClass: 'bg-[#FDECEC] text-[#E5484D] border border-[#FECDCA]',
-    dotClass: 'bg-[#E5484D]',
-  },
+  { key: 'menunggu_persetujuan', label: 'Menunggu Persetujuan' },
+  { key: 'diteruskan', label: 'Diteruskan' },
+  { key: 'disetujui', label: 'Disetujui' },
+  { key: 'selesai', label: 'Selesai' },
+  { key: 'ditolak', label: 'Ditolak' },
 ];
 
 export interface FilterPengajuanModalProps {
@@ -111,6 +81,7 @@ export const FilterPengajuanModal: FC<FilterPengajuanModalProps> = ({
             {options.map((opt) => {
               const optKey = opt.key || opt.value || '';
               const isChecked = tempStatuses.includes(optKey);
+              const theme = getStatusTheme(optKey);
               return (
                 <label
                   key={optKey}
@@ -123,9 +94,9 @@ export const FilterPengajuanModal: FC<FilterPengajuanModalProps> = ({
                     className="w-4 h-4 rounded border-[#CFDBD5] text-[#0E7C5A] focus:ring-[#0E7C5A] cursor-pointer"
                   />
                   <span
-                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold ${opt.pillClass || 'bg-slate-100 text-slate-800'}`}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold ${theme.bg} ${theme.text}`}
                   >
-                    <span className={`w-1.5 h-1.5 rounded-full ${opt.dotClass || 'bg-slate-500'}`} />
+                    <span className={`w-1.5 h-1.5 rounded-full ${theme.dot}`} />
                     {opt.label}
                   </span>
                 </label>

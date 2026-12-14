@@ -277,7 +277,7 @@ export const PpkPembayaranTemplate: FC<PpkPembayaranTemplateProps> = ({
               <Calendar className="w-4 h-4" />
             </div>
             <div>
-              <p className="text-xs text-[#6B7A73]">Tanggal Pengajuan</p>
+              <p className="text-xs text-[#6B7A73]">Tanggal Permohonan</p>
               <p className="font-semibold text-sm text-[#0E1B16] mt-0.5">
                 {formatDate(permohonan?.created_at)}
               </p>

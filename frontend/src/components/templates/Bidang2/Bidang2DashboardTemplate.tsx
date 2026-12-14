@@ -135,7 +135,7 @@ export const Bidang2DashboardTemplate: FC<Bidang2DashboardTemplateProps> = ({
       roleTitle="Bidang 2"
       roleSubtitle="Wakil Direktur II"
       profileHref="/bidang-2/profil"
-      notifikasiHref="/bidang-2/dashboard"
+      notifikasiHref="/bidang-2/notifikasi"
       user={user}
       breadcrumb={[
         { label: 'BIDANG 2', href: '/bidang-2/dashboard' },
@@ -188,7 +188,7 @@ export const Bidang2DashboardTemplate: FC<Bidang2DashboardTemplateProps> = ({
           variant="permohonan"
           title="Riwayat Permohonan Terbaru"
           subtitle="4 permohonan terakhir yang telah diproses"
-          viewAllHref="/bidang-2/pengajuan"
+          viewAllHref="/bidang-2/permohonan"
           rows={riwayatTerbaru}
           isLoading={isLoading}
           isError={isError}

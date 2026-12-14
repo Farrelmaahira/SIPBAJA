@@ -152,7 +152,7 @@ export const Bidang2PengadaanIndexTemplate: FC<Bidang2PengadaanIndexTemplateProp
       roleTitle="Bidang 2"
       roleSubtitle="Wakil Direktur II"
       profileHref="/bidang-2/profil"
-      notifikasiHref="/bidang-2/dashboard"
+      notifikasiHref="/bidang-2/notifikasi"
       user={user}
       breadcrumb={[
         { label: 'BIDANG 2', href: '/bidang-2/dashboard' },

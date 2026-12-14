@@ -70,7 +70,7 @@ export const PpkDashboardTemplate: FC<PpkDashboardTemplateProps> = ({
         <HeroBanner
           eyebrow="DASHBOARD"
           title="Selamat datang, PPK"
-          description="Pantau dan kelola seluruh pengajuan pengadaan yang masuk dalam satu tempat."
+          description="Pantau dan kelola seluruh permohonan pengadaan yang masuk dalam satu tempat."
         />
 
         {/* 4 Stat Cards */}

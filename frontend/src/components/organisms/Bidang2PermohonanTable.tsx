@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef, useMemo, type FC, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Filter, Search, ChevronLeft, ChevronRight, X } from 'lucide-react';
-import StatusPill from '../atoms/StatusPill';
+import StatusPill, { getStatusTheme } from '../atoms/StatusPill';
+import type { FilterStatusOption } from '../molecules/FilterStatusPopover';
 import RowActionMenu from './RowActionMenu';
 import CrudTable, { type CrudColumn } from './CrudTable';
 import { formatRupiah } from '../../utils/formatters';
@@ -30,13 +31,7 @@ export interface Bidang2PaginationInfo {
   to: number;
 }
 
-export interface FilterStatusOption {
-  key?: string;
-  value?: string;
-  label: string;
-  pillClass?: string;
-  dotClass?: string;
-}
+export type { FilterStatusOption };
 
 export interface Bidang2PermohonanTableProps {
   variant?: 'permohonan' | 'pengadaan';
@@ -79,24 +74,9 @@ function generatePaginationPages(currentPage: number, lastPage: number): (number
 }
 
 const DEFAULT_FILTER_OPTIONS: FilterStatusOption[] = [
-  {
-    key: 'menunggu_bidang2',
-    label: 'Review Permohonan',
-    pillClass: 'bg-[#EFF4FE] text-[#2F68D6] border border-[#D0E1FD]',
-    dotClass: 'bg-[#2F68D6]',
-  },
-  {
-    key: 'disetujui',
-    label: 'Disetujui',
-    pillClass: 'bg-[#E8F5E9] text-[#0E7C5A] border border-[#C8E6C9]',
-    dotClass: 'bg-[#0E7C5A]',
-  },
-  {
-    key: 'ditolak',
-    label: 'Ditolak',
-    pillClass: 'bg-[#FDECEC] text-[#E5484D] border border-[#FECDCA]',
-    dotClass: 'bg-[#E5484D]',
-  },
+  { key: 'menunggu_bidang2', label: 'Review Permohonan' },
+  { key: 'disetujui', label: 'Disetujui' },
+  { key: 'ditolak', label: 'Ditolak' },
 ];
 
 const DEFAULT_EMPTY_STATUSES: string[] = [];
@@ -133,10 +113,10 @@ export const Bidang2PermohonanTable: FC<Bidang2PermohonanTableProps> = ({
   const defaultSubtitle = isPengadaan
     ? '4 pengadaan terakhir yang telah diproses'
     : isFullList
-    ? 'Permohonan dan pengajuan yang perlu direview Bidang 2'
+    ? 'Permohonan yang perlu direview Bidang 2'
     : '4 permohonan terakhir yang telah diproses';
 
-  const defaultHref = isPengadaan ? '/bidang-2/pengadaan' : '/bidang-2/pengajuan';
+  const defaultHref = isPengadaan ? '/bidang-2/pengadaan' : '/bidang-2/permohonan';
 
   const displayTitle = title || defaultTitle;
   const displaySubtitle = subtitle || defaultSubtitle;
@@ -204,7 +184,7 @@ export const Bidang2PermohonanTable: FC<Bidang2PermohonanTableProps> = ({
 
   const renderStatus = (status?: string | null) => {
     if (isPengadaan) {
-      return <StatusPill status="review_pengajuan" label="Review Pengajuan" />;
+      return <StatusPill status="review_pengajuan" label="Review Permohonan" />;
     }
     const s = String(status || '').toLowerCase();
     if (s === 'disetujui' || s === 'selesai') {
@@ -224,7 +204,7 @@ export const Bidang2PermohonanTable: FC<Bidang2PermohonanTableProps> = ({
         render: (row) => {
           const itemHref = isPengadaan
             ? `/bidang-2/pengadaan/${row.id}`
-            : `/bidang-2/pengajuan/${row.id}`;
+            : `/bidang-2/permohonan/${row.id}`;
 
           const nomorDisplay =
             row.nomor_surat ||
@@ -284,7 +264,7 @@ export const Bidang2PermohonanTable: FC<Bidang2PermohonanTableProps> = ({
       },
       {
         key: 'nominal',
-        header: 'Nilai Pengajuan',
+        header: 'Nilai Permohonan',
         render: (row) => {
           const nominal =
             row.nominal !== undefined && row.nominal !== null
@@ -308,7 +288,7 @@ export const Bidang2PermohonanTable: FC<Bidang2PermohonanTableProps> = ({
         render: (row) => {
           const itemHref = isPengadaan
             ? `/bidang-2/pengadaan/${row.id}`
-            : `/bidang-2/pengajuan/${row.id}`;
+            : `/bidang-2/permohonan/${row.id}`;
           return (
             <div className="flex justify-center">
               <RowActionMenu
@@ -404,6 +384,7 @@ export const Bidang2PermohonanTable: FC<Bidang2PermohonanTableProps> = ({
                         {filterOptions.map((opt) => {
                           const optKey = opt.key || opt.value || '';
                           const isChecked = tempStatuses.includes(optKey);
+                          const theme = getStatusTheme(optKey);
                           return (
                             <label
                               key={optKey}
@@ -416,11 +397,9 @@ export const Bidang2PermohonanTable: FC<Bidang2PermohonanTableProps> = ({
                                 className="w-4 h-4 rounded border-[#CFDBD5] text-[#0E7C5A] focus:ring-[#0E7C5A] accent-[#0E7C5A] cursor-pointer"
                               />
                               <span
-                                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
-                                  opt.pillClass || 'bg-slate-100 text-slate-800'
-                                }`}
+                                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${theme.bg} ${theme.text}`}
                               >
-                                <span className={`w-1.5 h-1.5 rounded-full ${opt.dotClass || 'bg-slate-500'}`} />
+                                <span className={`w-1.5 h-1.5 rounded-full ${theme.dot}`} />
                                 {opt.label}
                               </span>
                             </label>
@@ -465,7 +444,7 @@ export const Bidang2PermohonanTable: FC<Bidang2PermohonanTableProps> = ({
           </div>
 
           <span className="text-xs text-[#8A9A95] font-medium self-end sm:self-center">
-            {displayTotal} pengajuan
+            {displayTotal} permohonan
           </span>
         </div>
       )}

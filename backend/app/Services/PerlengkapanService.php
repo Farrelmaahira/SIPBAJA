@@ -81,6 +81,8 @@ class PerlengkapanService
                 'nilai_pengajuan' => $this->resolveNilaiRiil($item),
                 'status' => $mappedStatus['status'],
                 'status_label' => $mappedStatus['status_label'],
+                'has_dokumen_pembayaran' => $this->hasDokumenPembayaran($item),
+                'has_penerimaan' => $item->Penerimaan !== null,
             ];
         })->values()->all();
 
@@ -157,6 +159,7 @@ class PerlengkapanService
                 'status' => $mapped['status'],
                 'status_label' => $mapped['status_label'],
                 'has_dokumen_pembayaran' => $this->hasDokumenPembayaran($item),
+                'has_penerimaan' => $item->Penerimaan !== null,
             ];
         });
     }

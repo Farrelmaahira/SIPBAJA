@@ -255,6 +255,7 @@ export const PerlengkapanPengadaanShowTemplate: FC<PerlengkapanPengadaanShowTemp
               )
             ) : (
               onEdit &&
+              detail?.penerimaan &&
               !isLockedByPembayaran && (
                 <button
                   type="button"

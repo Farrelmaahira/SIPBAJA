@@ -101,7 +101,7 @@ export const PpPengajuanShowTemplate: FC<PpPengajuanShowTemplateProps> = ({
 
   return (
     <PpLayout
-      activeRoute="pengajuan"
+      activeRoute="pengadaan"
       notifications={recentNotifications}
       unreadCount={unreadNotificationsCount}
       roleInitials={roleInitials}
@@ -127,7 +127,7 @@ export const PpPengajuanShowTemplate: FC<PpPengajuanShowTemplateProps> = ({
             </span>
             <div className="flex flex-wrap items-center gap-3">
               <h1 className="text-2xl sm:text-[26px] font-bold tracking-tight">
-                Rekap Pengajuan
+                Rekap Permohonan
               </h1>
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#E4F6EC] text-[#0B7A4E]">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#12A06B]" />
@@ -180,7 +180,7 @@ export const PpPengajuanShowTemplate: FC<PpPengajuanShowTemplateProps> = ({
               <Calendar className="w-4 h-4" />
             </div>
             <div>
-              <p className="text-[#8A9A95] text-[11px]">Tanggal Pengajuan</p>
+              <p className="text-[#8A9A95] text-[11px]">Tanggal Permohonan</p>
               <p className="font-bold text-[#14201C] text-[13px] mt-0.5">
                 {formatDate(permohonan.created_at)}
               </p>

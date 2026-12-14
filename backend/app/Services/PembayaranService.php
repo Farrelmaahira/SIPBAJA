@@ -57,6 +57,7 @@ class PembayaranService
             $kontrak->tanggal = $data['tanggal'] ?? ($kontrak->tanggal ?: now()->toDateString());
             $kontrak->vendor_nama = $data['vendor_nama'];
             $kontrak->nominal_kontrak = $data['nominal_kontrak'];
+            $kontrakBaru = ! $kontrak->exists;
             $kontrak->save();
 
             $tanggalReminder = $data['tanggal_reminder'];
@@ -73,6 +74,17 @@ class PembayaranService
             $reminder->tanggal_reminder = $tanggalReminder;
             $reminder->dibuat_oleh = $user->id;
             $reminder->save();
+
+            if ($kontrakBaru) {
+                $judul = $pengadaan->Permohonan?->judul ?: 'Pengadaan Barang & Jasa';
+                $this->notificationService->sendToRole(
+                    roles: 'Perlengkapan',
+                    judul: 'Pengadaan Menunggu Dokumentasi',
+                    pesan: sprintf('Paket PGD-%04d (%s) menunggu unggahan BAST dan dokumentasi barang.', $pengadaan->id, $judul),
+                    refType: 'pengadaan',
+                    refId: $pengadaan->id,
+                );
+            }
 
             $saveDoc = function (UploadedFile $file, string $tipeDokumen) use ($kontrak, $user): void {
                 $namaHash = $file->hashName();

@@ -133,7 +133,7 @@ class PermohonanControllerTest extends TestCase
         $permohonan = Permohonan::where('nomor_surat', 'PRM-PPBJ-001')->firstOrFail();
         $dokumen = Dokumen::where('ref_id', $permohonan->id)->where('ref_type', 'permohonan')->firstOrFail();
 
-        $fakePath = 'dokumen/permohonan/'.$dokumen->nama_hash;
+        $fakePath = 'dokumen/permohonan/'.basename($dokumen->nama_hash);
         Storage::disk('local')->put($fakePath, 'dummy pdf content');
 
         $response = $this->actingAs($this->ppbjUser)->get("/api/v1/ppbj/permohonan/{$permohonan->id}/dokumen?dokumen_id={$dokumen->id}&disposition=inline");

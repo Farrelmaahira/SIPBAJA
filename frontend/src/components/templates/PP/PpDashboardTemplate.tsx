@@ -55,7 +55,6 @@ export const PpDashboardTemplate: FC<PpDashboardTemplateProps> = ({
       notifikasiHref="/pp/notifikasi"
       notifications={recentNotifications}
       unreadCount={unreadNotificationsCount}
-      pendingCount={stats?.menunggu ?? 0}
       navItems={PP_NAV_ITEMS}
       flash={errorMessage ? { error: errorMessage } : undefined}
       breadcrumb={[

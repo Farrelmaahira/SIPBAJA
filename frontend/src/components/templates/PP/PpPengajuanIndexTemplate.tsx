@@ -165,7 +165,7 @@ export const PpPengajuanIndexTemplate: FC<PpPengajuanIndexTemplateProps> = ({
 
   return (
     <AppLayout
-      activeRoute="pengajuan"
+      activeRoute="pengadaan"
       roleInitials="PP"
       roleTitle="Pejabat Pengadaan"
       roleSubtitle="Unit Layanan Pengadaan"

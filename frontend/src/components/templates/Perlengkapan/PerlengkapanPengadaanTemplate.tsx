@@ -5,27 +5,12 @@ import HeroBanner from '../../organisms/HeroBanner';
 import CrudTable, { type CrudColumn } from '../../organisms/CrudTable';
 import StatusPill from '../../atoms/StatusPill';
 import RowActionMenu from '../../organisms/RowActionMenu';
-import type { FilterStatusOption } from '../../molecules/FilterStatusPopover';
 import TableFilterSearchToolbar from '../../molecules/TableFilterSearchToolbar';
 import TablePaginationFooter from '../../molecules/TablePaginationFooter';
 import { PERLENGKAPAN_NAV_ITEMS } from '../../../constants/perlengkapanNav';
+import { PERLENGKAPAN_STATUS_OPTIONS } from '../../../constants/statusFilters';
 import { formatRupiah, formatTanggal } from '../../../utils/formatters';
 import type { PerlengkapanPengadaanItem } from '../../../types/perlengkapan';
-
-export const PERLENGKAPAN_STATUS_OPTIONS: FilterStatusOption[] = [
-  {
-    key: 'menunggu_dokumentasi',
-    label: 'Menunggu Dokumentasi',
-    pillClass: 'bg-[#FEF3C7] text-[#B45309] border border-[#FDE68A]',
-    dotClass: 'bg-[#D97706]',
-  },
-  {
-    key: 'selesai',
-    label: 'Selesai',
-    pillClass: 'bg-[#E4F6EC] text-[#0B7A4E] border border-[#BDE8D1]',
-    dotClass: 'bg-[#0E7C5A]',
-  },
-];
 
 export interface PerlengkapanPengadaanTemplateProps {
   items: PerlengkapanPengadaanItem[];
@@ -166,8 +151,11 @@ export const PerlengkapanPengadaanTemplate: FC<PerlengkapanPengadaanTemplateProp
             <RowActionMenu
               item={item}
               viewHref={`/perlengkapan/pengadaan/${item.id}`}
-              editHref={item.has_dokumen_pembayaran ? undefined : `/perlengkapan/pengadaan/${item.id}/edit`}
-              showEdit={!item.has_dokumen_pembayaran}
+              editHref={
+                item.has_penerimaan && !item.has_dokumen_pembayaran
+                  ? `/perlengkapan/pengadaan/${item.id}/edit`
+                  : undefined
+              }
               showDelete={false}
             />
           )}

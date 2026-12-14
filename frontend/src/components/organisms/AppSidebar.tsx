@@ -1,5 +1,5 @@
 import type { ComponentType, FC } from 'react';
-import { LayoutGrid, FileText, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 export interface AppNavItem {
@@ -14,7 +14,6 @@ export interface AppSidebarProps {
   activeRoute?: string;
   mobileOpen?: boolean;
   onClose?: () => void;
-  pendingCount?: number;
   navItems?: AppNavItem[] | null;
 }
 
@@ -22,28 +21,8 @@ export const AppSidebar: FC<AppSidebarProps> = ({
   activeRoute = 'dashboard',
   mobileOpen = false,
   onClose,
-  pendingCount = 4,
-  navItems: customNavItems = null,
+  navItems = null,
 }) => {
-  const defaultNavItems: AppNavItem[] = [
-    {
-      key: 'dashboard',
-      label: 'Dashboard',
-      icon: LayoutGrid,
-      href: '/dashboard',
-      badge: null,
-    },
-    {
-      key: 'pengajuan',
-      label: 'List Pengajuan',
-      icon: FileText,
-      href: '/pengajuan',
-      badge: pendingCount,
-    },
-  ];
-
-  const navItems = customNavItems || defaultNavItems;
-
   const sidebarContent = (
     <aside className="w-[248px] bg-white border-r border-[#E4EBE8] flex flex-col h-screen sticky top-0 px-4 py-6 select-none">
       {/* Brand */}
@@ -93,7 +72,7 @@ export const AppSidebar: FC<AppSidebarProps> = ({
           MENU
         </p>
         <nav className="space-y-1.5">
-          {navItems.map((item) => {
+          {(navItems ?? []).map((item) => {
             const isActive = activeRoute === item.key;
             const Icon = item.icon;
             return (

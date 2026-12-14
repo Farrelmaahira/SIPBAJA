@@ -88,13 +88,13 @@ export const PpkPermohonanIndexTemplate: FC<PpkPermohonanIndexTemplateProps> = (
     },
     {
       key: 'created_at',
-      header: 'Tanggal Pengajuan',
+      header: 'Tanggal Permohonan',
       className: 'text-[#5F6F6A] whitespace-nowrap',
       render: (row) => formatTanggal(row.created_at || row.tanggal),
     },
     {
       key: 'estimasi_anggaran',
-      header: 'Nilai Pengajuan',
+      header: 'Nilai Permohonan',
       className: 'font-bold text-[#14201C] whitespace-nowrap',
       render: (row) => formatRupiah(Number(row.estimasi_anggaran ?? row.nominal ?? 0)),
     },

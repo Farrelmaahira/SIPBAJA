@@ -56,7 +56,7 @@ export const InformasiPermohonanCard: FC<InformasiPermohonanCardProps> = ({ data
             <Calendar className="w-5 h-5 stroke-[2.2]" />
           </div>
           <div className="min-w-0">
-            <p className="text-xs font-medium text-[#8A9A95]">Tanggal Pengajuan</p>
+            <p className="text-xs font-medium text-[#8A9A95]">Tanggal Permohonan</p>
             <p className="text-sm font-bold text-[#14201C] truncate mt-0.5">
               {formatIsoDate(data.created_at || data.tanggal_pengajuan)}
             </p>

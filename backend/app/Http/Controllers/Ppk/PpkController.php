@@ -49,7 +49,7 @@ class PpkController extends Controller
 
         return $this->paginatedResponse(
             $pengajuan,
-            'Daftar pengajuan pengadaan PPK berhasil diambil.',
+            'Daftar permohonan pengadaan PPK berhasil diambil.',
             fn (Pengadaan $item): array => PengadaanService::normalizeNominalsToInt($item->toArray()),
             [
                 'filters' => $filters,

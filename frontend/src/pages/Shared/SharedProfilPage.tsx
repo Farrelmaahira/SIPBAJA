@@ -1,10 +1,11 @@
 import { useState, type FC } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
+import { useAuth } from '../../hooks/useAuth';
+import { getRoleBasePath } from '../../utils/roleNav';
 import AppLayout, { type AppNavItem } from '../../components/templates/General/AppLayout';
 import UserProfileSection from '../../components/organisms/UserProfileSection';
 import LogoutModal from '../../components/organisms/LogoutModal';
-import { useAuth } from '../../hooks/useAuth';
 
 export interface SharedProfilPageProps {
   user?: any;
@@ -25,14 +26,10 @@ export const SharedProfilPage: FC<SharedProfilPageProps> = ({
   navItems,
   badgeLabel,
 }) => {
-  const location = useLocation();
   const navigate = useNavigate();
-  const { user: authUser, role: authRole, logout } = useAuth();
 
-  // Auto-resolve basePath from current URL (e.g. /perencanaan, /ppk, /pp)
-  const segments = location.pathname.split('/').filter(Boolean);
-  const derivedBasePath = segments.length > 0 ? `/${segments[0]}` : '/dashboard';
-  const basePath = propBasePath || derivedBasePath;
+  const { user: authUser, role: authRole, logout } = useAuth();
+  const basePath = propBasePath || getRoleBasePath(authRole);
 
   const [logoutOpen, setLogoutOpen] = useState(false);
 

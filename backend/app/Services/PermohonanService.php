@@ -212,10 +212,10 @@ class PermohonanService
 
         $this->notificationService->sendToRole(
             roles: 'Bidang 2',
-            judul: $isRevisi ? 'Permohonan Telah Direvisi' : 'Pengajuan Permohonan Baru',
+            judul: $isRevisi ? 'Permohonan Telah Direvisi' : 'Permohonan Baru',
             pesan: $isRevisi
                 ? "Permohonan '{$judul}' ({$nomorSurat}) telah direvisi oleh pemohon."
-                : "Pengajuan permohonan baru '{$judul}' ({$nomorSurat}) telah masuk ke antrean pengajuan.",
+                : "Permohonan baru '{$judul}' ({$nomorSurat}) telah masuk ke antrean permohonan.",
             refType: 'permohonan',
             refId: $permohonan->id,
         );
@@ -315,7 +315,7 @@ class PermohonanService
         }
         $path = $dokumen->ref_type === 'approval_permohonan'
             ? $this->memoPath($dokumen)
-            : 'dokumen/permohonan/'.$dokumen->nama_hash;
+            : 'dokumen/permohonan/'.basename($dokumen->nama_hash);
 
         abort_unless($path && Storage::disk('local')->exists($path), 404, 'Berkas dokumen tidak ditemukan di server.');
 

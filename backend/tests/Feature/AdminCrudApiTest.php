@@ -209,6 +209,18 @@ class AdminCrudApiTest extends TestCase
         $this->assertSame('PPBJ Updated', $user->fresh()->nama);
     }
 
+    public function test_toggle_status_deactivates_pengguna_without_deleting(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($this->admin(), 'sanctum')
+            ->postJson("/api/v1/admin/pengguna/{$user->id}/toggle-status")
+            ->assertOk()
+            ->assertJsonPath('data.is_active', false);
+
+        $this->assertDatabaseHas('users', ['id' => $user->id, 'isActive' => false, 'deleted_at' => null]);
+    }
+
     public function test_admin_can_delete_pengguna(): void
     {
         $user = User::where('email', 'ppbj@pnj.ac.id')->firstOrFail();

@@ -70,9 +70,9 @@ export const PpbjDashboardTemplate: FC<PpbjDashboardTemplateProps> = ({
           eyebrow="DASHBOARD"
           title="Selamat datang, PPBJ"
           description="Pantau, verifikasi, dan kelola seluruh permohonan pengadaan yang masuk dalam satu tempat."
-          ctaLabel="Lihat Pengajuan"
+          ctaLabel="Lihat Permohonan"
           ctaIcon={FileText}
-          onCta={() => navigate('/ppbj/pengadaan')}
+          onCta={() => navigate('/ppbj/permohonan')}
         />
 
         {/* Stat Cards Grid */}

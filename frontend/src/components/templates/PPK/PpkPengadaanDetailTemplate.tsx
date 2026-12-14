@@ -501,7 +501,7 @@ export const PpkPengadaanDetailTemplate: FC<PpkPengadaanDetailTemplateProps> = (
               <div className="p-4 rounded-xl bg-[#F0F4F2] text-[#5F6F6A] border border-[#CFDAD6] text-xs space-y-2">
                 <div className="flex items-center gap-2 font-bold">
                   <AlertCircle className="w-4 h-4 shrink-0 text-[#5F6F6A]" />
-                  <span>Menunggu Pengajuan PPBJ</span>
+                  <span>Menunggu Permohonan PPBJ</span>
                 </div>
                 <p className="text-[11px] leading-relaxed">
                   Paket pengadaan ini masih berupa draf pada PPBJ dan belum disubmit ke tahapan review.

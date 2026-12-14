@@ -5,6 +5,7 @@ import NotificationDropdown from './NotificationDropdown';
 import LogoutModal from './LogoutModal';
 import { useNotifications } from '../../hooks/useNotifications';
 import { useAuth } from '../../hooks/useAuth';
+import { getRoleBasePath } from '../../utils/roleNav';
 import type { NotificationItem } from '../../types/notification';
 
 export interface BreadcrumbItem {
@@ -40,7 +41,6 @@ interface RoleConfig {
   initials: string;
   title: string;
   subtitle: string;
-  basePath: string;
 }
 
 function resolveRoleConfig(roleName?: string): RoleConfig {
@@ -51,7 +51,6 @@ function resolveRoleConfig(roleName?: string): RoleConfig {
       initials: 'PR',
       title: 'Perencanaan',
       subtitle: 'Unit Perencanaan',
-      basePath: '/perencanaan',
     };
   }
   if (normalized.includes('ppk')) {
@@ -59,7 +58,6 @@ function resolveRoleConfig(roleName?: string): RoleConfig {
       initials: 'PPK',
       title: 'PPK',
       subtitle: 'Pejabat Pembuat Komitmen',
-      basePath: '/ppk',
     };
   }
   if (normalized.includes('ppbj')) {
@@ -67,7 +65,6 @@ function resolveRoleConfig(roleName?: string): RoleConfig {
       initials: 'PB',
       title: 'PPBJ',
       subtitle: 'Pejabat Pengadaan Barang & Jasa',
-      basePath: '/ppbj',
     };
   }
   if (normalized.includes('pengadaan') || normalized === 'pp') {
@@ -75,7 +72,6 @@ function resolveRoleConfig(roleName?: string): RoleConfig {
       initials: 'PP',
       title: 'PP',
       subtitle: 'Pejabat Pengadaan',
-      basePath: '/pp',
     };
   }
   if (normalized.includes('pemohon') || normalized.includes('jurusan') || normalized.includes('bagian')) {
@@ -83,7 +79,6 @@ function resolveRoleConfig(roleName?: string): RoleConfig {
       initials: 'PM',
       title: 'Pemohon',
       subtitle: 'Unit Pemohon',
-      basePath: '/pemohon',
     };
   }
   if (normalized.includes('bidang') || normalized.includes('wadir') || normalized.includes('b2')) {
@@ -91,7 +86,6 @@ function resolveRoleConfig(roleName?: string): RoleConfig {
       initials: 'B2',
       title: 'Bidang 2',
       subtitle: 'Wakil Direktur Bidang 2',
-      basePath: '/bidang-2',
     };
   }
 
@@ -99,7 +93,6 @@ function resolveRoleConfig(roleName?: string): RoleConfig {
     initials: 'US',
     title: 'Pengguna',
     subtitle: 'Sistem SIPBAJA',
-    basePath: '/dashboard',
   };
 }
 
@@ -170,9 +163,10 @@ export const AppTopbar: FC<AppTopbarProps> = ({
   const displayName = userFullName || roleTitle || defaultConfig.title;
   const displayRole = rawRole || roleSubtitle || defaultConfig.subtitle;
 
-  const effectiveProfileHref = profileHref || `${defaultConfig.basePath}/profil`;
-  const effectiveNotifikasiHref = notifikasiHref || `${defaultConfig.basePath}/notifikasi`;
-  const effectiveReadAllHref = readAllHref || `${defaultConfig.basePath}/notifikasi/read-all`;
+  const basePath = getRoleBasePath(rawRole);
+  const effectiveProfileHref = profileHref || `${basePath}/profil`;
+  const effectiveNotifikasiHref = notifikasiHref || `${basePath}/notifikasi`;
+  const effectiveReadAllHref = readAllHref || `${basePath}/notifikasi/read-all`;
 
   return (
     <>

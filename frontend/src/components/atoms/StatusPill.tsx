@@ -56,9 +56,9 @@ const STATUS_CONFIG: Record<string, StatusTheme> = {
 
   // Pending / In Review / Info
   sedang_dalam_proses: {
-    bg: 'bg-[#EBF7F3]',
-    text: 'text-[#0E7C5A]',
-    dot: 'bg-[#0E7C5A]',
+    bg: 'bg-[#FEF3C7]',
+    text: 'text-[#B45309]',
+    dot: 'bg-[#D97706]',
     defaultLabel: 'Sedang Dalam Proses',
   },
   menunggu_jenis_mak: {
@@ -96,18 +96,6 @@ const STATUS_CONFIG: Record<string, StatusTheme> = {
     text: 'text-[#1F55C7]',
     dot: 'bg-[#2F6FED]',
     defaultLabel: 'Menunggu PP',
-  },
-  menunggu_ppk: {
-    bg: 'bg-[#E8F0FF]',
-    text: 'text-[#1F55C7]',
-    dot: 'bg-[#2F6FED]',
-    defaultLabel: 'Menunggu PPK',
-  },
-  sedang_diproses: {
-    bg: 'bg-[#EBF7F3]',
-    text: 'text-[#0E7C5A]',
-    dot: 'bg-[#0E7C5A]',
-    defaultLabel: 'Sedang Diproses',
   },
   diproses: {
     bg: 'bg-[#EBF7F3]',
@@ -263,7 +251,7 @@ const STATUS_CONFIG: Record<string, StatusTheme> = {
     bg: 'bg-[#F3E8FF]',
     text: 'text-[#6D28D9]',
     dot: 'bg-[#7C3AED]',
-    defaultLabel: 'Review Pengajuan',
+    defaultLabel: 'Review Permohonan',
   },
   belum_diajukan: {
     bg: 'bg-[#F3F6F5]',

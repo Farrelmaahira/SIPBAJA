@@ -124,8 +124,8 @@ export const UnitKerjaTemplate: FC<UnitKerjaTemplateProps> = ({
       roleInitials="AD"
       roleTitle="Administrator"
       roleSubtitle="Panel Admin"
-      profileHref="/admin/pengguna"
-      notifikasiHref="/admin/dashboard"
+      profileHref="/admin/profil"
+      notifikasiHref="/admin/notifikasi"
       breadcrumb={[
         { label: 'ADMIN', href: '/admin/dashboard' },
         { label: 'UNIT KERJA' },
@@ -245,7 +245,7 @@ export const UnitKerjaTemplate: FC<UnitKerjaTemplateProps> = ({
               <>
                 Apakah Anda yakin ingin menonaktifkan unit kerja{' '}
                 <span className="font-semibold text-[#14201C]">{toggleTarget?.nama}</span>?
-                Unit kerja yang dinonaktifkan tidak akan dapat dipilih untuk pengajuan atau pendaftaran pengguna baru.
+                Unit kerja yang dinonaktifkan tidak akan dapat dipilih untuk permohonan atau pendaftaran pengguna baru.
               </>
             ) : (
               <>

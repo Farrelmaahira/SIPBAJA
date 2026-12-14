@@ -203,6 +203,8 @@ export const AppRoutes: FC = () => {
         {/* Admin Routes */}
         <Route element={<RoleRoute allowedRoles={['Admin']} />}>
           <Route path="/admin/dashboard" element={<AdminDashboard />} />
+          <Route path="/admin/notifikasi" element={<SharedNotifikasiPage />} />
+          <Route path="/admin/profil" element={<SharedProfilPage />} />
           <Route path="/admin/pengguna" element={<PenggunaIndex />} />
           <Route path="/admin/unit-kerja" element={<UnitKerjaIndex />} />
           <Route path="/admin/mak" element={<MakIndex />} />
@@ -257,6 +259,7 @@ export const AppRoutes: FC = () => {
           <Route path='/ppbj/pengadaan' element={<PpbjPengadaanIndex />} />
           <Route path='/ppbj/pengadaan/:id' element={<PpbjPengadaanShow />} />
           <Route path="/ppbj/notifikasi" element={<PpbjNotifikasiIndex />} />
+          <Route path="/ppbj/profil" element={<SharedProfilPage />} />
         </Route>
 
         {/* PP Routes */}

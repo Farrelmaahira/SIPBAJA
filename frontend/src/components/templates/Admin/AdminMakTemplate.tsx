@@ -138,8 +138,8 @@ export const AdminMakTemplate: FC<AdminMakTemplateProps> = ({
       roleInitials="AD"
       roleTitle="Administrator"
       roleSubtitle="Panel Admin"
-      profileHref="/admin/pengguna"
-      notifikasiHref="/admin/dashboard"
+      profileHref="/admin/profil"
+      notifikasiHref="/admin/notifikasi"
       breadcrumb={[
         { label: 'ADMIN', href: '/admin/dashboard' },
         { label: 'MASTER MAK' },

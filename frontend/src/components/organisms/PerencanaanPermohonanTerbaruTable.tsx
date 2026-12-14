@@ -41,7 +41,7 @@ export const PerencanaanPermohonanTerbaruTable: FC<PerencanaanPermohonanTerbaruT
               <th className="py-3.5 px-4 rounded-l-xl">No Permohonan</th>
               <th className="py-3.5 px-4">Judul Pengadaan</th>
               <th className="py-3.5 px-4">Tanggal</th>
-              <th className="py-3.5 px-4">Nilai Pengajuan</th>
+              <th className="py-3.5 px-4">Nilai Permohonan</th>
               <th className="py-3.5 px-4">Status</th>
               <th className="py-3.5 px-4 text-center rounded-r-xl">Aksi</th>
             </tr>

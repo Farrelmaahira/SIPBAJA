@@ -42,7 +42,7 @@ class PengajuanPerencanaanController extends Controller
 
         return $this->paginatedResponse(
             $permohonan,
-            'Daftar pengajuan permohonan berhasil dimuat.',
+            'Daftar permohonan berhasil dimuat.',
             fn (Permohonan $item): array => $this->formatPermohonanListItem($item),
             ['filters' => $filters]
         );

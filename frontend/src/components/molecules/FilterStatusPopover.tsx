@@ -6,8 +6,6 @@ export interface FilterStatusOption {
   key?: string;
   value?: string;
   label: string;
-  pillClass?: string;
-  dotClass?: string;
 }
 
 export interface FilterStatusPopoverProps {
@@ -142,13 +140,9 @@ export const FilterStatusPopover: FC<FilterStatusPopoverProps> = ({
                   className="w-4 h-4 rounded border-[#CFDBD5] text-[#0E7C5A] focus:ring-[#0E7C5A] accent-[#0E7C5A] cursor-pointer"
                 />
                 <span
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
-                    opt.pillClass || `${theme.bg} ${theme.text}`
-                  }`}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${theme.bg} ${theme.text}`}
                 >
-                  <span
-                    className={`w-1.5 h-1.5 rounded-full ${opt.dotClass || theme.dot}`}
-                  />
+                  <span className={`w-1.5 h-1.5 rounded-full ${theme.dot}`} />
                   {opt.label}
                 </span>
               </label>

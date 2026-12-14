@@ -14,7 +14,7 @@ export interface PpPengajuanTableProps {
 export const PpPengajuanTable: FC<PpPengajuanTableProps> = ({
   items,
   isLoading = false,
-  emptyMessage = 'Tidak ada pengajuan ditemukan.',
+  emptyMessage = 'Tidak ada permohonan ditemukan.',
 }) => {
   return (
     <div className="overflow-x-auto">

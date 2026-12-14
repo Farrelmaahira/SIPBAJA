@@ -228,7 +228,7 @@ export const Bidang2PengajuanShow: FC = () => {
       onSetujuSubmit={handleSetujuSubmit}
       onTolakSubmit={handleTolakSubmit}
       onOpenRkakl={handleOpenRkakl}
-      onBack={() => navigate('/bidang-2/pengajuan')}
+      onBack={() => navigate('/bidang-2/permohonan')}
       onRetry={() => void fetchDetail()}
     />
   );

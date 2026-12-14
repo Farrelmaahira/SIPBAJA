@@ -272,7 +272,7 @@ export const PerlengkapanPengadaanEditTemplate: FC<PerlengkapanPengadaanEditTemp
                     <Calendar className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-[11px] font-medium text-[#8A9A95]">Tanggal Pengajuan</p>
+                    <p className="text-[11px] font-medium text-[#8A9A95]">Tanggal Permohonan</p>
                     <p className="text-xs sm:text-sm font-bold text-[#14201C] mt-0.5 truncate">
                       {formatIsoDate(detail?.tanggal_pengajuan)}
                     </p>

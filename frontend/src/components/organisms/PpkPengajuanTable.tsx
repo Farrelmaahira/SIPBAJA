@@ -14,7 +14,7 @@ export interface PpkPengajuanTableProps {
 export const PpkPengajuanTable: FC<PpkPengajuanTableProps> = ({
   rows,
   isLoading = false,
-  emptyMessage = 'Belum ada pengajuan masuk.',
+  emptyMessage = 'Belum ada permohonan masuk.',
 }) => {
   const getDetailHref = (row: PpkTableRow): string => {
     if (row.sourceType === 'permohonan') {
@@ -46,7 +46,7 @@ export const PpkPengajuanTable: FC<PpkPengajuanTableProps> = ({
               <td colSpan={7} className="py-12 text-center text-[#8A9A95]">
                 <div className="flex flex-col items-center justify-center gap-2">
                   <div className="w-6 h-6 border-2 border-[#0E7C5A] border-t-transparent rounded-full animate-spin" />
-                  <p className="text-xs text-[#5F6F6A]">Memuat daftar pengajuan PPK...</p>
+                  <p className="text-xs text-[#5F6F6A]">Memuat daftar permohonan PPK...</p>
                 </div>
               </td>
             </tr>

@@ -42,7 +42,7 @@ class PengajuanBidang2Controller extends Controller
 
         return $this->paginatedResponse(
             $permohonanList,
-            'Daftar pengajuan permohonan berhasil diambil.',
+            'Daftar permohonan berhasil diambil.',
             function (Permohonan $item): array {
                 return [
                     'id' => $item->id,
@@ -74,7 +74,7 @@ class PengajuanBidang2Controller extends Controller
     {
         $detail = $this->bidang2Service->getDetailPengajuan($permohonan);
 
-        return $this->successResponse($detail, 'Detail pengajuan permohonan berhasil diambil.');
+        return $this->successResponse($detail, 'Detail permohonan berhasil diambil.');
     }
 
     /**

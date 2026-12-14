@@ -3,6 +3,7 @@ import AppSidebar, { type AppNavItem } from '../../organisms/AppSidebar';
 import AppTopbar, { type BreadcrumbItem, type AppTopbarUser } from '../../organisms/AppTopbar';
 import FlashMessage from '../../molecules/FlashMessage';
 import { useAuth } from '../../../hooks/useAuth';
+import { getRoleNavItems } from '../../../utils/roleNav';
 import type { NotificationItem } from '../../../types/notification';
 
 export type { AppNavItem } from '../../organisms/AppSidebar';
@@ -14,7 +15,6 @@ export interface AppLayoutProps {
   notifications?: NotificationItem[];
   unreadCount?: number;
   breadcrumb?: BreadcrumbItem[] | null;
-  pendingCount?: number;
   navItems?: AppNavItem[] | null;
   basePath?: string;
   roleInitials?: string;
@@ -36,7 +36,6 @@ export const AppLayout: FC<AppLayoutProps> = ({
   notifications,
   unreadCount,
   breadcrumb = null,
-  pendingCount = 4,
   navItems = null,
   basePath,
   roleInitials,
@@ -64,8 +63,7 @@ export const AppLayout: FC<AppLayoutProps> = ({
         activeRoute={activeRoute}
         mobileOpen={mobileOpen}
         onClose={() => setMobileOpen(false)}
-        pendingCount={pendingCount}
-        navItems={navItems}
+        navItems={navItems || getRoleNavItems(auth.role)}
       />
 
       {/* Main Content Area */}

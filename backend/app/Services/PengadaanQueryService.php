@@ -8,6 +8,7 @@ use App\Models\JenisPengadaan;
 use App\Models\LevelPengadaan;
 use App\Models\MetodePengadaan;
 use App\Models\Pengadaan;
+use App\Models\StatusHistory;
 use App\Models\User;
 use App\Support\RoleStatusMapper;
 use Carbon\Carbon;
@@ -509,7 +510,12 @@ class PengadaanQueryService
         }
 
         return $query
-            ->orderBy('id')
+            ->orderByDesc(
+                StatusHistory::selectRaw('coalesce(max(status_history.created_at), pengadaan.created_at)')
+                    ->where('ref_type', 'pengadaan')
+                    ->whereColumn('ref_id', 'pengadaan.id')
+            )
+            ->orderByDesc('id')
             ->paginate($perPage)
             ->withQueryString()
             ->through(function (Pengadaan $item): Pengadaan {

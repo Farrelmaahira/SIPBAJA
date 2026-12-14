@@ -69,7 +69,7 @@ export const KeuanganInformasiCard: FC<KeuanganInformasiCardProps> = ({
               <Calendar className="w-3.5 h-3.5" />
             </div>
             <div>
-              <span className="text-[#8A9A95] block text-[11px] font-medium">Tanggal Pengajuan</span>
+              <span className="text-[#8A9A95] block text-[11px] font-medium">Tanggal Permohonan</span>
               <span className="font-bold text-[#14201C]">{formatIsoDate(detail.informasi_pengadaan?.tanggal_pengajuan)}</span>
             </div>
           </div>

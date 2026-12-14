@@ -88,7 +88,7 @@ export const DetailPermohonanModal: FC<DetailPermohonanModalProps> = ({
             <div>
               <span className="text-xs text-[#8A9A95] font-medium flex items-center gap-1.5 mb-1">
                 <DollarSign className="w-3.5 h-3.5 text-[#0E7C5A]" />
-                Nilai Pengajuan
+                Nilai Permohonan
               </span>
               <p className="text-sm font-bold text-[#14201C]">
                 {formatRupiah(permohonan.estimasi_anggaran)}

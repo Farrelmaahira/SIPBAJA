@@ -11,6 +11,7 @@ export interface PerlengkapanPengadaanItem {
   status: string;
   status_label?: string;
   has_dokumen_pembayaran?: boolean;
+  has_penerimaan?: boolean;
   [key: string]: unknown;
 }
 

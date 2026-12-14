@@ -52,8 +52,8 @@ export const AdminDashboardTemplate: FC<AdminDashboardTemplateProps> = ({
       roleInitials="AD"
       roleTitle="Administrator"
       roleSubtitle="Panel Admin"
-      profileHref="/admin/pengguna"
-      notifikasiHref="/admin/dashboard"
+      profileHref="/admin/profil"
+      notifikasiHref="/admin/notifikasi"
       breadcrumb={[
         { label: 'ADMIN', href: '/admin/dashboard' },
         { label: 'DASHBOARD' },

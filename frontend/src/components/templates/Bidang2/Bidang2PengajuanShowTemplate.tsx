@@ -98,7 +98,7 @@ export const Bidang2PengajuanShowTemplate: FC<Bidang2PengajuanShowTemplateProps>
       roleTitle="Bidang 2"
       roleSubtitle="Wakil Direktur II"
       profileHref="/bidang-2/profil"
-      notifikasiHref="/bidang-2/dashboard"
+      notifikasiHref="/bidang-2/notifikasi"
       user={user}
       flash={flashMessage ? { success: flashMessage } : undefined}
       breadcrumb={[
@@ -131,7 +131,7 @@ export const Bidang2PengajuanShowTemplate: FC<Bidang2PengajuanShowTemplateProps>
               <AlertCircle className="w-7 h-7" />
             </div>
             <h2 className="text-lg font-bold text-[#14201C]">
-              Gagal Memuat Detail Pengajuan
+              Gagal Memuat Detail Permohonan
             </h2>
             <p className="text-xs md:text-sm text-[#5F6F6A] max-w-md mx-auto">
               {errorMessage || 'Permohonan tidak ditemukan atau terjadi kendala saat memuat data.'}

@@ -6,25 +6,10 @@ import StatusPill from '../../atoms/StatusPill';
 import RowActionMenu from '../../organisms/RowActionMenu';
 import FilterStatusPopover from '../../molecules/FilterStatusPopover';
 import TablePaginationFooter from '../../molecules/TablePaginationFooter';
-import type { FilterStatusOption } from '../../organisms/FilterPengajuanModal';
 import { KEUANGAN_NAV_ITEMS } from '../../../constants/keuanganNav';
+import { KEUANGAN_STATUS_OPTIONS } from '../../../constants/statusFilters';
 import { formatRupiah, formatTanggal } from '../../../utils/formatters';
 import type { KeuanganPengadaanItem } from '../../../types/keuangan';
-
-export const KEUANGAN_STATUS_OPTIONS: FilterStatusOption[] = [
-  {
-    key: 'menunggu_dokumentasi',
-    label: 'Menunggu Dokumentasi',
-    pillClass: 'bg-[#FEF3C7] text-[#B45309] border border-[#FDE68A]',
-    dotClass: 'bg-[#D97706]',
-  },
-  {
-    key: 'selesai',
-    label: 'Selesai',
-    pillClass: 'bg-[#E4F6EC] text-[#0B7A4E] border border-[#BDE8D1]',
-    dotClass: 'bg-[#0E7C5A]',
-  },
-];
 
 export interface KeuanganPengadaanTemplateProps {
   items: KeuanganPengadaanItem[];

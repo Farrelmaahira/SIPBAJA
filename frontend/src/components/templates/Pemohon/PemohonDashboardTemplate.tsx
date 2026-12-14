@@ -187,7 +187,7 @@ export const PemohonDashboardTemplate: FC<PemohonDashboardTemplateProps> = ({
       },
       {
         key: 'estimasi_anggaran',
-        header: 'Nilai Pengajuan',
+        header: 'Nilai Permohonan',
         render: (row) => (
           <span className="font-semibold text-[#14201C] whitespace-nowrap">
             {formatRupiah(row.estimasi_anggaran)}

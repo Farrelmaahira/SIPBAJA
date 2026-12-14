@@ -102,7 +102,7 @@ final class LifecycleWriter
         $this->writeDocument('permohonan', $permohonan->id, 'surat_permohonan', 1, $pemohon, $scenario['nomor_surat'], 'pdf');
         $this->writeNotifications('permohonan', $permohonan->id, [
             ['Permohonan Baru Perlu Diverifikasi', 'Perencanaan'],
-            ['Pengajuan Permohonan Baru', 'Bidang 2'],
+            ['Permohonan Baru', 'Bidang 2'],
             ['Permohonan Baru Masuk', 'PPBJ'],
             ['Permohonan Berhasil Diajukan', 'Pemohon'],
         ]);
@@ -441,6 +441,9 @@ final class LifecycleWriter
         $this->writeDocument('kontrak', $kontrak->id, 'spk', 1, $ppbj, $kodePaket, 'pdf');
         $pengadaan->update(['status' => 'kontrak_terbit']);
         $this->writeHistory('pengadaan', $pengadaan->id, 'disetujui', 'kontrak_terbit', $ppbj);
+        $this->writeNotifications('pengadaan', $pengadaan->id, [
+            ['Pengadaan Menunggu Dokumentasi', 'Perlengkapan'],
+        ]);
 
         if ($target === LifecycleSpec::STAGE_G4) {
             return $pengadaan;
