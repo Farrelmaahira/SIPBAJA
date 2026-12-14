@@ -184,7 +184,7 @@ export const Bidang2PermohonanTable: FC<Bidang2PermohonanTableProps> = ({
 
   const renderStatus = (status?: string | null) => {
     if (isPengadaan) {
-      return <StatusPill status="review_pengajuan" label="Review Permohonan" />;
+      return <StatusPill status={status || 'menunggu_review'} />;
     }
     const s = String(status || '').toLowerCase();
     if (s === 'disetujui' || s === 'selesai') {
