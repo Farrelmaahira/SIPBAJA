@@ -212,6 +212,26 @@ class KeuanganApiTest extends TestCase
             ->assertJsonPath('meta.total', 1);
     }
 
+    public function test_pengadaan_list_is_ordered_by_newest_created_at(): void
+    {
+        $newest = $this->createPengadaanWithKontrak();
+        $oldest = $this->createPengadaanWithKontrak();
+        $middle = $this->createPengadaanWithKontrak();
+
+        $newest->forceFill(['created_at' => now()->subDay()])->save();
+        $oldest->forceFill(['created_at' => now()->subDays(3)])->save();
+        $middle->forceFill(['created_at' => now()->subDays(2)])->save();
+
+        $response = $this->actingAs($this->keuanganUser(), 'sanctum')
+            ->getJson('/api/v1/keuangan/pengadaan')
+            ->assertStatus(200);
+
+        $this->assertSame(
+            [$newest->id, $middle->id, $oldest->id],
+            array_column($response->json('data'), 'id')
+        );
+    }
+
     public function test_pengadaan_list_supports_search_and_status_filter(): void
     {
         $this->createPengadaanWithKontrak(['judul' => 'Pengadaan Laptop Asus', 'status' => 'berjalan']);

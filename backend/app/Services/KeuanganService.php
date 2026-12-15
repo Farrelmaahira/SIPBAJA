@@ -139,7 +139,7 @@ class KeuanganService
             $query->whereYear('created_at', (int) $filters['tahun']);
         }
 
-        $paginator = $query->orderBy('id', 'asc')->paginate($perPage, ['*'], 'page', $page);
+        $paginator = $query->orderByDesc('created_at')->orderByDesc('id')->paginate($perPage, ['*'], 'page', $page);
 
         return $paginator->through(function (Pengadaan $item): array {
             $kontrak = $item->Kontrak;
